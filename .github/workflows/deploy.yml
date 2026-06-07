@@ -59,6 +59,7 @@ jobs:
       - name: Deploy
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
+          docker ps -q --filter "publish=5001" | xargs -r docker rm -f || true
           docker compose down --remove-orphans || true
           docker compose up -d
 

@@ -1,0 +1,33 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Codeplugs (persisted via Docker volume, not tracked)
+backend/codeplugs/
+codeplugs/
+
+# Env / secrets
+.env
+.env.*
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Backup and scratch HTML files
+frontend/index-backup.html
+frontend/index-broken.html
+frontend/index-clean.html
+frontend/index-fixed.html
+frontend/test-*.html
+frontend/debug-init.html

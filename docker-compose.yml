@@ -1,0 +1,15 @@
+services:
+  at-cps:
+    image: 10.0.20.100:5000/at-cps:latest
+    build: .
+    container_name: at-cps
+    ports:
+      - "5001:5001"
+    volumes:
+      - codeplugs:/app/backend/codeplugs
+    environment:
+      - FLASK_HOST=0.0.0.0
+    restart: unless-stopped
+
+volumes:
+  codeplugs:

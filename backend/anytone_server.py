@@ -526,4 +526,5 @@ if __name__ == '__main__':
     print("🌐 Web interface: http://localhost:5001")
     print("📋 API endpoints: /api/radio/* and /api/codeplugs/*")
 
-    app.run(host='127.0.0.1', port=5001, debug=False)
+    host = os.environ.get('FLASK_HOST', '127.0.0.1')
+    app.run(host=host, port=5001, debug=False)

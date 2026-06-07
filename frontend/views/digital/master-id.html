@@ -1,0 +1,49 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <h2 class="m-n font-thin h3 text-black">Master ID</h2>
+    <small class="text-muted">The active DMR radio ID used for transmission</small>
+  </div>
+
+  <div id="mid-empty" class="wrapper-md text-center text-muted" style="padding:60px 0;">
+    <i class="fa fa-id-card fa-3x"></i>
+    <p class="m-t-md">No master ID data — read from radio first</p>
+  </div>
+
+  <div id="mid-content" style="display:none; padding:16px;">
+    <div class="row">
+      <div class="col-md-4">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;"><i class="fa fa-id-card m-r-xs"></i> Active Radio ID</h4>
+          </div>
+          <div class="panel-body" style="text-align:center; padding:32px 24px;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#8a9ab0; margin-bottom:8px;">DMR ID</div>
+            <div id="mid-dmr-id" style="font-size:40px; font-weight:700; font-family:monospace; color:#2d3a4a;"></div>
+            <div id="mid-name" style="font-size:18px; color:#444; margin-top:10px; font-weight:500;"></div>
+            <div id="mid-number" class="text-muted" style="font-size:12px; margin-top:6px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function load(cp) {
+    if (!cp) return;
+    var mid = (cp.digital || {}).master_id;
+    document.getElementById('mid-empty').style.display   = mid ? 'none' : '';
+    document.getElementById('mid-content').style.display = mid ? '' : 'none';
+    if (!mid) return;
+    document.getElementById('mid-dmr-id').textContent = mid.dmr_id || '—';
+    document.getElementById('mid-name').textContent   = mid.name   || '';
+    document.getElementById('mid-number').textContent = mid.number != null ? 'Entry #' + mid.number + ' in Radio ID List' : '';
+  }
+  if (window._midL) document.removeEventListener('stateManager:activeCodeplugChanged', window._midL);
+  window._midL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._midL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

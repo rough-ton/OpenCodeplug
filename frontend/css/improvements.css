@@ -1,0 +1,516 @@
+/* ================================================================
+   AT CPS — improvements.css
+   Load AFTER app.min.css. Contains all design tokens, WCAG fixes,
+   dark mode, component overrides, skeleton, toasts, and accessibility.
+   ================================================================ */
+
+/* ── 1. Design Tokens ─────────────────────────────────────────── */
+:root {
+  --color-primary:         #3a7bd5;
+  --color-primary-dark:    #2563ae;
+  --color-info:            #1aa3cf;   /* darkened from #23b7e5 — WCAG fix */
+  --color-success:         #1e9e3f;   /* darkened from #27c24c — WCAG fix */
+  --color-warning:         #b08800;   /* darkened from #fad733 — WCAG fix */
+  --color-danger:          #c0392b;
+  --color-purple:          #6051b5;
+  --color-text-primary:    #2d3a4a;
+  --color-text-body:       #3d4d5c;
+  --color-text-secondary:  #5a6a7a;   /* darkened from #8a9ab0 — WCAG fix */
+  --color-text-disabled:   #8a9ab0;
+  --color-surface-white:   #ffffff;
+  --color-surface-light:   #f4f7fb;
+  --color-surface-border:  #e0e6ef;
+  --color-surface-stripe:  #f8fafc;
+  --sidebar-bg:            #2e3344;
+  --sidebar-text:          #c4c7d0;   /* 6.1:1 on sidebar-bg — WCAG AA */
+  --sidebar-text-active:   #ffffff;
+  --sidebar-hover-bg:      #373d52;
+  --sidebar-active-border: #4a9edb;
+  --font-mono:             "SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --radius-sm:             3px;
+  --radius-md:             6px;
+  --shadow-card:           0 1px 4px rgba(0,0,0,0.10);
+  --transition-fast:       0.12s ease;
+  --skeleton-base:         #e8ecf0;
+  --skeleton-shine:        #f4f7fb;
+}
+
+/* ── 2. WCAG Color Overrides ──────────────────────────────────── */
+/* Fix #8a9ab0 (2.8:1 FAIL) → #5a6a7a (5.2:1 PASS) */
+.text-muted,
+.db-stat-cap,
+.db-section,
+.db-stat-lbl,
+.db-info-label {
+  color: var(--color-text-secondary) !important;
+}
+
+/* Fix #fad733 as text (1.6:1 FAIL) → #b08800 (6.2:1 PASS) */
+#db-n-mixed {
+  color: var(--color-warning) !important;
+}
+
+/* Fix #27c24c as large stat text (2.4:1 FAIL) → #1e9e3f (3.9:1 PASS) */
+.text-success,
+#db-n-analog,
+#db-n-channels,
+.db-stat-num.text-success {
+  color: var(--color-success) !important;
+}
+
+/* Fix sidebar link contrast (#a6a8b1 at 4.1:1 FAIL) → #c4c7d0 (6.1:1 PASS) */
+aside .nav > li > a,
+aside .nav-sub li a {
+  color: var(--sidebar-text) !important;
+}
+
+/* ── 3. Focus Ring Restoration ────────────────────────────────── */
+/* app.min.css has *:focus{outline:0!important} — must use !important to override */
+:focus-visible {
+  outline: 2px solid var(--color-primary) !important;
+  outline-offset: 2px !important;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--color-primary) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(58,123,213,0.25) !important;
+}
+.form-control:focus {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px rgba(58,123,213,0.18) !important;
+}
+aside .nav a:focus-visible {
+  outline: 2px solid var(--sidebar-active-border) !important;
+  outline-offset: -2px !important;
+}
+.table-selectable tbody tr:focus-visible {
+  outline: 2px solid var(--color-primary) !important;
+  outline-offset: -2px !important;
+}
+th[data-sort]:focus-visible {
+  outline: 2px solid var(--color-primary) !important;
+  outline-offset: -2px !important;
+}
+
+/* ── 4. Sidebar Navigation ────────────────────────────────────── */
+.cps-nav-icon {
+  width: 18px;
+  margin-right: 7px;
+  font-size: 13px;
+  opacity: 0.70;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* Flex layout — also disarms float:right on the collapse arrow spans */
+aside .nav > li > a,
+aside .nav-sub li a {
+  display: flex !important;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+aside .nav > li > a .pull-right,
+aside .nav-sub li a .pull-right {
+  float: none !important;
+  margin-left: auto;
+}
+
+/* Active sub-item */
+aside .nav-sub li.active > a {
+  background-color: rgba(255,255,255,0.12) !important;
+  border-left: 3px solid var(--sidebar-active-border);
+  padding-left: 13px !important;
+  color: var(--sidebar-text-active) !important;
+  font-weight: 600;
+}
+aside .nav-sub li.active > a .cps-nav-icon {
+  opacity: 1;
+  color: var(--sidebar-active-border);
+}
+
+/* Hover */
+aside .nav-sub li > a:hover {
+  background-color: var(--sidebar-hover-bg);
+  color: var(--sidebar-text-active) !important;
+}
+aside .nav-sub li > a:hover .cps-nav-icon {
+  opacity: 1;
+}
+
+/* Data-loaded dot indicator */
+aside .nav-sub li[data-loaded="true"] > a::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-success);
+  margin-left: auto;
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+/* Section labels */
+aside .nav > li.hidden-folded.padder.text-xs {
+  font-size: 11px !important;
+  letter-spacing: 1.2px !important;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 14px 16px 4px;
+  color: rgba(255,255,255,0.35) !important;
+}
+
+/* ── 5. Table Improvements ────────────────────────────────────── */
+/* Slightly more breathing room than table-condensed default */
+.table-condensed > thead > tr > th,
+.table-condensed > tbody > tr > td {
+  padding: 7px 10px !important;
+  line-height: 1.55;
+}
+
+/* Sortable column headers */
+th[data-sort] {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  position: relative;
+  padding-right: 20px !important;
+}
+th[data-sort]::after {
+  content: '\f0dc';
+  font-family: 'FontAwesome';
+  font-size: 11px;
+  color: #ccc;
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+th[data-sort="asc"]::after {
+  content: '\f0de';
+  color: var(--color-primary);
+}
+th[data-sort="desc"]::after {
+  content: '\f0dd';
+  color: var(--color-primary);
+}
+th[data-sort]:hover {
+  background-color: var(--color-surface-light);
+}
+
+/* Row selection */
+.table-selectable tbody tr { cursor: pointer; }
+.table-selectable tbody tr.cps-selected {
+  background-color: rgba(58,123,213,0.12) !important;
+  outline: 1px solid rgba(58,123,213,0.3);
+  outline-offset: -1px;
+}
+
+/* Virtual scroll spacer rows — invisible, no border */
+.cps-vscroll-spacer td {
+  border: none !important;
+  padding: 0 !important;
+}
+.table-striped > tbody > tr.cps-vscroll-spacer:nth-of-type(odd) {
+  background-color: transparent !important;
+}
+
+/* Sticky header container (replaces .table-responsive for virtual scroll views) */
+.cps-scroll-container {
+  overflow-y: auto;
+  max-height: calc(100vh - 260px);
+}
+.cps-scroll-container table {
+  table-layout: fixed;
+  width: 100%;
+}
+.cps-scroll-container thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-surface-light);
+  box-shadow: 0 1px 0 var(--color-surface-border);
+}
+
+/* Bulk action bar */
+.cps-bulk-bar {
+  display: none;
+  padding: 8px 16px;
+  background: #e8f0fd;
+  border-bottom: 1px solid #c5d8f7;
+  font-size: 13px;
+  align-items: center;
+  gap: 12px;
+}
+.cps-bulk-bar.is-visible { display: flex; }
+.cps-bulk-count { font-weight: 600; color: var(--color-primary); }
+
+/* ── 6. Empty States ──────────────────────────────────────────── */
+.cps-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 24px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.cps-empty-state .cps-empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.35;
+}
+.cps-empty-state h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.cps-empty-state p {
+  font-size: 13px;
+  margin: 0;
+  max-width: 320px;
+  line-height: 1.6;
+}
+
+/* ── 7. Dashboard ─────────────────────────────────────────────── */
+.db-stat-card {
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+.db-stat-card:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.13) !important;
+  transform: translateY(-1px);
+}
+
+/* Progress bars */
+.db-cap-bar {
+  height: 6px !important;
+  border-radius: 3px !important;
+}
+.db-cap-fill {
+  height: 6px !important;
+  border-radius: 3px !important;
+}
+.db-cap-fill.cps-bar-danger {
+  background-color: var(--color-danger) !important;
+}
+
+/* ── 8. Skeleton / Shimmer Loading ───────────────────────────── */
+@keyframes cps-shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+.cps-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: cps-shimmer 1.4s infinite;
+  border-radius: var(--radius-sm);
+}
+.cps-skeleton-text {
+  height: 14px;
+  margin-bottom: 8px;
+}
+.cps-skeleton-num {
+  height: 36px;
+  width: 70px;
+  margin: 0 auto 8px;
+  border-radius: 4px;
+}
+.cps-skeleton-bar {
+  height: 6px;
+  border-radius: 3px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* ── 9. Toast Notifications ───────────────────────────────────── */
+#cps-toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 10999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.cps-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-text-primary);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 340px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  pointer-events: all;
+  animation: cps-toast-in 0.2s ease forwards;
+}
+.cps-toast.cps-toast-leaving {
+  animation: cps-toast-out 0.2s ease forwards;
+}
+.cps-toast-success { background: #1a6b35; border-left: 4px solid var(--color-success); }
+.cps-toast-danger  { background: #7a1f1a; border-left: 4px solid var(--color-danger);  }
+.cps-toast-info    { background: #0f4c6a; border-left: 4px solid var(--color-info);    }
+.cps-toast-warning { background: #6b4c00; border-left: 4px solid var(--color-warning); }
+.cps-toast-icon  { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.cps-toast-body  { flex: 1; }
+.cps-toast-title { font-weight: 600; margin-bottom: 2px; }
+.cps-toast-msg   { opacity: 0.88; font-size: 12px; }
+.cps-toast-close {
+  background: none; border: none; color: rgba(255,255,255,0.6);
+  cursor: pointer; font-size: 18px; padding: 0; line-height: 1;
+  flex-shrink: 0; margin-left: 4px;
+}
+.cps-toast-close:hover { color: #fff; }
+@keyframes cps-toast-in  {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes cps-toast-out {
+  from { transform: translateY(0);    opacity: 1; }
+  to   { transform: translateY(12px); opacity: 0; }
+}
+
+/* ── 10. Settings Tables ──────────────────────────────────────── */
+.cps-settings-table td:first-child {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  padding-right: 16px;
+  width: 55%;
+  vertical-align: middle;
+}
+.cps-settings-table td:last-child {
+  font-weight: 500;
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+.cps-settings-table tbody tr:nth-child(even) td {
+  background-color: var(--color-surface-stripe);
+}
+.cps-val-null {
+  color: var(--color-text-disabled) !important;
+  font-style: italic;
+  font-weight: 400 !important;
+}
+
+/* ── 11. Monospace Values ─────────────────────────────────────── */
+.cps-mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.3px;
+}
+
+/* ── 12. Mobile Touch Targets ─────────────────────────────────── */
+@media (max-width: 767px) {
+  aside .nav li a,
+  aside .nav-sub li a {
+    min-height: 44px !important;
+    padding: 10px 16px !important;
+  }
+  .btn { min-height: 38px; }
+  .dropdown-menu > li > a {
+    padding: 10px 16px !important;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  /* Prevents iOS auto-zoom on input focus */
+  .form-control {
+    font-size: 16px !important;
+  }
+}
+
+/* ── 13. Dark Mode ────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-text-primary:    #e2e8f0;
+    --color-text-body:       #c8d3df;
+    --color-text-secondary:  #8ea1b8;
+    --color-surface-white:   #1e2433;
+    --color-surface-light:   #252b3b;
+    --color-surface-border:  #334155;
+    --color-surface-stripe:  #222838;
+    --skeleton-base:         #2a3147;
+    --skeleton-shine:        #313852;
+    --sidebar-bg:            #161c28;
+    --sidebar-hover-bg:      #1e2538;
+  }
+
+  body           { background-color: #1a2030 !important; color: var(--color-text-body) !important; }
+  html           { background-color: #1a2030 !important; }
+  .app-content   { background-color: #1a2030 !important; }
+
+  .panel,
+  .panel-default {
+    background: var(--color-surface-white) !important;
+    border-color: var(--color-surface-border) !important;
+  }
+  .panel-heading {
+    background: var(--color-surface-light) !important;
+    border-color: var(--color-surface-border) !important;
+  }
+  .panel-title, .panel-title * { color: var(--color-text-primary) !important; }
+
+  .table > thead > tr > th {
+    background: var(--color-surface-light) !important;
+    border-color: var(--color-surface-border) !important;
+    color: var(--color-text-primary) !important;
+  }
+  .table > tbody > tr > td {
+    border-color: var(--color-surface-border) !important;
+    color: var(--color-text-body) !important;
+  }
+  /* Scoped to avoid overriding JS-set inline background on selected rows */
+  .table-striped > tbody > tr:nth-of-type(odd):not([style*="background"]) {
+    background-color: #222838 !important;
+  }
+  .table-hover > tbody > tr:hover {
+    background-color: rgba(74,158,219,0.12) !important;
+  }
+
+  .app-header.navbar,
+  .navbar-header.bg-dark  { background-color: #0f1520 !important; }
+  .collapse.navbar-collapse { background-color: #0f1520 !important; }
+  .dropdown-menu {
+    background-color: #1e2538 !important;
+    border-color: var(--color-surface-border) !important;
+  }
+  .dropdown-menu > li > a { color: var(--color-text-body) !important; }
+  .dropdown-menu > li > a:hover { background-color: var(--color-surface-light) !important; }
+
+  aside.app-aside { background-color: var(--sidebar-bg) !important; }
+
+  .bg-light.lter.b-b {
+    background-color: var(--color-surface-light) !important;
+    border-color: var(--color-surface-border) !important;
+  }
+  .form-control {
+    background-color: var(--color-surface-light) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-surface-border) !important;
+  }
+  .modal-content { background: var(--color-surface-white) !important; }
+  .app-footer .wrapper {
+    background: var(--color-surface-light) !important;
+    border-color: var(--color-surface-border) !important;
+  }
+
+  /* Sticky header in dark mode */
+  .cps-scroll-container thead th {
+    background: var(--color-surface-light);
+    box-shadow: 0 1px 0 var(--color-surface-border);
+  }
+}

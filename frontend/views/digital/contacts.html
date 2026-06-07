@@ -1,0 +1,228 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Contact / Talk Group
+          <small id="ct-count" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">All DMR contacts and talk groups programmed into this radio</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="ct-search" class="form-control" style="display:inline-block;width:220px;"
+               placeholder="Search name or ID…" aria-label="Search contacts by name or DMR ID">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="cps-bulk-bar" id="ct-bulk-bar">
+      <span class="cps-bulk-count" id="ct-bulk-count">0 selected</span>
+      <button class="btn btn-xs btn-default" onclick="ctClearSelection()">
+        <i class="fas fa-times"></i> Clear Selection
+      </button>
+    </div>
+    <div class="panel-body p-n">
+      <div class="cps-scroll-container" id="ct-scroll-container">
+        <table class="table table-striped table-hover table-condensed table-selectable m-n" id="ct-table" aria-label="DMR Contacts">
+          <thead>
+            <tr>
+              <th style="width:56px;" data-sort="" data-col="number">#</th>
+              <th data-sort="" data-col="name">Name</th>
+              <th data-sort="" data-col="dmr_id">DMR ID</th>
+              <th style="width:120px;" data-sort="" data-col="call_type">Call Type</th>
+              <th style="width:110px;" data-sort="" data-col="call_alert">Call Alert</th>
+            </tr>
+          </thead>
+          <tbody id="ct-body">
+            <tr><td colspan="5">
+              <div class="cps-empty-state">
+                <i class="fas fa-users cps-empty-icon"></i>
+                <h4>No Contacts Loaded</h4>
+                <p>Use <strong>File → Read From Radio</strong> to load contacts from your AnyTone radio.</p>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // XSS-safe HTML escaper — always use for radio-sourced data
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = (s == null ? '' : String(s));
+    return d.innerHTML;
+  }
+
+  function pad(n, l) { var s = String(n); while (s.length < l) s = '0' + s; return s; }
+
+  function typeBadge(t) {
+    var cls = t === 'Group Call' ? 'bg-info' : t === 'All Call' ? 'bg-warning' : 'bg-success';
+    return '<span class="badge ' + cls + '">' + esc(t) + '</span>';
+  }
+
+  var CPS_BAR_DANGER_THRESHOLD = 85;
+  var CPS_ROW_H = 34;
+  var CPS_WIN   = 80;
+
+  var fullList    = [];
+  var currentList = [];
+  var selectedIdxs = {};
+  var rafPending  = false;
+
+  var tbody = document.getElementById('ct-body');
+  var scrollContainer = document.getElementById('ct-scroll-container');
+
+  function renderWindow(scrollTop) {
+    if (!currentList.length) {
+      tbody.innerHTML = '<tr><td colspan="5"><div class="cps-empty-state">'
+        + '<i class="fas fa-magnifying-glass cps-empty-icon"></i>'
+        + '<h4>No Contacts Found</h4>'
+        + '<p>Try a different search term.</p>'
+        + '</div></td></tr>';
+      return;
+    }
+    var start = Math.max(0, Math.floor(scrollTop / CPS_ROW_H) - 10);
+    var end   = Math.min(currentList.length, start + CPS_WIN);
+    var topPad    = start * CPS_ROW_H;
+    var bottomPad = (currentList.length - end) * CPS_ROW_H;
+    var html = '';
+    if (topPad > 0) html += '<tr class="cps-vscroll-spacer" style="height:' + topPad + 'px"><td colspan="5"></td></tr>';
+    for (var i = start; i < end; i++) {
+      var c = currentList[i];
+      var sel = selectedIdxs[i] ? ' cps-selected' : '';
+      html += '<tr class="' + sel + '" tabindex="0" data-idx="' + i + '" aria-label="' + esc(c.name || '') + '">'
+        + '<td>' + pad(c.number, 3) + '</td>'
+        + '<td><strong>' + esc(c.name) + '</strong></td>'
+        + '<td class="cps-mono">' + esc(c.dmr_id || '—') + '</td>'
+        + '<td>' + typeBadge(c.call_type || 'Private Call') + '</td>'
+        + '<td class="text-muted">' + esc(c.call_alert || 'None') + '</td>'
+        + '</tr>';
+    }
+    if (bottomPad > 0) html += '<tr class="cps-vscroll-spacer" style="height:' + bottomPad + 'px"><td colspan="5"></td></tr>';
+    tbody.innerHTML = html;
+  }
+
+  function updateBulkBar() {
+    var count = Object.keys(selectedIdxs).length;
+    var bar = document.getElementById('ct-bulk-bar');
+    var cnt = document.getElementById('ct-bulk-count');
+    if (bar) bar.classList.toggle('is-visible', count > 0);
+    if (cnt) cnt.textContent = count + ' selected';
+  }
+
+  window.ctClearSelection = function() {
+    selectedIdxs = {};
+    updateBulkBar();
+    renderWindow(scrollContainer ? scrollContainer.scrollTop : 0);
+  };
+
+  // Click/keyboard row selection
+  tbody.addEventListener('click', function(e) {
+    var tr = e.target.closest('tr[data-idx]');
+    if (!tr) return;
+    var idx = parseInt(tr.getAttribute('data-idx'), 10);
+    if (selectedIdxs[idx]) delete selectedIdxs[idx]; else selectedIdxs[idx] = true;
+    updateBulkBar();
+    renderWindow(scrollContainer ? scrollContainer.scrollTop : 0);
+  });
+
+  tbody.addEventListener('keydown', function(e) {
+    var tr = e.target.closest('tr[data-idx]');
+    if (!tr) return;
+    var idx = parseInt(tr.getAttribute('data-idx'), 10);
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (selectedIdxs[idx]) delete selectedIdxs[idx]; else selectedIdxs[idx] = true;
+      updateBulkBar();
+      renderWindow(scrollContainer ? scrollContainer.scrollTop : 0);
+      e.preventDefault();
+    }
+    if (e.key === 'ArrowDown') {
+      var next = tbody.querySelector('tr[data-idx="' + (idx + 1) + '"]');
+      if (next) next.focus(); e.preventDefault();
+    }
+    if (e.key === 'ArrowUp') {
+      var prev = tbody.querySelector('tr[data-idx="' + (idx - 1) + '"]');
+      if (prev) prev.focus(); e.preventDefault();
+    }
+  });
+
+  // Virtual scroll — listen on the container div, not window
+  if (scrollContainer) {
+    scrollContainer.addEventListener('scroll', function() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(function() {
+        renderWindow(scrollContainer.scrollTop);
+        rafPending = false;
+      });
+    }, { passive: true });
+  }
+
+  // Column sort
+  var numericCols = ['number', 'dmr_id'];
+  document.querySelector('#ct-table thead').addEventListener('click', function(e) {
+    var th = e.target.closest('th[data-col]');
+    if (!th) return;
+    var col = th.getAttribute('data-col');
+    var dir = th.getAttribute('data-sort') === 'asc' ? 'desc' : 'asc';
+    document.querySelectorAll('#ct-table th[data-sort]').forEach(function(t) {
+      t.setAttribute('data-sort', '');
+    });
+    th.setAttribute('data-sort', dir);
+    currentList = currentList.slice().sort(function(a, b) {
+      if (numericCols.indexOf(col) !== -1) {
+        return dir === 'asc'
+          ? (Number(a[col] || 0) - Number(b[col] || 0))
+          : (Number(b[col] || 0) - Number(a[col] || 0));
+      }
+      var av = a[col] == null ? '' : String(a[col]);
+      var bv = b[col] == null ? '' : String(b[col]);
+      var cmp = av.localeCompare(bv, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+    selectedIdxs = {};
+    updateBulkBar();
+    if (scrollContainer) scrollContainer.scrollTop = 0;
+    renderWindow(0);
+  });
+
+  function load(cp) {
+    if (!cp) return;
+    fullList = currentList = (cp.digital || {}).contacts || [];
+    selectedIdxs = {};
+    updateBulkBar();
+    var b = document.getElementById('ct-count');
+    if (b) { b.textContent = fullList.length + ' contacts'; b.style.display = fullList.length ? '' : 'none'; }
+    if (scrollContainer) scrollContainer.scrollTop = 0;
+    renderWindow(0);
+  }
+
+  // Search — filters from fullList, never from currentList
+  var si = document.getElementById('ct-search');
+  if (si) si.addEventListener('input', function() {
+    var q = this.value.trim().toLowerCase();
+    currentList = q
+      ? fullList.filter(function(c) {
+          return (c.name || '').toLowerCase().indexOf(q) !== -1
+              || String(c.dmr_id || '').indexOf(q) !== -1;
+        })
+      : fullList;
+    selectedIdxs = {};
+    updateBulkBar();
+    if (scrollContainer) scrollContainer.scrollTop = 0;
+    renderWindow(0);
+  });
+
+  if (window._ctL) document.removeEventListener('stateManager:activeCodeplugChanged', window._ctL);
+  window._ctL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._ctL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

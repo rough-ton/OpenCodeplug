@@ -1,0 +1,282 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">APRS</h2>
+        <small class="text-muted">Automatic Packet Reporting System — digital and analog configuration</small>
+      </div>
+    </div>
+  </div>
+
+  <div id="aprs-empty" class="wrapper-md text-center text-muted" style="padding:60px 0;">
+    <i class="fa fa-map-marker fa-3x"></i>
+    <p class="m-t-md">No APRS data — read from radio first</p>
+  </div>
+
+  <div id="aprs-content" style="display:none; padding:16px;">
+    <div class="row">
+
+      <!-- Left: Digital APRS -->
+      <div class="col-md-6">
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;">
+              <i class="fa fa-broadcast-tower m-r-xs"></i> Digital APRS — Transmission
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n" id="aprs-digi-tx"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #6051b5;">
+            <h4 class="panel-title" style="color:#6051b5;">
+              <i class="fa fa-map-marker m-r-xs"></i> Digital APRS — Position &amp; Identity
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n" id="aprs-digi-pos"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #fad733;">
+            <h4 class="panel-title" style="color:#a08800;">
+              <i class="fa fa-users m-r-xs"></i> Digital APRS — Talk Group List
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>TG / DMR ID</th>
+                  <th>Call Type</th>
+                  <th>Slot</th>
+                </tr>
+              </thead>
+              <tbody id="aprs-tg-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right: Analog APRS -->
+      <div class="col-md-6">
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #27c24c;">
+            <h4 class="panel-title" style="color:#27c24c;">
+              <i class="fa fa-wifi m-r-xs"></i> Analog APRS — TX Frequencies
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>Frequency</th>
+                </tr>
+              </thead>
+              <tbody id="aprs-analog-tx-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #f05050;">
+            <h4 class="panel-title" style="color:#f05050;">
+              <i class="fa fa-list m-r-xs"></i> Analog APRS — RX Callsign List
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>Callsign</th>
+                  <th style="width:60px;">SSID</th>
+                  <th style="width:80px;">Allow</th>
+                </tr>
+              </thead>
+              <tbody id="aprs-analog-rx-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;">
+              <i class="fa fa-exchange m-r-xs"></i> Digital APRS — Report Channels
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>Channel</th>
+                </tr>
+              </thead>
+              <tbody id="aprs-report-ch-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  function row(label, value) {
+    var isEmpty = (value === null || value === undefined || value === '' ||
+                   (Array.isArray(value) && !value.length));
+    var display = isEmpty
+      ? '<span class="cps-val-null">—</span>'
+      : (Array.isArray(value) ? esc(value.join(', ')) : esc(String(value)));
+    return '<tr>'
+      + '<td class="text-muted" style="width:55%; white-space:nowrap; padding:5px 12px;">' + esc(label) + '</td>'
+      + '<td style="padding:5px 12px; font-weight:500;">' + display + '</td>'
+      + '</tr>';
+  }
+
+  function fill(id, html) {
+    var el = document.querySelector('#' + id + ' tbody');
+    if (el) el.innerHTML = html;
+  }
+
+  function noData(cols, msg) {
+    return '<tr><td colspan="' + cols + '" class="text-center text-muted" style="padding:16px 0;">' + esc(msg) + '</td></tr>';
+  }
+
+  function load(codeplug) {
+    if (!codeplug) return;
+    var aprs = (codeplug.common_settings || {}).aprs || {};
+    var d    = aprs.digital || {};
+    var a    = aprs.analog  || {};
+
+    document.getElementById('aprs-empty').style.display   = 'none';
+    document.getElementById('aprs-content').style.display = '';
+
+    /* Digital — Transmission */
+    fill('aprs-digi-tx',
+      row('TX Frequency',       d.tx_frequency) +
+      row('TX Delay',           d.tx_delay) +
+      row('Send Sub Tone',      d.send_sub_tone) +
+      row('Manual TX Interval', d.manual_tx_interval) +
+      row('Auto TX Interval',   d.auto_tx_interval) +
+      row('TX Power',           d.tx_power) +
+      row('Prewave Time',       d.prewave_time) +
+      row('Repeater Delay',     d.repeater_delay) +
+      row('Display Time',       d.display_time) +
+      row('Roaming Support',    d.roaming_support) +
+      row('Sending Text',       d.sending_text) +
+      row('GPS Template',       d.gps_template) +
+      row('Other Options',      d.other_options)
+    );
+
+    /* Digital — Position */
+    fill('aprs-digi-pos',
+      row('Latitude',       d.latitude) +
+      row('Longitude',      d.longitude) +
+      row('Altitude (ft)',  d.altitude_ft) +
+      row('Fixed Beacon',   d.fixed_beacon) +
+      row('Your Callsign',  d.your_callsign) +
+      row('SSID',           d.ssid) +
+      row('Dest Callsign',  d.dest_callsign) +
+      row('Dest SSID',      d.dest_ssid) +
+      row('Signal Path',    d.signal_path) +
+      row('Symbol Table',   d.symbol_table) +
+      row('Map Icon',       d.map_icon)
+    );
+
+    /* TG List */
+    var tgHtml = '';
+    if (d.tg_list && d.tg_list.length) {
+      d.tg_list.forEach(function (tg, i) {
+        tgHtml += '<tr>'
+          + '<td>' + (i + 1) + '</td>'
+          + '<td><strong>' + esc(tg.tg || '—') + '</strong></td>'
+          + '<td>' + esc(tg.call_type || '—') + '</td>'
+          + '<td>' + esc(tg.slot || '—') + '</td>'
+          + '</tr>';
+      });
+    } else {
+      tgHtml = noData(4, 'No talk groups configured');
+    }
+    document.getElementById('aprs-tg-body').innerHTML = tgHtml;
+
+    /* Analog TX Frequencies */
+    var atxHtml = '';
+    if (a.analog_tx_frequencies && a.analog_tx_frequencies.length) {
+      a.analog_tx_frequencies.forEach(function (f) {
+        atxHtml += '<tr>'
+          + '<td>' + esc(f.number) + '</td>'
+          + '<td class="cps-mono" style="font-weight:600;">' + esc(f.frequency || '—') + '</td>'
+          + '</tr>';
+      });
+    } else {
+      atxHtml = noData(2, 'No analog TX frequencies');
+    }
+    document.getElementById('aprs-analog-tx-body').innerHTML = atxHtml;
+
+    /* Analog RX List */
+    var arxHtml = '';
+    if (a.analog_rx_list && a.analog_rx_list.length) {
+      a.analog_rx_list.forEach(function (rx) {
+        arxHtml += '<tr>'
+          + '<td>' + esc(rx.number) + '</td>'
+          + '<td><strong>' + esc(rx.callsign || '—') + '</strong></td>'
+          + '<td>' + esc(rx.ssid !== undefined ? rx.ssid : '—') + '</td>'
+          + '<td>'
+          +   (rx.receive_allow === 'On'
+                ? '<span class="badge bg-success">On</span>'
+                : '<span class="text-muted">Off</span>')
+          + '</td>'
+          + '</tr>';
+      });
+    } else {
+      arxHtml = noData(4, 'No RX callsigns configured');
+    }
+    document.getElementById('aprs-analog-rx-body').innerHTML = arxHtml;
+
+    /* Report Channels */
+    var rcHtml = '';
+    if (d.report_channels && d.report_channels.length) {
+      d.report_channels.forEach(function (ch, i) {
+        rcHtml += '<tr>'
+          + '<td>' + (i + 1) + '</td>'
+          + '<td>' + (ch === 'Current' ? '<span class="badge bg-info">Current</span>' : 'Ch ' + esc(ch)) + '</td>'
+          + '</tr>';
+      });
+    } else {
+      rcHtml = noData(2, 'No report channels configured');
+    }
+    document.getElementById('aprs-report-ch-body').innerHTML = rcHtml;
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._aprsViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._aprsViewListener);
+  }
+  window._aprsViewListener = function (e) {
+    load(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._aprsViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) load(cp);
+  }
+
+})();
+</script>

@@ -1,0 +1,76 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Friends List
+          <small id="fl-count" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">Contacts marked as friends — receive online alerts when they key up</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="fl-search" class="form-control" style="display:inline-block;width:220px;" placeholder="Search name or ID…">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="panel-body p-n">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-condensed m-n">
+          <thead>
+            <tr>
+              <th style="width:56px;">#</th>
+              <th>Name</th>
+              <th>DMR ID</th>
+            </tr>
+          </thead>
+          <tbody id="fl-body">
+            <tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">
+              <i class="fa fa-heart fa-2x"></i><p class="m-t-sm">No friends — read from radio first</p>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var all = [];
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function render(list) {
+    var tbody = document.getElementById('fl-body');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="3"><div class="cps-empty-state">'
+        + '<i class="fas fa-heart cps-empty-icon"></i>'
+        + '<h4>No Friends Found</h4>'
+        + '<p>Use <strong>File → Read From Radio</strong> to load your friends list.</p>'
+        + '</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(function(f, i) {
+      return '<tr><td>' + (i+1) + '</td><td><strong>' + esc(f.name) + '</strong></td>'
+        + '<td class="cps-mono">' + esc(f.dmr_id || '—') + '</td></tr>';
+    }).join('');
+  }
+  function load(cp) {
+    if (!cp) return;
+    all = (cp.digital||{}).friends_list || [];
+    var b = document.getElementById('fl-count');
+    if (b) { b.textContent = all.length+' friends'; b.style.display = all.length ? '' : 'none'; }
+    render(all);
+  }
+  var si = document.getElementById('fl-search');
+  if (si) si.addEventListener('input', function() {
+    var q = this.value.trim().toLowerCase();
+    render(q ? all.filter(function(f){ return (f.name||'').toLowerCase().indexOf(q)!==-1||(f.dmr_id||'').indexOf(q)!==-1; }) : all);
+  });
+  if (window._flL) document.removeEventListener('stateManager:activeCodeplugChanged', window._flL);
+  window._flL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._flL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

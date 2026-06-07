@@ -1,0 +1,81 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Digital Contact List
+          <small id="dc-count" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">Private calls and all-call contacts (excludes group calls)</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="dc-search" class="form-control" style="display:inline-block;width:220px;" placeholder="Search name or ID…">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="panel-body p-n">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-condensed m-n">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>DMR ID</th>
+              <th style="width:110px;">Call Type</th>
+            </tr>
+          </thead>
+          <tbody id="dc-body">
+            <tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">
+              <i class="fa fa-user fa-2x"></i><p class="m-t-sm">No digital contacts — read from radio first</p>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var all = [];
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function typeBadge(t) {
+    var cls = t==='All Call' ? 'bg-warning' : 'bg-success';
+    return '<span class="badge '+cls+'">' + esc(t||'Private Call') + '</span>';
+  }
+  function render(list) {
+    var tbody = document.getElementById('dc-body');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="3"><div class="cps-empty-state">'
+        + '<i class="fas fa-user cps-empty-icon"></i>'
+        + '<h4>No Digital Contacts Found</h4>'
+        + '<p>Use <strong>File → Read From Radio</strong> to load contacts.</p>'
+        + '</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(function(c) {
+      return '<tr><td><strong>' + esc(c.name) + '</strong></td>'
+        + '<td class="cps-mono">' + esc(c.dmr_id || '—') + '</td>'
+        + '<td>' + typeBadge(c.call_type) + '</td></tr>';
+    }).join('');
+  }
+  function load(cp) {
+    if (!cp) return;
+    all = (cp.digital||{}).digital_contacts || [];
+    var b = document.getElementById('dc-count');
+    if (b) { b.textContent = all.length+' contacts'; b.style.display = all.length ? '' : 'none'; }
+    render(all);
+  }
+  var si = document.getElementById('dc-search');
+  if (si) si.addEventListener('input', function() {
+    var q = this.value.trim().toLowerCase();
+    render(q ? all.filter(function(c){ return (c.name||'').toLowerCase().indexOf(q)!==-1||(c.dmr_id||'').indexOf(q)!==-1; }) : all);
+  });
+  if (window._dcL) document.removeEventListener('stateManager:activeCodeplugChanged', window._dcL);
+  window._dcL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._dcL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

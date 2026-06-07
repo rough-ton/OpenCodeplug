@@ -1,0 +1,75 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Prefabricated SMS
+          <small id="sms-count" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">Pre-written text messages stored on the radio — supports up to 100 messages</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="sms-search" class="form-control" style="display:inline-block;width:220px;" placeholder="Search messages…">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="panel-body p-n">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-condensed m-n">
+          <thead>
+            <tr>
+              <th style="width:56px;">#</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody id="sms-body">
+            <tr><td colspan="2" class="text-center text-muted" style="padding:40px 0;">
+              <i class="fa fa-comment fa-2x"></i><p class="m-t-sm">No messages — read from radio first</p>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var all = [];
+  function pad(n,l){var s=String(n);while(s.length<l)s='0'+s;return s;}
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function render(list) {
+    var tbody = document.getElementById('sms-body');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="2"><div class="cps-empty-state">'
+        + '<i class="fas fa-comment cps-empty-icon"></i>'
+        + '<h4>No Messages Found</h4>'
+        + '<p>Use <strong>File → Read From Radio</strong> to load messages.</p>'
+        + '</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(function(m) {
+      return '<tr><td>' + pad(m.number, 3) + '</td><td>' + esc(m.text) + '</td></tr>';
+    }).join('');
+  }
+  function load(cp) {
+    if (!cp) return;
+    all = (cp.digital || {}).prefabricated_sms || [];
+    var b = document.getElementById('sms-count');
+    if (b) { b.textContent = all.length+' messages'; b.style.display = all.length ? '' : 'none'; }
+    render(all);
+  }
+  var si = document.getElementById('sms-search');
+  if (si) si.addEventListener('input', function() {
+    var q = this.value.trim().toLowerCase();
+    render(q ? all.filter(function(m){ return (m.text||'').toLowerCase().indexOf(q)!==-1; }) : all);
+  });
+  if (window._smsL) document.removeEventListener('stateManager:activeCodeplugChanged', window._smsL);
+  window._smsL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._smsL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

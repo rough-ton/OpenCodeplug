@@ -1,0 +1,121 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Auto Repeater Offset Frequencies
+          <small id="aro-count-badge" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">Frequency offsets applied automatically when using the auto repeater feature</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="aro-search" class="form-control"
+               style="display:inline-block;width:200px;" placeholder="Search offset…">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="panel-body p-n">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-condensed m-n" id="aro-table">
+          <thead>
+            <tr>
+              <th style="width:56px;">#</th>
+              <th>Offset Frequency</th>
+            </tr>
+          </thead>
+          <tbody id="aro-body">
+            <tr>
+              <td colspan="2" class="text-center text-muted" style="padding:40px 0;">
+                <i class="fa fa-exchange fa-2x"></i>
+                <p class="m-t-sm">No auto repeater offset data — read from radio first</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var allOffsets = [];
+
+  /* ── helpers ───────────────────────────────────────────── */
+  function pad(n, len) {
+    var s = String(n);
+    while (s.length < len) s = '0' + s;
+    return s;
+  }
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  /* ── table render ──────────────────────────────────────── */
+  function renderTable(offsets) {
+    var tbody = document.getElementById('aro-body');
+    if (!tbody) return;
+
+    if (!offsets || !offsets.length) {
+      tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted" style="padding:40px 0;">' +
+        '<i class="fa fa-exchange fa-2x"></i><p class="m-t-sm">No offsets found</p></td></tr>';
+      return;
+    }
+
+    var html = '';
+    offsets.forEach(function (o) {
+      html += '<tr>' +
+        '<td>' + pad(o.number, 3) + '</td>' +
+        '<td style="font-family:monospace; font-size:14px; font-weight:600;">' +
+          esc(o.offset_mhz || '—') + ' MHz' +
+        '</td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+  }
+
+  /* ── load from codeplug ────────────────────────────────── */
+  function loadOffsets(codeplug) {
+    if (!codeplug) return;
+    allOffsets = (codeplug.common_settings || {}).auto_repeater_offsets || [];
+
+    var badge = document.getElementById('aro-count-badge');
+    if (badge) {
+      badge.textContent = allOffsets.length + ' offsets';
+      badge.style.display = allOffsets.length ? '' : 'none';
+    }
+
+    renderTable(allOffsets);
+  }
+
+  /* ── search ────────────────────────────────────────────── */
+  var searchInput = document.getElementById('aro-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      if (!q) { renderTable(allOffsets); return; }
+      renderTable(allOffsets.filter(function (o) {
+        return (o.offset_mhz || '').indexOf(q) !== -1 ||
+               String(o.number).indexOf(q) !== -1;
+      }));
+    });
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._aroViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._aroViewListener);
+  }
+  window._aroViewListener = function (e) {
+    loadOffsets(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._aroViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) loadOffsets(cp);
+  }
+
+})();
+</script>

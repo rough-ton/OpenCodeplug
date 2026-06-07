@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JavaScript Test</title>
+</head>
+<body>
+    <h1>JavaScript Test Page</h1>
+
+    <div style="padding: 20px; background: #f8f9fa; border-radius: 5px; margin: 20px;">
+        <h3>Basic Tests</h3>
+        <button onclick="alert('Button 1 works!')" style="padding: 10px; margin: 5px;">Test Alert</button>
+        <button onclick="testConsole()" style="padding: 10px; margin: 5px;">Test Console</button>
+        <button onclick="testLoadView()" style="padding: 10px; margin: 5px;">Test LoadView</button>
+    </div>
+
+    <div id="test-content" style="padding: 20px; border: 1px solid #ccc; margin: 20px;">
+        <p>Content will load here...</p>
+    </div>
+
+    <div style="padding: 20px; background: #e8f4f8; border-radius: 5px; margin: 20px;">
+        <h3>Test Results</h3>
+        <pre id="results">Waiting for tests...</pre>
+    </div>
+
+    <script>
+        console.log('🔧 Test page loaded');
+
+        function testConsole() {
+            console.log('✅ Console.log works');
+            document.getElementById('results').textContent = 'Console test passed: ' + new Date();
+        }
+
+        function testLoadView() {
+            console.log('🔧 Testing view load');
+            const contentDiv = document.getElementById('test-content');
+
+            if (!contentDiv) {
+                alert('❌ Content div not found');
+                return;
+            }
+
+            contentDiv.innerHTML = '<p>🔄 Loading test view...</p>';
+
+            // Test fetch to dashboard
+            fetch('/views/common-settings/dashboard.html')
+                .then(response => {
+                    console.log('🔧 Fetch response:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then(html => {
+                    console.log('✅ HTML received, length:', html.length);
+                    contentDiv.innerHTML = html.substring(0, 500) + '...';
+                    document.getElementById('results').textContent = `✅ View load test passed!\nHTML length: ${html.length}\nTimestamp: ${new Date()}`;
+                })
+                .catch(error => {
+                    console.error('❌ Fetch error:', error);
+                    contentDiv.innerHTML = '<p style="color: red;">❌ Error: ' + error.message + '</p>';
+                    document.getElementById('results').textContent = `❌ View load test failed!\nError: ${error.message}\nTimestamp: ${new Date()}`;
+                });
+        }
+
+        // Auto-run basic test
+        setTimeout(() => {
+            testConsole();
+        }, 1000);
+
+        console.log('🔧 All functions defined');
+    </script>
+</body>
+</html>

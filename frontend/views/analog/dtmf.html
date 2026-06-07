@@ -1,0 +1,112 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <h2 class="m-n font-thin h3 text-black">DTMF Setting</h2>
+    <small class="text-muted">DTMF encode list, PTT ID codes and general settings</small>
+  </div>
+
+  <div id="dtmf-empty" class="wrapper-md text-center text-muted" style="padding:60px 0;">
+    <i class="fa fa-phone fa-3x"></i>
+    <p class="m-t-md">No DTMF data — read from radio first</p>
+  </div>
+
+  <div id="dtmf-content" style="display:none; padding:16px;">
+    <div class="row">
+
+      <!-- Left: Encode list -->
+      <div class="col-md-5">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;">
+              <i class="fa fa-list m-r-xs"></i> Encode List (M1–M16)
+              <small id="dtmf-enc-count" class="text-muted m-l-sm"></small>
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed table-hover m-n">
+              <thead><tr><th style="width:44px;">#</th><th>Code</th></tr></thead>
+              <tbody id="dtmf-enc-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #f05050;">
+            <h4 class="panel-title" style="color:#f05050;"><i class="fa fa-send m-r-xs"></i> PTT ID Codes</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n" id="dtmf-ptt-table"><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: General settings -->
+      <div class="col-md-7">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #27c24c;">
+            <h4 class="panel-title" style="color:#27c24c;"><i class="fa fa-cog m-r-xs"></i> General Settings</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n" id="dtmf-gen-table"><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function pad(n,l){var s=String(n);while(s.length<l)s='0'+s;return s;}
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function noData(cols){ return '<tr><td colspan="'+cols+'" class="text-center text-muted" style="padding:16px 0;">None configured</td></tr>'; }
+  function row(label, value) {
+    var isEmpty = (value===null||value===undefined||value==='');
+    var d = isEmpty ? '<span class="cps-val-null">—</span>' : esc(String(value));
+    return '<tr><td class="text-muted" style="width:55%;padding:5px 12px;">' + esc(label) + '</td><td style="padding:5px 12px;font-weight:500;">' + d + '</td></tr>';
+  }
+
+  function load(cp) {
+    if (!cp) return;
+    var dtmf = (cp.analog||{}).dtmf || {};
+    var enc  = dtmf.encode_list || [];
+    var gen  = dtmf.general     || {};
+
+    document.getElementById('dtmf-empty').style.display   = 'none';
+    document.getElementById('dtmf-content').style.display = '';
+
+    var ec = document.getElementById('dtmf-enc-count');
+    if (ec) ec.textContent = enc.length ? enc.length+' entries' : '';
+    document.getElementById('dtmf-enc-body').innerHTML = enc.length
+      ? enc.map(function(e){
+          return '<tr><td>M'+pad(e.number,2)+'</td><td class="cps-mono" style="font-weight:600;">'+esc(e.code||'')+'</td></tr>';
+        }).join('') : noData(2);
+
+    var pt = document.querySelector('#dtmf-ptt-table tbody');
+    if (pt) pt.innerHTML =
+      row('PTT ID BOT', dtmf.ptt_id_bot) +
+      row('PTT ID EOT', dtmf.ptt_id_eot);
+
+    var gt = document.querySelector('#dtmf-gen-table tbody');
+    if (gt) gt.innerHTML =
+      row('Self ID',              gen.self_id) +
+      row('Interval Character',   gen.interval_character) +
+      row('Group Code',           gen.group_code) +
+      row('Decode Response',      gen.decode_response) +
+      row('Pre Time',             gen.pre_time_ms != null ? gen.pre_time_ms+'ms' : null) +
+      row('First Digit Time',     gen.first_digit_ms != null ? gen.first_digit_ms+'ms' : null) +
+      row('Auto Reset',           gen.auto_reset_s != null ? gen.auto_reset_s+'s' : null) +
+      row('Time Lapse',           gen.time_lapse_ms != null ? gen.time_lapse_ms+'ms' : null) +
+      row('PTT ID',               gen.ptt_id) +
+      row('PTT ID Pause',         gen.ptt_id_pause_s != null ? gen.ptt_id_pause_s+'s' : null) +
+      row('D Code Pause',         gen.d_code_pause_s != null ? gen.d_code_pause_s+'s' : null) +
+      row('Side Tone',            gen.side_tone);
+  }
+
+  if (window._dtmfL) document.removeEventListener('stateManager:activeCodeplugChanged', window._dtmfL);
+  window._dtmfL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._dtmfL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

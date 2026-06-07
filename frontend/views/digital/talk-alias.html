@@ -1,0 +1,54 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <h2 class="m-n font-thin h3 text-black">Talk Alias Settings</h2>
+    <small class="text-muted">Configuration for DMR talk alias transmission and display</small>
+  </div>
+
+  <div id="ta-empty" class="wrapper-md text-center text-muted" style="padding:60px 0;">
+    <i class="fa fa-tag fa-3x"></i>
+    <p class="m-t-md">No talk alias data — read from radio first</p>
+  </div>
+
+  <div id="ta-content" style="display:none; padding:16px;">
+    <div class="row">
+      <div class="col-md-5">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;"><i class="fa fa-tag m-r-xs"></i> Talk Alias Settings</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n" id="ta-table"><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function row(label, value) {
+    var isEmpty = (value===null||value===undefined||value==='');
+    var d = isEmpty ? '<span class="cps-val-null">—</span>' : esc(String(value));
+    return '<tr><td class="text-muted" style="width:55%;padding:6px 12px;">'+esc(label)+'</td>' +
+           '<td style="padding:6px 12px;font-weight:500;">'+d+'</td></tr>';
+  }
+  function load(cp) {
+    if (!cp) return;
+    var ta = (cp.digital||{}).talk_alias_settings || {};
+    document.getElementById('ta-empty').style.display   = 'none';
+    document.getElementById('ta-content').style.display = '';
+    var el = document.querySelector('#ta-table tbody');
+    if (el) el.innerHTML =
+      row('Send Talker Alias',       ta.send_talker_alias) +
+      row('Alias Display Priority',  ta.alias_display_priority) +
+      row('Alias Data Format',       ta.alias_data_format);
+  }
+  if (window._taL) document.removeEventListener('stateManager:activeCodeplugChanged', window._taL);
+  window._taL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._taL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

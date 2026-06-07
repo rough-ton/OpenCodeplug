@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/fonts/glyphicons-halflings-regular.eot)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/fonts/glyphicons-halflings-regular.woff2)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/fonts/glyphicons-halflings-regular.woff)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/fonts/glyphicons-halflings-regular.ttf)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/fonts/glyphicons-halflings-regular.svg)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/font-awesome/4.2.0/fonts/fontawesome-webfont.eot)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/font-awesome/4.2.0/fonts/fontawesome-webfont.woff)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/font-awesome/4.2.0/fonts/fontawesome-webfont.ttf)",
+      "Bash(curl -O https://maxcdn.bootstrapcdn.com/font-awesome/4.2.0/fonts/fontawesome-webfont.svg)",
+      "Bash(curl -L -O https://github.com/thesabbir/simple-line-icons/raw/master/fonts/Simple-Line-Icons.eot)",
+      "Bash(curl -L -O https://github.com/thesabbir/simple-line-icons/raw/master/fonts/Simple-Line-Icons.woff)",
+      "Bash(curl -L -O https://github.com/thesabbir/simple-line-icons/raw/master/fonts/Simple-Line-Icons.ttf)",
+      "Bash(curl -L -O https://github.com/thesabbir/simple-line-icons/raw/master/fonts/Simple-Line-Icons.svg)",
+      "Bash(curl -o angular.min.js https://cdnjs.cloudflare.com/ajax/libs/angular.js/1.8.3/angular.min.js)",
+      "Bash(curl -o angular-ui-router.min.js https://cdnjs.cloudflare.com/ajax/libs/angular-ui-router/1.0.30/angular-ui-router.min.js)",
+      "Bash(cd:*)",
+      "Bash(python3 -m http.server 8000)",
+      "Bash(python3 -m http.server 8001)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(node -c js/radio-serial.js)",
+      "Bash(chmod:*)"
+    ]
+  }
+}

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>AT CPS</title>
+  <meta name="description" content="AT CPS - Professional radio programming">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+  <link rel="stylesheet" href="./css/animate.css" type="text/css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" type="text/css">
+  <link rel="stylesheet" href="./css/simple-line-icons.css" type="text/css">
+  <link rel="stylesheet" href="./css/bootstrap.css" type="text/css">
+  <link rel="stylesheet" href="./css/app.min.css" type="text/css">
+</head>
+
+<body>
+<div class="app app-header-fixed">
+
+  <!-- Header -->
+  <header id="header" class="app-header navbar" role="menu">
+      <div class="navbar-header bg-dark">
+        <button class="pull-right visible-xs dk" ui-toggle-class="show" target=".navbar-collapse">
+          <i class="glyphicon glyphicon-cog"></i>
+        </button>
+        <button class="pull-right visible-xs" ui-toggle-class="off-screen" target=".app-aside" ui-scroll="app">
+          <i class="glyphicon glyphicon-align-justify"></i>
+        </button>
+        <a href="#" class="navbar-brand text-lt">
+          <i class="fa fa-radio"></i>
+          <span class="hidden-folded m-l-xs">AT CPS</span>
+        </a>
+      </div>
+
+      <div class="collapse pos-rlt navbar-collapse box-shadow bg-white-only">
+        <ul class="nav navbar-nav hidden-sm">
+          <li class="dropdown pos-stc">
+            <a href="#" data-toggle="dropdown" class="dropdown-toggle">
+              <i class="fas fa-fw fa-plus visible-xs-inline-block"></i>
+              <span translate="header.navbar.new.NEW">Program</span> <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu animated fadeInDown" role="menu">
+              <li><a href="#" onclick="alert('Read From Radio - Feature under development');">Read From Radio</a></li>
+              <li><a href="#" onclick="alert('Write To Radio - Feature under development');">Write To Radio</a></li>
+            </ul>
+          </li>
+        </ul>
+
+        <ul class="nav navbar-nav navbar-right m-n hidden-xs nav-user">
+          <li class="dropdown">
+            <a href="#" data-toggle="dropdown" class="dropdown-toggle">
+              <i class="fas fa-fw fa-plus visible-xs-inline-block"></i>
+              <span translate="header.navbar.new.NEW">Help</span> <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu animated fadeInDown" role="menu">
+              <li><a href="#" onclick="showAbout(); return false;">About</a></li>
+              <li><a href="#" onclick="showLog(); return false;">Log</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="bg-dark lter b-r aside-md hidden-print" id="nav">
+    <section class="vbox">
+      <section class="w-f scrollable">
+        <div class="slim-scroll" data-height="auto" data-disable-fade-out="true" data-distance="0" data-size="5px" data-color="#333333">
+          <nav class="sidebar-nav">
+            <ul class="nav">
+              <li class="hidden-folded padder m-t m-b-sm text-muted text-xs">
+                <span>Navigation</span>
+              </li>
+              <li>
+                <a href="#" onclick="loadView('dashboard')" class="auto">
+                  <i class="glyphicon glyphicon-stats icon text-primary-dker"></i>
+                  <span class="font-bold">Dashboard</span>
+                </a>
+              </li>
+              <li class="line dk"></li>
+
+              <li>
+                <a href="#" class="auto">
+                  <span class="pull-right text-muted">
+                    <i class="fa fa-fw fa-angle-right text"></i>
+                    <i class="fa fa-fw fa-angle-down text-active"></i>
+                  </span>
+                  <i class="glyphicon glyphicon-th"></i>
+                  <span>Common Settings</span>
+                </a>
+                <ul class="nav nav-sub dk">
+                  <li><a href="#" onclick="loadView('channel'); return false"><span>Channel</span></a></li>
+                  <li><a href="#" onclick="loadView('zone'); return false"><span>Zone</span></a></li>
+                  <li><a href="#" onclick="loadView('scanlist'); return false"><span>Scan List</span></a></li>
+                </ul>
+              </li>
+
+              <li>
+                <a href="#" class="auto">
+                  <span class="pull-right text-muted">
+                    <i class="fa fa-fw fa-angle-right text"></i>
+                    <i class="fa fa-fw fa-angle-down text-active"></i>
+                  </span>
+                  <i class="glyphicon glyphicon-briefcase icon"></i>
+                  <span>Digital</span>
+                </a>
+                <ul class="nav nav-sub dk">
+                  <li><a href="#" onclick="loadView('contacts'); return false"><span>Contact/Talk Group</span></a></li>
+                  <li><a href="#" onclick="loadView('digital-contacts'); return false"><span>Digital Contact List</span></a></li>
+                </ul>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </section>
+    </section>
+  </aside>
+
+  <!-- Main Content -->
+  <div id="content" class="app-content" role="main">
+    <div class="app-content-body">
+      <div id="main-content">
+        <!-- Views load here -->
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- JavaScript Libraries -->
+<script src="./js/jquery.min.js"></script>
+<script src="./js/bootstrap.js"></script>
+<script src="./js/app.min.js"></script>
+
+<!-- Simple Working JavaScript -->
+<script>
+console.log('🔧 AT CPS - Clean JavaScript Loading');
+
+function loadView(viewName) {
+  console.log('✅ loadView called:', viewName);
+
+  const contentDiv = document.getElementById('main-content');
+  if (!contentDiv) {
+    console.error('❌ main-content div not found');
+    return;
+  }
+
+  // Show loading
+  contentDiv.innerHTML = '<div class="wrapper-md text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="m-t">Loading ' + viewName + '...</p></div>';
+
+  // View paths
+  const viewPaths = {
+    'dashboard': 'views/common-settings/dashboard.html',
+    'channel': 'views/common-settings/channel.html',
+    'zone': 'views/common-settings/zone.html',
+    'scanlist': 'views/common-settings/scanlist.html',
+    'contacts': 'views/digital/contacts.html',
+    'digital-contacts': 'views/digital/digital-contacts.html'
+  };
+
+  const filePath = viewPaths[viewName];
+  if (!filePath) {
+    contentDiv.innerHTML = '<div class="wrapper-md text-center text-danger"><p>View not found: ' + viewName + '</p></div>';
+    return;
+  }
+
+  // Load the view file
+  fetch(filePath)
+    .then(response => {
+      console.log('🔧 Response:', response.status);
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      return response.text();
+    })
+    .then(html => {
+      console.log('✅ HTML loaded, length:', html.length);
+      contentDiv.innerHTML = html;
+    })
+    .catch(error => {
+      console.error('❌ Load error:', error);
+      contentDiv.innerHTML = '<div class="wrapper-md text-center text-warning"><p>Failed to load ' + viewName + ': ' + error.message + '</p></div>';
+    });
+}
+
+function showAbout() {
+  alert('AT CPS (AnyTone Customer Programming Software)\\n\\nVersion: 2.2.0\\nWeb-based radio programming interface');
+}
+
+function showLog() {
+  alert('Log viewer - Feature under development');
+}
+
+// Load dashboard on page load
+document.addEventListener('DOMContentLoaded', function() {
+  console.log('✅ DOM loaded, loading dashboard');
+  loadView('dashboard');
+});
+
+console.log('✅ JavaScript loaded successfully');
+</script>
+
+</body>
+</html>

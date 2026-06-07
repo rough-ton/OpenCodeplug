@@ -140,16 +140,15 @@
             <ul class="dropdown-menu animated fadeInDown" role="menu">
               <li><a href="#" onclick="showAbout(); return false;">About</a></li>
               <li><a href="#" onclick="showLog(); return false;">Log</a></li>
+              <li class="divider"></li>
+              <li><a href="#" id="cps-theme-toggle" onclick="return false;">
+                <i class="fas fa-moon m-r-xs"></i> <span id="cps-theme-label">Dark Mode</span>
+              </a></li>
             </ul>
           </li>
         </ul>
 
         <ul class="nav navbar-nav navbar-right" style="margin-right:8px;">
-          <li style="padding:8px 8px 8px 0;">
-            <button id="cps-theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
-              <i class="fas fa-moon"></i>
-            </button>
-          </li>
           <li style="padding:8px 4px 8px 0;">
             <button id="btn-read-radio" onclick="readFromRadio(); return false;"
               class="btn btn-sm btn-success"
@@ -649,11 +648,13 @@ window.cpsToast = function(type, title, msg, duration) {
     } else {
       html.removeAttribute('data-theme');
     }
-    var btn = document.getElementById('cps-theme-toggle');
-    if (btn) {
-      btn.querySelector('i').className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
-      btn.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-      btn.setAttribute('aria-label', btn.title);
+    var toggle = document.getElementById('cps-theme-toggle');
+    if (toggle) {
+      toggle.querySelector('i').className = theme === 'dark' ? 'fas fa-sun m-r-xs' : 'fas fa-moon m-r-xs';
+    }
+    var label = document.getElementById('cps-theme-label');
+    if (label) {
+      label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
   }
 

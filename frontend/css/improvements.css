@@ -93,29 +93,6 @@ th[data-sort]:focus-visible {
 }
 
 /* ── 4. Sidebar Navigation ────────────────────────────────────── */
-.cps-nav-icon {
-  width: 18px;
-  margin-right: 7px;
-  font-size: 13px;
-  opacity: 0.70;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-/* Flex layout — also disarms float:right on the collapse arrow spans */
-aside .nav > li > a,
-aside .nav-sub li a {
-  display: flex !important;
-  align-items: center;
-  min-height: 38px;
-  padding: 8px 16px;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-aside .nav > li > a .pull-right,
-aside .nav-sub li a .pull-right {
-  float: none !important;
-  margin-left: auto;
-}
 
 /* Active sub-item */
 aside .nav-sub li.active > a {
@@ -125,18 +102,11 @@ aside .nav-sub li.active > a {
   color: var(--sidebar-text-active) !important;
   font-weight: 600;
 }
-aside .nav-sub li.active > a .cps-nav-icon {
-  opacity: 1;
-  color: var(--sidebar-active-border);
-}
 
 /* Hover */
 aside .nav-sub li > a:hover {
   background-color: var(--sidebar-hover-bg);
   color: var(--sidebar-text-active) !important;
-}
-aside .nav-sub li > a:hover .cps-nav-icon {
-  opacity: 1;
 }
 
 /* Data-loaded dot indicator */
@@ -148,7 +118,6 @@ aside .nav-sub li[data-loaded="true"] > a::after {
   border-radius: 50%;
   background: var(--color-success);
   margin-left: auto;
-  flex-shrink: 0;
   opacity: 0.75;
 }
 
@@ -415,17 +384,10 @@ th[data-sort]:hover {
 
 /* ── 12. Mobile Touch Targets ─────────────────────────────────── */
 @media (max-width: 767px) {
-  aside .nav li a,
-  aside .nav-sub li a {
-    min-height: 44px !important;
-    padding: 10px 16px !important;
-  }
   .btn { min-height: 38px; }
   .dropdown-menu > li > a {
     padding: 10px 16px !important;
     min-height: 44px;
-    display: flex;
-    align-items: center;
   }
   /* Prevents iOS auto-zoom on input focus */
   .form-control {

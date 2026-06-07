@@ -1,0 +1,439 @@
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+  .db-stat-card { border-radius:6px; padding:18px 16px; margin-bottom:16px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.08); border:1px solid #e8ecf0; }
+  .db-stat-num  { font-size:32px; font-weight:700; line-height:1; margin-bottom:4px; }
+  .db-stat-cap  { font-size:11px; color:#8a9ab0; margin-top:2px; }
+  .db-stat-lbl  { font-size:12px; color:#666; text-transform:uppercase; letter-spacing:0.6px; }
+  .db-cap-bar   { height:8px; border-radius:4px; background:#e8ecf0; margin-top:6px; }
+  .db-cap-fill  { height:8px; border-radius:4px; transition:width 0.4s; }
+  .db-section   { font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:#8a9ab0; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid #e8ecf0; }
+  .db-empty     { text-align:center; padding:60px 0; color:#aaa; }
+  .db-info-row  { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-size:13px; }
+  .db-info-val  { font-weight:600; color:#2d3a4a; }
+  .db-quick-link { display:block; padding:8px 12px; border-radius:4px; font-size:13px; color:#555; margin-bottom:4px; border:1px solid #e8ecf0; transition:background 0.15s; }
+  .db-quick-link:hover { background:#f4f7fb; color:#333; text-decoration:none; }
+  .db-quick-link i { width:18px; }
+</style>
+
+<!-- No codeplug loaded -->
+<div id="db-empty" class="db-empty" style="position:relative;">
+  <i class="fa fa-broadcast-tower fa-3x"></i>
+  <h3 class="m-t-md font-thin">No Codeplug Loaded</h3>
+  <p class="text-muted">Connect your radio to the computer and use <strong>File &gt; Read From Radio</strong> to get started.</p>
+
+  <!-- Curved arrow anchored to Read From Radio button -->
+  <div id="db-read-arrow" style="position:fixed; pointer-events:none; z-index:50; display:none; width:100px;">
+    <svg width="100" height="92" viewBox="0 0 100 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Curve from bottom-centre (tail) to top-right (tip) -->
+      <path d="M 50 86 C 42 58, 62 38, 84 8"
+            stroke="#e74c3c" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <!-- Arrowhead at top-right -->
+      <path d="M 84 8 L 70 13 M 84 8 L 80 22"
+            stroke="#e74c3c" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <div style="font-size:20px; font-weight: bold; color:#e74c3c; white-space:nowrap; text-align:center; margin-top:-2px; font-family:'Caveat', cursive;">Get started</div>
+  </div>
+</div>
+
+<!-- Dashboard content -->
+<div id="db-content" style="display:none;">
+
+  <!-- Radio identity banner -->
+  <div style="background:linear-gradient(135deg,#3a7bd5,#2563ae); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <i class="fa fa-broadcast-tower fa-2x" style="opacity:0.8;"></i>
+      <div>
+        <div style="font-size:20px; font-weight:700;" id="db-radio-model">—</div>
+        <div style="font-size:13px; opacity:0.8;" id="db-radio-firmware"></div>
+      </div>
+    </div>
+    <div style="display:flex; gap:32px; flex-wrap:wrap;">
+      <div style="text-align:center;">
+        <div style="font-size:11px; opacity:0.7; text-transform:uppercase; letter-spacing:0.8px;">Master DMR ID</div>
+        <div style="font-size:18px; font-weight:700; font-family:monospace;" id="db-master-id">—</div>
+        <div style="font-size:12px; opacity:0.8;" id="db-master-name"></div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:11px; opacity:0.7; text-transform:uppercase; letter-spacing:0.8px;">Last Read</div>
+        <div style="font-size:14px; font-weight:600;" id="db-read-time">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrapper-md">
+    <div class="row">
+
+      <!-- Main content -->
+      <div class="col-md-8">
+
+        <!-- Stats row -->
+        <div class="db-section">Codeplug Summary</div>
+        <div class="row">
+          <div class="col-xs-6 col-sm-3">
+            <div class="db-stat-card text-center">
+              <div class="db-stat-num text-info" id="db-n-channels">0</div>
+              <div class="db-stat-lbl">Channels</div>
+              <div class="db-cap-bar"><div class="db-cap-fill bg-info" id="db-bar-channels" style="width:0%"></div></div>
+              <div class="db-stat-cap" id="db-cap-channels">of 4,000</div>
+            </div>
+          </div>
+          <div class="col-xs-6 col-sm-3">
+            <div class="db-stat-card text-center">
+              <div class="db-stat-num" style="color:#6051b5;" id="db-n-zones">0</div>
+              <div class="db-stat-lbl">Zones</div>
+              <div class="db-cap-bar"><div class="db-cap-fill" style="background:#6051b5;" id="db-bar-zones" style="width:0%"></div></div>
+              <div class="db-stat-cap" id="db-cap-zones">of 250</div>
+            </div>
+          </div>
+          <div class="col-xs-6 col-sm-3">
+            <div class="db-stat-card text-center">
+              <div class="db-stat-num text-success" id="db-n-contacts">0</div>
+              <div class="db-stat-lbl">DMR Contacts</div>
+              <div class="db-cap-bar"><div class="db-cap-fill bg-success" id="db-bar-contacts" style="width:0%"></div></div>
+              <div class="db-stat-cap" id="db-cap-contacts">of 10,000</div>
+            </div>
+          </div>
+          <div class="col-xs-6 col-sm-3">
+            <div class="db-stat-card text-center">
+              <div class="db-stat-num" style="color:#f05050;" id="db-n-scanlists">0</div>
+              <div class="db-stat-lbl">Scan Lists</div>
+              <div class="db-cap-bar"><div class="db-cap-fill" style="background:#f05050;" id="db-bar-scanlists" style="width:0%"></div></div>
+              <div class="db-stat-cap" id="db-cap-scanlists">of 250</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Channel breakdown + more stats -->
+        <div class="row m-t">
+          <div class="col-md-6">
+            <div class="panel panel-default">
+              <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+                <h4 class="panel-title" style="color:#23b7e5;"><i class="fa fa-bar-chart m-r-xs"></i> Channel Breakdown</h4>
+              </div>
+              <div class="panel-body">
+                <div style="display:flex; justify-content:space-around; text-align:center; margin-bottom:16px;">
+                  <div>
+                    <div style="font-size:28px; font-weight:700; color:#27c24c;" id="db-n-analog">0</div>
+                    <div class="text-muted" style="font-size:12px;">Analog</div>
+                  </div>
+                  <div style="border-left:1px solid #e8ecf0;"></div>
+                  <div>
+                    <div style="font-size:28px; font-weight:700; color:#23b7e5;" id="db-n-digital">0</div>
+                    <div class="text-muted" style="font-size:12px;">Digital</div>
+                  </div>
+                  <div style="border-left:1px solid #e8ecf0;"></div>
+                  <div>
+                    <div style="font-size:28px; font-weight:700; color:#b08800;" id="db-n-mixed">0</div>
+                    <div class="text-muted" style="font-size:12px;">Mixed</div>
+                  </div>
+                </div>
+                <!-- Visual split bar -->
+                <div style="height:10px; border-radius:5px; overflow:hidden; display:flex;">
+                  <div id="db-split-analog"  style="background:#27c24c; transition:width 0.4s;"></div>
+                  <div id="db-split-digital" style="background:#23b7e5; transition:width 0.4s;"></div>
+                  <div id="db-split-mixed"   style="background:#fad733; transition:width 0.4s;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="panel panel-default">
+              <div class="panel-heading" style="border-left:3px solid #27c24c;">
+                <h4 class="panel-title" style="color:#27c24c;"><i class="fa fa-signal m-r-xs"></i> Frequency Bands</h4>
+              </div>
+              <div class="panel-body" id="db-bands-body" style="min-height:130px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Codeplug at a glance -->
+        <div class="panel panel-default m-t-sm">
+          <div class="panel-heading" style="border-left:3px solid #8a9ab0;">
+            <h4 class="panel-title" style="color:#555;"><i class="fa fa-table m-r-xs"></i> Codeplug at a Glance</h4>
+          </div>
+          <div class="panel-body p-n">
+            <div class="row m-n">
+              <div class="col-sm-6" style="border-right:1px solid #e8ecf0;">
+                <table class="table table-condensed m-n" style="font-size:13px;">
+                  <tbody>
+                    <tr><td class="text-muted" style="padding:7px 16px; width:60%;">RX Group Lists</td>
+                        <td style="padding:7px 16px; font-weight:600;" id="db-n-rxgroups">—</td></tr>
+                    <tr><td class="text-muted" style="padding:7px 16px;">Roaming Channels</td>
+                        <td style="padding:7px 16px; font-weight:600;" id="db-n-roamch">—</td></tr>
+                    <tr><td class="text-muted" style="padding:7px 16px;">Roaming Zones</td>
+                        <td style="padding:7px 16px; font-weight:600;" id="db-n-roamzn">—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="col-sm-6">
+                <table class="table table-condensed m-n" style="font-size:13px;">
+                  <tbody>
+                    <tr><td class="text-muted" style="padding:7px 16px; width:60%;">Radio IDs</td>
+                        <td style="padding:7px 16px; font-weight:600;" id="db-n-radioIds">—</td></tr>
+                    <tr><td class="text-muted" style="padding:7px 16px;">FM Channels</td>
+                        <td style="padding:7px 16px; font-weight:600;" id="db-n-fm">—</td></tr>
+                    <tr><td class="text-muted" style="padding:7px 16px;">Prefab SMS</td>
+                        <td style="padding:7px 16px; font-weight:600;" id="db-n-sms">—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right sidebar -->
+      <div class="col-md-4">
+
+        <!-- Quick Navigation -->
+        <div class="db-section">Quick Navigation</div>
+        <a class="db-quick-link" href="#" onclick="loadView('channel');return false;"><i class="fa fa-list"></i> Channels</a>
+        <a class="db-quick-link" href="#" onclick="loadView('zone');return false;"><i class="fa fa-th"></i> Zones</a>
+        <a class="db-quick-link" href="#" onclick="loadView('scanlist');return false;"><i class="fa fa-search"></i> Scan Lists</a>
+        <a class="db-quick-link" href="#" onclick="loadView('contacts');return false;"><i class="fa fa-users"></i> Contacts / Talk Groups</a>
+        <a class="db-quick-link" href="#" onclick="loadView('rx-group-list');return false;"><i class="fa fa-list-ul"></i> RX Group Lists</a>
+        <a class="db-quick-link" href="#" onclick="loadView('optional-settings');return false;"><i class="fa fa-cog"></i> Optional Settings</a>
+        <a class="db-quick-link" href="#" onclick="loadView('aprs');return false;"><i class="fa fa-map-marker"></i> APRS</a>
+        <a class="db-quick-link" href="#" onclick="loadView('device-info');return false;"><i class="fa fa-microchip"></i> Device Information</a>
+
+        <!-- Codeplug Health -->
+        <div class="db-section">Codeplug Health</div>
+        <div class="panel panel-default">
+          <div class="panel-body p-n">
+            <ul class="list-group no-bg no-borders pull-in m-n" id="db-health-list" style="font-size:12px;"></ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CPS_BAR_DANGER_THRESHOLD = 85;
+
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function pct(n, max) { return Math.min(100, Math.round(n / max * 100)); }
+
+  function set(id, val) { var el = document.getElementById(id); if (el) el.textContent = val == null ? '—' : String(val); }
+  function setW(id, p) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.width = p + '%';
+    if (p > CPS_BAR_DANGER_THRESHOLD) {
+      el.classList.add('cps-bar-danger');
+    } else {
+      el.classList.remove('cps-bar-danger');
+    }
+  }
+
+  function load(cp) {
+    if (!cp) return;
+
+    document.getElementById('db-empty').style.display   = 'none';
+    document.getElementById('db-content').style.display = '';
+
+    var cs  = cp.common_settings || {};
+    var dg  = cp.digital         || {};
+    var an  = cp.analog          || {};
+    var meta = cp.metadata       || {};
+    var mid  = dg.master_id      || {};
+    var di   = cs.device_information || {};
+
+    /* Banner */
+    set('db-radio-model',   di.model    || meta.radio_model || 'AT-D878UVII PLUS');
+    set('db-radio-firmware','Firmware: '+(di.firmware || meta.firmware || '—'));
+    set('db-master-id',     mid.dmr_id  || '—');
+    set('db-master-name',   mid.name    || '');
+    if (meta.read_timestamp) {
+      set('db-read-time', new Date(meta.read_timestamp).toLocaleString());
+    }
+
+    /* Counts */
+    var channels   = cs.channels        || [];
+    var zones      = cs.zones           || [];
+    var scanlists  = cs.scan_lists      || [];
+    var contacts   = dg.contacts        || [];
+    var rxgroups   = dg.rx_group_list   || [];
+    var roamCh     = cs.roaming_channels|| [];
+    var roamZn     = cs.roaming_zones   || [];
+    var radioIds   = dg.radio_id_list   || [];
+    var fm         = (cs.fm||{}).channels|| [];
+    var sms        = dg.prefabricated_sms || [];
+
+    var nCh  = channels.length, nZn = zones.length, nSl = scanlists.length, nCt = contacts.length;
+
+    set('db-n-channels',  nCh.toLocaleString());
+    set('db-n-zones',     nZn.toLocaleString());
+    set('db-n-contacts',  nCt.toLocaleString());
+    set('db-n-scanlists', nSl.toLocaleString());
+    set('db-n-rxgroups',  rxgroups.length.toLocaleString());
+    set('db-n-roamch',    roamCh.length.toLocaleString());
+    set('db-n-roamzn',    roamZn.length.toLocaleString());
+    set('db-n-radioIds',  radioIds.length.toLocaleString());
+    set('db-n-fm',        fm.length.toLocaleString());
+    set('db-n-sms',       sms.length.toLocaleString());
+
+    /* Capacity bars in stat cards */
+    setW('db-bar-channels',  pct(nCh,  4000));
+    setW('db-bar-zones',     pct(nZn,  250));
+    setW('db-bar-contacts',  pct(nCt,  10000));
+    setW('db-bar-scanlists', pct(nSl,  250));
+    set('db-cap-channels',  pct(nCh,4000)+'% of 4,000');
+    set('db-cap-zones',     pct(nZn,250)+'% of 250');
+    set('db-cap-contacts',  pct(nCt,10000)+'% of 10,000');
+    set('db-cap-scanlists', pct(nSl,250)+'% of 250');
+
+    /* Channel type breakdown */
+    var nAnalog = 0, nDigital = 0, nMixed = 0;
+    channels.forEach(function(ch) {
+      var t = (ch.channel_type || ch.mode || '').toLowerCase();
+      if (t.indexOf('+') !== -1)          nMixed++;
+      else if (t.indexOf('digital') !== -1) nDigital++;
+      else                                  nAnalog++;
+    });
+    set('db-n-analog',  nAnalog);
+    set('db-n-digital', nDigital);
+    set('db-n-mixed',   nMixed);
+    if (nCh > 0) {
+      setW('db-split-analog',  pct(nAnalog,  nCh));
+      setW('db-split-digital', pct(nDigital, nCh));
+      setW('db-split-mixed',   pct(nMixed,   nCh));
+    }
+
+    /* ── Frequency Band Breakdown ── */
+    var bandDefs = [
+      { label: 'VHF  136–174 MHz', min: 136, max: 174,  color: '#27c24c' },
+      { label: 'UHF  400–520 MHz', min: 400, max: 520,  color: '#23b7e5' },
+      { label: 'Other',            min: -Infinity, max: Infinity, color: '#8a9ab0' },
+    ];
+    var bandCounts = [0, 0, 0];
+    channels.forEach(function(ch) {
+      var f = parseFloat(ch.rx_frequency);
+      if      (f >= 136 && f < 174) bandCounts[0]++;
+      else if (f >= 400 && f < 520) bandCounts[1]++;
+      else                           bandCounts[2]++;
+    });
+    var bandsEl = document.getElementById('db-bands-body');
+    if (bandsEl) {
+      bandsEl.innerHTML = bandDefs.map(function(b, i) {
+        var n = bandCounts[i];
+        if (!n) return '';
+        var p = nCh > 0 ? pct(n, nCh) : 0;
+        return '<div style="margin-bottom:12px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">' +
+            '<span class="text-muted">'+b.label+'</span>' +
+            '<span style="font-weight:700;color:'+b.color+';">'+n.toLocaleString()+
+              ' <span style="font-weight:400;color:#aaa;">('+p+'%)</span></span>' +
+          '</div>' +
+          '<div class="db-cap-bar"><div class="db-cap-fill" style="width:'+p+'%;background:'+b.color+';"></div></div>' +
+        '</div>';
+      }).join('') || '<span class="text-muted" style="font-size:12px;">No channel data</span>';
+    }
+
+    /* ── Codeplug Health ── */
+    var checks = [];
+    function ok(msg)   { checks.push({ ok: true,  msg: msg }); }
+    function warn(msg) { checks.push({ ok: false, msg: msg }); }
+
+    // Zones with no channels
+    var emptyZones = zones.filter(function(z){ return !(z.channels&&z.channels.length); }).length;
+    emptyZones ? warn(emptyZones+' zone'+(emptyZones>1?'s':'')+' with no channels') : ok('All zones have channels');
+
+    // Channels not assigned to any zone
+    var chInZone = {};
+    zones.forEach(function(z){ (z.channels||[]).forEach(function(n){ chInZone[n] = true; }); });
+    var unzoned = channels.filter(function(ch){ return !chInZone[ch.number]; });
+    unzoned.length ? warn(unzoned.length+' channel'+(unzoned.length>1?'s':'')+' not assigned to any zone') : ok('All channels assigned to a zone');
+
+    // Zones referencing channels that don't exist
+    var chByNum = {};
+    channels.forEach(function(ch){ chByNum[ch.number] = true; });
+    var deadZoneRefs = 0;
+    zones.forEach(function(z){ (z.channels||[]).forEach(function(n){ if (!chByNum[n]) deadZoneRefs++; }); });
+    deadZoneRefs ? warn(deadZoneRefs+' zone channel reference'+(deadZoneRefs>1?'s':'')+' point to non-existent channels') : ok('All zone channel references are valid');
+
+    // Scan lists with no channels
+    var emptySlists = scanlists.filter(function(s){ return !(s.channels&&s.channels.length); }).length;
+    emptySlists ? warn(emptySlists+' scan list'+(emptySlists>1?'s':'')+' with no channels') : ok('All scan lists have channels');
+
+    // Scan lists referencing channels that don't exist
+    var deadScanRefs = 0;
+    scanlists.forEach(function(s){ (s.channels||[]).forEach(function(n){ if (!chByNum[n]) deadScanRefs++; }); });
+    deadScanRefs ? warn(deadScanRefs+' scan list channel reference'+(deadScanRefs>1?'s':'')+' point to non-existent channels') : ok('All scan list channel references are valid');
+
+    // Radio IDs
+    radioIds.length > 0 ? ok(radioIds.length+' radio ID'+(radioIds.length>1?'s':'')+' configured') : warn('No radio IDs configured');
+
+    // Master DMR ID
+    var masterDmrId = ((cp.digital||{}).master_id||{}).dmr_id;
+    masterDmrId ? ok('Master DMR ID set: '+String(masterDmrId)) : warn('Master DMR ID not set');
+
+    // APRS callsign
+    var aprsCallsign = ((cp.common_settings||{}).aprs||{}).digital||{};
+    aprsCallsign.your_callsign ? ok('APRS callsign: '+String(aprsCallsign.your_callsign)) : warn('APRS callsign not set');
+
+    // Friends list
+    var friends = (dg.friends_list||[]).length;
+    friends ? ok(friends+' friend'+(friends>1?'s':'')+' in friends list') : warn('Friends list is empty');
+
+    var hlEl = document.getElementById('db-health-list');
+    if (hlEl) {
+      hlEl.innerHTML = checks.map(function(c) {
+        return '<li class="list-group-item" style="padding:7px 12px;">' +
+          '<i class="fa '+(c.ok ? 'fa-check-circle text-success' : 'fa-exclamation-triangle text-warning')+' m-r-xs"></i>' +
+          esc(c.msg) +
+        '</li>';
+      }).join('');
+    }
+
+  }
+
+  if (window._dbL) document.removeEventListener('stateManager:activeCodeplugChanged', window._dbL);
+  window._dbL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._dbL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+
+  /* ── Read arrow positioning ── */
+  var ARROW_HIDE_WIDTH = 768;
+
+  function positionReadArrow() {
+    var arrow  = document.getElementById('db-read-arrow');
+    var empty  = document.getElementById('db-empty');
+    var btn    = document.getElementById('btn-read-radio') ||
+                 Array.from(document.querySelectorAll('button')).find(function(b){ return b.textContent.trim().indexOf('Read From Radio') !== -1; });
+    if (!arrow) return;
+    var emptyVisible = empty && empty.style.display !== 'none';
+    if (!emptyVisible || !btn || window.innerWidth < ARROW_HIDE_WIDTH) {
+      arrow.style.display = 'none';
+      return;
+    }
+    var r = btn.getBoundingClientRect();
+    /* arrowhead is at x=84 inside the SVG; subtract that so it aligns with button centre */
+    arrow.style.display = 'block';
+    arrow.style.left    = (r.left + r.width / 2 - 84) + 'px';
+    arrow.style.top     = (r.bottom + 16) + 'px';
+  }
+
+  if (window._dbArrowResize) window.removeEventListener('resize', window._dbArrowResize);
+  window._dbArrowResize = function() { positionReadArrow(); };
+  window.addEventListener('resize', window._dbArrowResize);
+
+  /* Re-position whenever the empty state visibility changes */
+  if (window._dbArrowMutObs) window._dbArrowMutObs.disconnect();
+  var emptyEl = document.getElementById('db-empty');
+  if (emptyEl && window.MutationObserver) {
+    window._dbArrowMutObs = new MutationObserver(function() { positionReadArrow(); });
+    window._dbArrowMutObs.observe(emptyEl, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  /* Initial position after paint */
+  requestAnimationFrame(positionReadArrow);
+
+})();
+</script>

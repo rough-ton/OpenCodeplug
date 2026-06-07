@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<!-- ========== DOCUMENT HEAD ========== -->
+<!-- Meta tags, title, CSS links, and page-level styles -->
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <title>AT CPS</title>
+
+  <meta name="description" content="app, web app, responsive, responsive layout, admin, admin panel, admin dashboard, flat, flat ui, ui kit, AngularJS, ui route, charts, widgets, components">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  
+  <link rel="stylesheet" href="./css/animate.css" type="text/css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" type="text/css">
+  <link rel="stylesheet" href="./css/simple-line-icons.css" type="text/css">
+  <link rel="stylesheet" href="./css/bootstrap.css" type="text/css">
+  <link rel="stylesheet" href="./css/app.min.css" type="text/css">
+  <link rel="stylesheet" href="./css/improvements.css" type="text/css">
+
+  <style>
+    /* Active nav item highlight */
+    aside .nav-sub li.active > a {
+      background-color: rgba(255,255,255,0.10);
+      border-left: 3px solid #4a9edb;
+      padding-left: 17px;
+      color: #fff !important;
+    }
+    aside .nav > li.active > a {
+      color: #fff !important;
+    }
+  </style>
+
+</head>
+
+<!-- ========== MAIN APPLICATION BODY ========== -->
+<body>
+
+  <div class="app app-header-fixed">
+
+  <!-- ========== HEADER NAVIGATION BAR ========== -->
+  <!-- Top navigation with File, Model, Program, Tool, and Help menus -->
+  <header id="header" class="app-header navbar">
+      <div class="navbar-header bg-dark">
+        <button class="pull-right visible-xs dk" ui-toggle-class="show" target=".navbar-collapse" aria-label="Toggle settings menu">
+          <i class="glyphicon glyphicon-cog"></i>
+        </button>
+        <button class="pull-right visible-xs" ui-toggle-class="off-screen" target=".app-aside" ui-scroll="app" aria-label="Toggle sidebar">
+          <i class="glyphicon glyphicon-align-justify"></i>
+        </button>
+        <a href="#" class="navbar-brand text-lt">
+          <i class="fas fa-broadcast-tower text-info"></i>
+          <img src="./img/ham-radio-96.png" alt="." class="hidden">
+          <span class="hidden-folded m-l-xs">AT CPS</span>
+        </a>
+      </div>
+      <div class="collapse pos-rlt navbar-collapse box-shadow bg-white-only">
+        <div class="nav navbar-nav hidden-xs">
+          <a href="#" class="btn no-shadow navbar-btn" ui-toggle-class="app-aside-folded" target=".app">
+            <i class="fas fa-dedent fa-fw text"></i>
+            <i class="fas fa-indent fa-fw text-active"></i>
+          </a>
+        </div>
+
+        <ul class="nav navbar-nav hidden-sm">
+          <li class="dropdown">
+            <a href="#" data-toggle="dropdown" class="dropdown-toggle">
+              <i class="fas fa-fw fa-plus visible-xs-inline-block"></i>
+              <span translate="header.navbar.new.NEW">File</span> <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu animated fadeInDown" role="menu">
+              <li>
+                <a href="#" onclick="readFromRadio(); return false;">
+                  <i class="fa fa-download m-r-xs"></i> Read From Radio
+                </a>
+              </li>
+              <li id="menu-write-radio" class="disabled">
+                <a href="#" onclick="writeToRadio(); return false;">
+                  <i class="fa fa-upload m-r-xs"></i> Write To Radio
+                </a>
+              </li>
+              <li id="menu-clear-codeplug" class="disabled">
+                <a href="#" onclick="clearCodeplug(); return false;">
+                  <i class="fa fa-trash m-r-xs"></i> Clear
+                </a>
+              </li>
+              <li class="divider"></li>
+              <li id="menu-download-codeplug" class="disabled">
+                <a href="#" onclick="downloadCodeplug(); return false;">
+                  <i class="fa fa-download m-r-xs"></i> Download Codeplug
+                </a>
+              </li>
+            </ul>
+          </li>
+        </ul>
+
+        <ul class="nav navbar-nav hidden-sm">
+          <li class="dropdown">
+            <a href="#" data-toggle="dropdown" class="dropdown-toggle">
+              <i class="fas fa-fw fa-plus visible-xs-inline-block"></i>
+              <span translate="header.navbar.new.NEW">Model</span> <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu animated fadeInDown" role="menu">
+              <li><a href="#" onclick="showModelInfo(); return false;">Model Information</a></li>
+              <li class="disabled"><a href="#" onclick="return false;">AT Options <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+            </ul>
+          </li>
+        </ul>
+
+
+        <ul class="nav navbar-nav hidden-sm">
+          <li class="dropdown">
+            <a href="#" data-toggle="dropdown" class="dropdown-toggle">
+              <i class="fas fa-fw fa-plus visible-xs-inline-block"></i>
+              <span translate="header.navbar.new.NEW">Tool</span> <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu animated fadeInDown" role="menu">
+              <li class="disabled"><a href="#" onclick="return false;">APRS Information Manager <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Import <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Export <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">eXtended <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Firmware and Icon Update <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Boot Image <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Default Channel Information <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Options <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Standby BK Picture1 <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Standby BK Picture2 <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Zone Hide Operation <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Channel Talker Alias Operation <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+              <li class="disabled"><a href="#" onclick="return false;">Export Data Conversation File <span class="text-muted" style="font-size:11px;">(Coming Soon)</span></a></li>
+            </ul>
+          </li>
+        </ul>
+
+        <ul class="nav navbar-nav hidden-sm">
+          <li class="dropdown">
+            <a href="#" data-toggle="dropdown" class="dropdown-toggle">
+              <i class="fas fa-fw fa-plus visible-xs-inline-block"></i>
+              <span translate="header.navbar.new.NEW">Help</span> <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu animated fadeInDown" role="menu">
+              <li><a href="#" onclick="showAbout(); return false;">About</a></li>
+              <li><a href="#" onclick="showLog(); return false;">Log</a></li>
+            </ul>
+          </li>
+        </ul>
+
+        <ul class="nav navbar-nav navbar-right" style="margin-right:8px;">
+          <li style="padding:8px 4px 8px 0;">
+            <button id="btn-read-radio" onclick="readFromRadio(); return false;"
+              class="btn btn-sm btn-success"
+              style="font-weight:600; letter-spacing:0.3px;">
+              <i class="fa fa-download m-r-xs"></i> Read From Radio
+            </button>
+          </li>
+          <li style="padding:8px 4px;">
+            <button id="btn-write-radio" onclick="writeToRadio(); return false;"
+              class="btn btn-sm btn-primary"
+              style="font-weight:600; letter-spacing:0.3px;"
+              disabled title="Read from radio first">
+              <i class="fa fa-upload m-r-xs"></i> Write To Radio
+            </button>
+          </li>
+          <li style="padding:8px 4px;">
+            <button id="btn-clear-codeplug" onclick="clearCodeplug(); return false;"
+              class="btn btn-sm btn-default"
+              style="font-weight:600; letter-spacing:0.3px; color:#c0392b;"
+              disabled title="No codeplug loaded">
+              <i class="fa fa-trash m-r-xs"></i> Clear
+            </button>
+          </li>
+        </ul>
+
+      </div>
+  </header>
+
+  <!-- ========== LEFT SIDEBAR NAVIGATION ========== -->
+  <!-- Radio configuration sections: Common Settings, Digital, and Analog -->
+  <aside id="aside" class="app-aside hidden-xs bg-dark">
+      <div class="aside-wrap">
+        <div class="navi-wrap">
+          <nav ui-nav="" class="navi clearfix">
+            <ul class="nav">
+              <li class="hidden-folded padder m-t m-b-sm text-muted text-xs">
+                <span>Navigation</span>
+              </li>
+              <li>
+                <a href="#" onclick="loadView('dashboard')" class="auto">
+                  <i class="fas fa-fw fa-tachometer-alt cps-nav-icon text-primary-dker"></i>
+                  <span class="font-bold">Dashboard</span>
+                </a>
+              </li>
+              <li class="line dk"></li>
+
+              <li class="hidden-folded padder m-t m-b-sm text-muted text-xs">
+                <span>Radio</span>
+              </li>
+              <li>
+                <a href="#" class="auto">
+                  <span class="pull-right text-muted">
+                    <i class="fas fa-fw fa-angle-right text"></i>
+                    <i class="fas fa-fw fa-angle-down text-active"></i>
+                  </span>
+                  <i class="fas fa-fw fa-cogs cps-nav-icon"></i>
+                  <span>Common Settings</span>
+                </a>
+                <ul class="nav nav-sub dk">
+                  <li>
+                    <a href="#" onclick="loadView('channel'); return false">
+                      <i class="fas fa-fw fa-list-ul cps-nav-icon"></i>
+                      <span>Channel</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('zone'); return false">
+                      <i class="fas fa-fw fa-th-large cps-nav-icon"></i>
+                      <span>Zone</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('scanlist'); return false">
+                      <i class="fas fa-fw fa-magnifying-glass cps-nav-icon"></i>
+                      <span>Scan List</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('roaming-channel'); return false">
+                      <i class="fas fa-fw fa-location-dot cps-nav-icon"></i>
+                      <span>Roaming Channel</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('roaming-zone'); return false">
+                      <i class="fas fa-fw fa-map cps-nav-icon"></i>
+                      <span>Roaming Zone</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('fm'); return false">
+                      <i class="fas fa-fw fa-music cps-nav-icon"></i>
+                      <span>FM</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('auto-repeater-offset'); return false">
+                      <i class="fas fa-fw fa-right-left cps-nav-icon"></i>
+                      <span>Auto Repeater Offset Frequencies</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('device-info'); return false">
+                      <i class="fas fa-fw fa-microchip cps-nav-icon"></i>
+                      <span>Device Information</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('optional-settings'); return false">
+                      <i class="fas fa-fw fa-sliders cps-nav-icon"></i>
+                      <span>Optional Settings</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('alarm-settings'); return false">
+                      <i class="fas fa-fw fa-bell cps-nav-icon"></i>
+                      <span>Alarm Settings</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('local-info'); return false">
+                      <i class="fas fa-fw fa-circle-info cps-nav-icon"></i>
+                      <span>Local Information</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('hot-key'); return false">
+                      <i class="fas fa-fw fa-keyboard cps-nav-icon"></i>
+                      <span>Hot Key</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('aprs'); return false">
+                      <i class="fas fa-fw fa-location-arrow cps-nav-icon"></i>
+                      <span>APRS</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('gps-roaming'); return false">
+                      <i class="fas fa-fw fa-compass cps-nav-icon"></i>
+                      <span>GPS Roaming</span>
+                    </a>
+                  </li>
+                </ul>
+              </li>
+              <li>
+                <a href="#" class="auto">
+                  <span class="pull-right text-muted">
+                    <i class="fas fa-fw fa-angle-right text"></i>
+                    <i class="fas fa-fw fa-angle-down text-active"></i>
+                  </span>
+                  <i class="fas fa-fw fa-broadcast-tower cps-nav-icon"></i>
+                  <span>Digital</span>
+                </a>
+                <ul class="nav nav-sub dk">
+                  <li class="nav-sub-header">
+                    <a href="#" onclick="loadView('master-id'); return false">
+                      <i class="fas fa-fw fa-id-badge cps-nav-icon"></i>
+                      <span>Master ID</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('radio-id-list'); return false">
+                      <i class="fas fa-fw fa-id-card cps-nav-icon"></i>
+                      <span>Radio ID List</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('contacts'); return false">
+                      <i class="fas fa-fw fa-users cps-nav-icon"></i>
+                      <span>Contact/Talk Group</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('prefab-sms'); return false">
+                      <i class="fas fa-fw fa-envelope cps-nav-icon"></i>
+                      <span>Prefabricated SMS</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('rx-group-list'); return false">
+                      <i class="fas fa-fw fa-list cps-nav-icon"></i>
+                      <span>Receive Group Call List</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('encryption'); return false">
+                      <i class="fas fa-fw fa-lock cps-nav-icon"></i>
+                      <span>Encryption Code</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#">
+                      <i class="fas fa-fw fa-lock cps-nav-icon"></i>
+                      <span>AES Encryption Code</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#">
+                      <i class="fas fa-fw fa-lock cps-nav-icon"></i>
+                      <span>ARC4 Encryption Code</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('digital-contacts'); return false">
+                      <i class="fas fa-fw fa-address-book cps-nav-icon"></i>
+                      <span>Digital Contact List</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('friends-list'); return false">
+                      <i class="fas fa-fw fa-user-plus cps-nav-icon"></i>
+                      <span>Friends List</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('talk-alias'); return false">
+                      <i class="fas fa-fw fa-tag cps-nav-icon"></i>
+                      <span>Talk Alias Settings</span>
+                    </a>
+                  </li>
+                </ul>
+              </li>
+
+              <li>
+                <a href="#" class="auto">
+                  <span class="pull-right text-muted">
+                    <i class="fas fa-fw fa-angle-right text"></i>
+                    <i class="fas fa-fw fa-angle-down text-active"></i>
+                  </span>
+                  <i class="fas fa-fw fa-wave-square cps-nav-icon"></i>
+                  <span>Analog</span>
+                </a>
+                <ul class="nav nav-sub dk">
+                  <li class="nav-sub-header">
+                    <a href="#" onclick="loadView('analog-contacts'); return false">
+                      <i class="fas fa-fw fa-book cps-nav-icon"></i>
+                      <span>Analog Address Book</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('five-tone'); return false">
+                      <i class="fas fa-fw fa-wave-square cps-nav-icon"></i>
+                      <span>5Tone Setting</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('two-tone'); return false">
+                      <i class="fas fa-fw fa-signal cps-nav-icon"></i>
+                      <span>2Tone Setting</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" onclick="loadView('dtmf'); return false">
+                      <i class="fas fa-fw fa-phone cps-nav-icon"></i>
+                      <span>DTMF Setting</span>
+                    </a>
+                  </li>
+                </ul>
+              </li>
+
+              <li class="line dk"></li>
+
+            </ul>
+          </nav>
+        </div>
+      </div>
+  </aside>
+
+  <!-- ========== MAIN CONTENT AREA ========== -->
+  <!-- Dashboard with statistics, progress bars, and feature previews -->
+  <div id="content" class="app-content" role="main">
+
+    <div class="app-content-body">
+      <!-- Dynamic content loads here -->
+      <div id="main-content"></div>
+
+    </div>
+  </div>
+
+  <!-- ========== FOOTER ========== -->
+  <!-- Version info and copyright notice -->
+  <footer id="footer" class="app-footer" role="contentinfo">
+    <div class="wrapper b-t bg-light">
+      <span class="pull-right">2.2.0 <a href="#" ui-scroll="app" class="m-l-sm text-muted"><i class="fas fa-long-arrow-up"></i></a></span>
+      © 2026 Copyright.
+    </div>
+  </footer>
+</div>
+
+<!-- ========== JAVASCRIPT INCLUDES ========== -->
+<!-- Core application and charting libraries -->
+<script src="./js/app.min.js"></script>
+<script src="./jquery.sparkline.retina.js"></script>
+
+<!-- View System (load before main scripts) -->
+<script src="./js/views.js"></script>
+<!-- Session Logger (load before radio-serial) -->
+<script src="./js/session-logger.js"></script>
+<script src="./js/codeplug-storage.js"></script>
+<script src="./js/state-manager.js"></script>
+
+<!-- Client-Side Radio System -->
+<script src="./js/radio-serial.js"></script>
+<script src="../backend/radio-protocol.js"></script>
+<script src="../backend/radio-reader.js"></script>
+<script src="./js/anytone-client-pure.js"></script>
+
+<!-- Log Viewer -->
+<script src="./js/log-viewer.js"></script>
+
+<!-- Simple Working JavaScript -->
+<script>
+console.log('🔧 AT CPS - JavaScript Loading');
+
+// Map every view to its parent section (index into the three .auto section links)
+var NAV_SECTIONS = {
+  'channel':0,'zone':0,'scanlist':0,'roaming-channel':0,'roaming-zone':0,
+  'fm':0,'auto-repeater-offset':0,'device-info':0,'optional-settings':0,
+  'alarm-settings':0,'local-info':0,'hot-key':0,'aprs':0,'gps-roaming':0,
+  'master-id':1,'radio-id-list':1,'contacts':1,'prefab-sms':1,
+  'rx-group-list':1,'encryption':1,'digital-contacts':1,'friends-list':1,'talk-alias':1,
+  'analog-contacts':2,'five-tone':2,'two-tone':2,'dtmf':2
+};
+
+// Called only on initial page load — forces the correct section open without animation.
+// Sets all inline styles that jQuery's slideDown() would ultimately produce, because
+// app.min.css hides .nav-sub via height:0 + opacity:0 (not display:none).
+function expandNavSection(viewName) {
+  var sectionIdx = NAV_SECTIONS[viewName];
+  if (sectionIdx === undefined) return;
+  // Filter to only .auto links that have a nav-sub (excludes Dashboard)
+  var sectionLinks = Array.from(
+    document.querySelectorAll('aside .nav > li > a.auto')
+  ).filter(function(a) { return !!a.parentElement.querySelector('ul.nav-sub'); });
+  var sectionLink = sectionLinks[sectionIdx];
+  if (!sectionLink) return;
+  var sectionLi = sectionLink.parentElement;
+  if (sectionLi.classList.contains('active')) return;  // already open
+  sectionLi.classList.add('active');
+  var subNav = sectionLi.querySelector('ul.nav-sub');
+  if (subNav) {
+    subNav.style.display    = 'block';
+    subNav.style.height     = 'auto';
+    subNav.style.overflow   = 'auto';
+    subNav.style.opacity    = '1';
+    subNav.style.marginLeft = '0';
+  }
+}
+
+// Called on every loadView — highlights the active item in the sidebar.
+// Uses setTimeout(0) so it runs after app.min.js's jQuery click handler has finished,
+// avoiding a conflict where both try to toggle .active on the same element.
+function setNavActive(viewName) {
+  setTimeout(function() {
+    // Clear highlights on sub-items only — leave section open/closed state to jQuery
+    document.querySelectorAll('aside .nav-sub li').forEach(function(li) {
+      li.classList.remove('active');
+    });
+    document.querySelectorAll('aside .nav > li > a:not(.auto)').forEach(function(a) {
+      a.parentElement.classList.remove('active');
+    });
+
+    if (viewName === 'dashboard') {
+      var dash = document.querySelector("aside .nav > li > a[onclick*='dashboard']");
+      if (dash) dash.parentElement.classList.add('active');
+      return;
+    }
+
+    document.querySelectorAll('aside .nav-sub li a').forEach(function(a) {
+      if ((a.getAttribute('onclick') || '').indexOf("'" + viewName + "'") !== -1) {
+        a.parentElement.classList.add('active');
+      }
+    });
+  }, 0);
+}
+
+function loadView(viewName) {
+  console.log('✅ loadView called:', viewName);
+  window.location.hash = viewName;
+  expandNavSection(viewName);
+  setNavActive(viewName);
+
+  const contentDiv = document.getElementById('main-content');
+  if (!contentDiv) {
+    console.error('❌ main-content div not found');
+    return;
+  }
+
+  // Show skeleton loading placeholder
+  contentDiv.innerHTML = '<div class="cps-view-skeleton wrapper-md" aria-busy="true" aria-label="Loading">'
+    + '<div class="bg-light lter b-b" style="padding:14px 20px;">'
+    +   '<div class="cps-skeleton cps-skeleton-text" style="width:180px; height:20px; margin-bottom:0;"></div>'
+    + '</div>'
+    + '<div class="row m-t">'
+    +   '<div class="col-sm-3"><div class="cps-skeleton" style="height:100px; border-radius:6px;"></div></div>'
+    +   '<div class="col-sm-3"><div class="cps-skeleton" style="height:100px; border-radius:6px;"></div></div>'
+    +   '<div class="col-sm-3"><div class="cps-skeleton" style="height:100px; border-radius:6px;"></div></div>'
+    +   '<div class="col-sm-3"><div class="cps-skeleton" style="height:100px; border-radius:6px;"></div></div>'
+    + '</div>'
+    + '<div class="cps-skeleton" style="height:220px; border-radius:6px; margin-top:16px;"></div>'
+    + '</div>';
+
+  // View paths - same as the working test
+  const viewPaths = {
+    'dashboard': 'views/common-settings/dashboard.html',
+    'channel': 'views/common-settings/channel.html',
+    'zone': 'views/common-settings/zone.html',
+    'scanlist': 'views/common-settings/scanlist.html',
+    'roaming-channel': 'views/common-settings/roaming-channel.html',
+    'roaming-zone': 'views/common-settings/roaming-zone.html',
+    'fm': 'views/common-settings/fm.html',
+    'auto-repeater-offset': 'views/common-settings/auto-repeater-offset.html',
+    'device-info': 'views/common-settings/device-info.html',
+    'optional-settings': 'views/common-settings/optional-settings.html',
+    'alarm-settings': 'views/common-settings/alarm-settings.html',
+    'local-info': 'views/common-settings/local-info.html',
+    'hot-key': 'views/common-settings/hot-key.html',
+    'aprs': 'views/common-settings/aprs.html',
+    'gps-roaming': 'views/common-settings/gps-roaming.html',
+    'master-id': 'views/digital/master-id.html',
+    'radio-id-list': 'views/digital/radio-id-list.html',
+    'contacts': 'views/digital/contacts.html',
+    'prefab-sms': 'views/digital/prefab-sms.html',
+    'rx-group-list': 'views/digital/rx-group-list.html',
+    'encryption': 'views/digital/encryption.html',
+    'digital-contacts': 'views/digital/digital-contacts.html',
+    'friends-list': 'views/digital/friends-list.html',
+    'talk-alias': 'views/digital/talk-alias.html',
+    'analog-contacts': 'views/analog/analog-contacts.html',
+    'five-tone': 'views/analog/five-tone.html',
+    'two-tone': 'views/analog/two-tone.html',
+    'dtmf': 'views/analog/dtmf.html'
+  };
+
+  const filePath = viewPaths[viewName];
+  if (!filePath) {
+    contentDiv.innerHTML = '<div class="wrapper-md text-center text-danger"><p>View not found: ' + viewName + '</p></div>';
+    return;
+  }
+
+  // Load the view file - exact same code as working test
+  fetch(filePath)
+    .then(response => {
+      console.log('🔧 Response:', response.status);
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      return response.text();
+    })
+    .then(html => {
+      console.log('✅ HTML loaded, length:', html.length);
+      contentDiv.innerHTML = html;
+      // Mark all sidebar items as loaded (after data arrives)
+      document.querySelectorAll('aside .nav-sub li').forEach(function(li) {
+        li.setAttribute('data-loaded', 'true');
+      });
+      // innerHTML does not execute <script> tags — run each one manually
+      contentDiv.querySelectorAll('script').forEach(function(s) {
+        if (s.src) {
+          var el = document.createElement('script');
+          el.src = s.src;
+          document.body.appendChild(el);
+        } else {
+          try { (window.execScript || function(c){ window.eval.call(window,c); })(s.textContent); }
+          catch(e) { console.error('View script error:', e); }
+        }
+      });
+    })
+    .catch(error => {
+      console.error('❌ Load error:', error);
+      contentDiv.innerHTML = '<div class="wrapper-md text-center text-warning"><p>Failed to load ' + viewName + ': ' + error.message + '</p></div>';
+    });
+}
+
+// ── Toast Notification System ──────────────────────────────────
+// Uses DOM construction (never innerHTML) to prevent XSS from codeplug data
+window.cpsToast = function(type, title, msg, duration) {
+  var autoDismiss = duration !== undefined ? duration : (type === 'danger' ? 0 : 5000);
+  var icons = { success: 'fa-check-circle', danger: 'fa-times-circle',
+                info: 'fa-circle-info', warning: 'fa-triangle-exclamation' };
+  var el = document.createElement('div');
+  el.className = 'cps-toast cps-toast-' + (type || 'info');
+  el.setAttribute('role', 'alert');
+
+  var icon = document.createElement('i');
+  icon.className = 'fas ' + (icons[type] || icons.info) + ' cps-toast-icon';
+  el.appendChild(icon);
+
+  var body = document.createElement('div');
+  body.className = 'cps-toast-body';
+  if (title) {
+    var t = document.createElement('div');
+    t.className = 'cps-toast-title';
+    t.textContent = title; // textContent — never innerHTML
+    body.appendChild(t);
+  }
+  if (msg) {
+    var m = document.createElement('div');
+    m.className = 'cps-toast-msg';
+    m.textContent = msg; // textContent — never innerHTML
+    body.appendChild(m);
+  }
+  el.appendChild(body);
+
+  var btn = document.createElement('button');
+  btn.className = 'cps-toast-close';
+  btn.setAttribute('aria-label', 'Dismiss notification');
+  btn.textContent = '×';
+  btn.addEventListener('click', function() { el.remove(); });
+  el.appendChild(btn);
+
+  document.getElementById('cps-toast-container').appendChild(el);
+  if (autoDismiss > 0) {
+    setTimeout(function() {
+      el.classList.add('cps-toast-leaving');
+      setTimeout(function() { el.remove(); }, 200);
+    }, autoDismiss);
+  }
+};
+
+// ── Focus Trap for Modals ──────────────────────────────────────
+window.trapFocus = function(modalEl) {
+  var sel = 'a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])';
+  var focusable = modalEl.querySelectorAll(sel);
+  var first = focusable[0], last = focusable[focusable.length - 1];
+  if (first) first.focus();
+  modalEl.addEventListener('keydown', function(e) {
+    if (e.key !== 'Tab') return;
+    if (e.shiftKey) {
+      if (document.activeElement === first) { last.focus(); e.preventDefault(); }
+    } else {
+      if (document.activeElement === last)  { first.focus(); e.preventDefault(); }
+    }
+  });
+};
+
+function showAbout() { $('#about-modal').modal('show'); }
+
+function showLog() {
+  if (!window.logViewer) return;
+  // Reset stale open state in case modal was dismissed without logViewer.hide()
+  var existing = document.getElementById('log-viewer-modal');
+  if (!existing && logViewer.isOpen) logViewer.isOpen = false;
+  if (existing) { existing.remove(); logViewer.isOpen = false; }
+  logViewer.show();
+  // Bootstrap .fade modals need the .in class + body class to become visible
+  setTimeout(function() {
+    var m = document.getElementById('log-viewer-modal');
+    if (m) { m.classList.add('in'); document.body.classList.add('modal-open'); }
+  }, 30);
+}
+
+// readFromRadio() is defined in js/anytone-client-pure.js
+
+function writeToRadio() {
+  showRadioModal('write', '📤 Write To Radio', 'Write codeplug configuration to connected AnyTone radio');
+}
+
+function discoverProtocol() {
+  showRadioModal('discover', '🔍 Discover Protocol', 'Test communication and discover radio protocol parameters');
+}
+
+// Professional Radio Operation Modal
+function showRadioModal(operation, title, description) {
+  console.log('showRadioModal called:', operation);
+
+  // Remove any existing modals first
+  const existingModal = document.getElementById('radio-modal');
+  if (existingModal) {
+    existingModal.remove();
+  }
+
+  const warnings = {
+    read: 'This will read all channels, contacts, zones, and settings from your radio.',
+    write: '⚠️ This will overwrite your radio\'s current configuration. Make sure to backup first!',
+    discover: 'This will test various communication parameters with your radio.'
+  };
+
+  const modalHTML = `
+    <div id="radio-modal" style="
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 9999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    ">
+      <div style="
+        background: white;
+        width: 90%;
+        max-width: 500px;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        display: flex;
+        flex-direction: column;
+      ">
+        <div style="
+          padding: 20px;
+          border-bottom: 1px solid #ddd;
+          background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+          color: white;
+          border-radius: 8px 8px 0 0;
+          text-align: center;
+        ">
+          <div style="font-size: 48px; margin-bottom: 10px;">${operation === 'read' ? '📥' : operation === 'write' ? '📤' : '🔍'}</div>
+          <h3 style="margin: 0; font-size: 22px;">${title}</h3>
+          <p style="margin: 5px 0 0 0; opacity: 0.9;">${description}</p>
+        </div>
+
+        <div style="padding: 25px;">
+          <div style="
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+          ">
+            <h4 style="margin: 0 0 15px 0; color: #333;">📡 Radio Requirements:</h4>
+            <ul style="margin: 0; padding-left: 20px; color: #555; font-size: 14px;">
+              <li>AnyTone AT-D878UV connected via USB</li>
+              <li>Radio powered on and in programming mode</li>
+              <li>Programming cable properly connected</li>
+            </ul>
+          </div>
+
+          <div style="
+            background: ${operation === 'write' ? '#fff3cd' : '#e8f4f8'};
+            border: 1px solid ${operation === 'write' ? '#ffeaa7' : '#bee5eb'};
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+          ">
+            <div style="color: ${operation === 'write' ? '#856404' : '#0c5460'};">
+              ${warnings[operation]}
+            </div>
+          </div>
+
+          <div style="
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+          ">
+            <strong style="color: #6f42c1;">🚧 Feature Under Development</strong><br>
+            <small style="color: #666;">
+              This feature is currently being implemented.<br>
+              Full radio communication will be available in the next update.
+            </small>
+          </div>
+        </div>
+
+        <div style="
+          padding: 15px 20px;
+          border-top: 1px solid #ddd;
+          background: #f8f9fa;
+          display: flex;
+          justify-content: space-between;
+          border-radius: 0 0 8px 8px;
+        ">
+          <button onclick="document.getElementById('radio-modal').remove()" style="
+            padding: 10px 20px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+          ">Close</button>
+          <button onclick="alert('Feature coming soon!')" style="
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            opacity: 0.7;
+          ">${operation === 'read' ? 'Read Radio' : operation === 'write' ? 'Write Radio' : 'Start Discovery'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+  console.log('Radio modal created for:', operation);
+}
+
+// Radio Modal Functions
+function showPortInfoModal() {
+  console.log('showPortInfoModal called');
+
+  const existingModal = document.getElementById('port-info-modal');
+  if (existingModal) {
+    existingModal.remove();
+  }
+
+  let portInfo = 'No radio connected';
+  if (window.radioSerial && radioSerial.port) {
+    const info = radioSerial.port.getInfo();
+    portInfo = `Vendor ID: ${info.usbVendorId || 'N/A'}\nProduct ID: ${info.usbProductId || 'N/A'}`;
+  }
+
+  const modalHTML = `
+    <div id="port-info-modal" style="
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5); z-index: 9999;
+      display: flex; justify-content: center; align-items: center;
+    ">
+      <div style="
+        background: white; width: 90%; max-width: 500px; border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3); display: flex; flex-direction: column;
+      ">
+        <div style="
+          padding: 20px; border-bottom: 1px solid #ddd;
+          background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+          color: white; border-radius: 8px 8px 0 0; text-align: center;
+        ">
+          <div style="font-size: 48px; margin-bottom: 10px;">ℹ️</div>
+          <h3 style="margin: 0; font-size: 22px;">Port Information</h3>
+          <p style="margin: 5px 0 0 0; opacity: 0.9;">USB Connection Details</p>
+        </div>
+        <div style="padding: 25px; text-align: center;">
+          <div style="
+            background: #f8f9fa; padding: 20px; border-radius: 6px; margin-bottom: 20px;
+            font-family: 'Courier New', monospace; font-size: 14px;
+          ">
+            ${portInfo.replace(/\n/g, '<br>')}
+          </div>
+        </div>
+        <div style="
+          padding: 15px 20px; border-top: 1px solid #ddd; background: #f8f9fa;
+          display: flex; justify-content: center; border-radius: 0 0 8px 8px;
+        ">
+          <button onclick="document.getElementById('port-info-modal').remove()" style="
+            padding: 10px 20px; background: #6c757d; color: white;
+            border: none; border-radius: 5px; cursor: pointer;
+          ">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+function showBrowserSupportModal() {
+  $('#browser-support-modal').modal('show');
+}
+
+function showConnectionHelpModal() {
+  console.log('showConnectionHelpModal called');
+
+  const existingModal = document.getElementById('connection-help-modal');
+  if (existingModal) {
+    existingModal.remove();
+  }
+
+  const modalHTML = `
+    <div id="connection-help-modal" style="
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5); z-index: 9999;
+      display: flex; justify-content: center; align-items: center;
+    ">
+      <div style="
+        background: white; width: 90%; max-width: 700px; height: 80%;
+        border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        display: flex; flex-direction: column;
+      ">
+        <div style="
+          padding: 20px; border-bottom: 1px solid #ddd;
+          background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+          color: white; border-radius: 8px 8px 0 0; text-align: center;
+        ">
+          <div style="font-size: 48px; margin-bottom: 10px;">🔧</div>
+          <h3 style="margin: 0; font-size: 22px;">Radio Connection Help</h3>
+          <p style="margin: 5px 0 0 0; opacity: 0.9;">Setup and Troubleshooting Guide</p>
+        </div>
+        <div style="padding: 25px; flex: 1; overflow-y: auto;">
+          <div style="background: #e8f4f8; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+            <h4 style="margin: 0 0 15px 0; color: #0c5460;">📱 Connection Steps:</h4>
+            <ol style="margin: 0; padding-left: 20px; color: #0c5460;">
+              <li>Connect radio via USB cable</li>
+              <li>Power on the radio</li>
+              <li>Click "Connect Radio" button</li>
+              <li>Select your radio's port from the browser dialog</li>
+              <li>Status will show "Radio Connected"</li>
+            </ol>
+          </div>
+
+          <div style="background: #d4edda; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+            <h4 style="margin: 0 0 15px 0; color: #155724;">🔄 Auto-Reconnection:</h4>
+            <ul style="margin: 0; padding-left: 20px; color: #155724;">
+              <li>System remembers your radio and automatically reconnects</li>
+              <li>Auto-reconnect works for up to 24 hours after last connection</li>
+              <li>Previously granted port permissions are preserved</li>
+            </ul>
+          </div>
+
+          <div style="background: #fff3cd; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+            <h4 style="margin: 0 0 15px 0; color: #856404;">🔍 Troubleshooting:</h4>
+            <ul style="margin: 0; padding-left: 20px; color: #856404;">
+              <li>Ensure radio is powered on</li>
+              <li>Try different USB ports</li>
+              <li>Check cable connection</li>
+              <li>Make sure no other software is using the radio</li>
+              <li>Use Chrome 89+ or Edge 89+</li>
+            </ul>
+          </div>
+
+          <div style="background: #f8f9fa; padding: 15px; border-radius: 6px;">
+            <h4 style="margin: 0 0 15px 0; color: #333;">📋 Compatible Radios:</h4>
+            <ul style="margin: 0; padding-left: 20px; color: #555;">
+              <li>AT-D878UV / AT-D878UVII</li>
+              <li>AT-D578UV</li>
+              <li>AT-D868UV</li>
+              <li>Other AnyTone models with USB programming</li>
+            </ul>
+          </div>
+        </div>
+        <div style="
+          padding: 15px 20px; border-top: 1px solid #ddd; background: #f8f9fa;
+          display: flex; justify-content: center; border-radius: 0 0 8px 8px;
+        ">
+          <button onclick="document.getElementById('connection-help-modal').remove()" style="
+            padding: 10px 20px; background: #6c757d; color: white;
+            border: none; border-radius: 5px; cursor: pointer;
+          ">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+function showTestConnectionModal() {
+  console.log('showTestConnectionModal called');
+
+  const existingModal = document.getElementById('test-connection-modal');
+  if (existingModal) {
+    existingModal.remove();
+  }
+
+  const modalHTML = `
+    <div id="test-connection-modal" style="
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5); z-index: 9999;
+      display: flex; justify-content: center; align-items: center;
+    ">
+      <div style="
+        background: white; width: 90%; max-width: 600px; border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3); display: flex; flex-direction: column;
+      ">
+        <div style="
+          padding: 20px; border-bottom: 1px solid #ddd;
+          background: linear-gradient(135deg, #6f42c1 0%, #553d9c 100%);
+          color: white; border-radius: 8px 8px 0 0; text-align: center;
+        ">
+          <div style="font-size: 48px; margin-bottom: 10px;">📡</div>
+          <h3 style="margin: 0; font-size: 22px;">Test Radio Connection</h3>
+          <p style="margin: 5px 0 0 0; opacity: 0.9;">Verify communication with your radio</p>
+        </div>
+        <div style="padding: 25px;">
+          <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+            <h4 style="margin: 0 0 15px 0; color: #333;">🧪 Connection Test:</h4>
+            <p style="margin: 0; color: #555; line-height: 1.5;">
+              This will test communication with your radio using multiple methods:
+            </p>
+            <ul style="margin: 10px 0 0 0; padding-left: 20px; color: #555;">
+              <li>Send ACK byte (0x06)</li>
+              <li>Send PROG handshake</li>
+              <li>Test response timing</li>
+            </ul>
+          </div>
+          <div id="test-results" style="
+            background: #e9ecef; padding: 15px; border-radius: 6px;
+            font-family: 'Courier New', monospace; font-size: 13px;
+            max-height: 200px; overflow-y: auto;
+          ">
+            <div style="color: #666;">Click "Start Test" to begin connection testing...</div>
+          </div>
+        </div>
+        <div style="
+          padding: 15px 20px; border-top: 1px solid #ddd; background: #f8f9fa;
+          display: flex; justify-content: space-between; border-radius: 0 0 8px 8px;
+        ">
+          <button onclick="document.getElementById('test-connection-modal').remove()" style="
+            padding: 10px 20px; background: #6c757d; color: white;
+            border: none; border-radius: 5px; cursor: pointer;
+          ">Close</button>
+          <button onclick="runConnectionTest()" style="
+            padding: 10px 20px; background: #6f42c1; color: white;
+            border: none; border-radius: 5px; cursor: pointer; font-weight: bold;
+          ">Start Test</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+function showBaudRateTestModal() {
+  console.log('showBaudRateTestModal called');
+
+  const existingModal = document.getElementById('baud-rate-modal');
+  if (existingModal) {
+    existingModal.remove();
+  }
+
+  const modalHTML = `
+    <div id="baud-rate-modal" style="
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5); z-index: 9999;
+      display: flex; justify-content: center; align-items: center;
+    ">
+      <div style="
+        background: white; width: 90%; max-width: 700px; height: 70%;
+        border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        display: flex; flex-direction: column;
+      ">
+        <div style="
+          padding: 20px; border-bottom: 1px solid #ddd;
+          background: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+          color: white; border-radius: 8px 8px 0 0; text-align: center;
+        ">
+          <div style="font-size: 48px; margin-bottom: 10px;">🔧</div>
+          <h3 style="margin: 0; font-size: 22px;">Baud Rate Detection</h3>
+          <p style="margin: 5px 0 0 0; opacity: 0.9;">Test different communication speeds</p>
+        </div>
+        <div style="padding: 25px; flex: 1; display: flex; flex-direction: column;">
+          <div style="background: #fff3cd; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+            <h4 style="margin: 0 0 10px 0; color: #856404;">⚠️ Important Notes:</h4>
+            <ul style="margin: 0; padding-left: 20px; color: #856404; font-size: 14px;">
+              <li>This will test common baud rates: 9600, 19200, 38400, 57600, 115200</li>
+              <li>The radio will be disconnected and reconnected for each test</li>
+              <li>Check the results in Help > Log for detailed information</li>
+            </ul>
+          </div>
+          <div id="baud-test-results" style="
+            background: #f8f9fa; padding: 15px; border-radius: 6px; flex: 1;
+            font-family: 'Courier New', monospace; font-size: 13px;
+            overflow-y: auto; border: 1px solid #dee2e6;
+          ">
+            <div style="color: #666;">Click "Start Test" to begin baud rate detection...</div>
+          </div>
+        </div>
+        <div style="
+          padding: 15px 20px; border-top: 1px solid #ddd; background: #f8f9fa;
+          display: flex; justify-content: space-between; border-radius: 0 0 8px 8px;
+        ">
+          <button onclick="document.getElementById('baud-rate-modal').remove()" style="
+            padding: 10px 20px; background: #6c757d; color: white;
+            border: none; border-radius: 5px; cursor: pointer;
+          ">Close</button>
+          <button onclick="runBaudRateTest()" style="
+            padding: 10px 20px; background: #fd7e14; color: white;
+            border: none; border-radius: 5px; cursor: pointer; font-weight: bold;
+          ">Start Test</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+// Test execution functions
+async function runConnectionTest() {
+  const resultsDiv = document.getElementById('test-results');
+  if (!resultsDiv) return;
+
+  resultsDiv.innerHTML = '<div style="color: #007bff;">🧪 Starting connection test...</div>';
+
+  if (!window.radioSerial) {
+    resultsDiv.innerHTML += '<div style="color: #dc3545;">❌ Radio system not available</div>';
+    return;
+  }
+
+  try {
+    await radioSerial.testConnection();
+    resultsDiv.innerHTML += '<div style="color: #28a745;">✅ Connection test completed</div>';
+    resultsDiv.innerHTML += '<div style="color: #666;">Check browser console (F12) for detailed results</div>';
+  } catch (error) {
+    resultsDiv.innerHTML += '<div style="color: #dc3545;">❌ Test failed: ' + error.message + '</div>';
+  }
+}
+
+async function runBaudRateTest() {
+  const resultsDiv = document.getElementById('baud-test-results');
+  if (!resultsDiv) return;
+
+  resultsDiv.innerHTML = '<div style="color: #007bff;">🔧 Starting baud rate detection...</div>';
+
+  if (!window.radioSerial) {
+    resultsDiv.innerHTML += '<div style="color: #dc3545;">❌ Radio system not available</div>';
+    return;
+  }
+
+  try {
+    await radioSerial.tryBaudRates();
+    resultsDiv.innerHTML += '<div style="color: #28a745;">✅ Baud rate test completed</div>';
+    resultsDiv.innerHTML += '<div style="color: #666;">Check Help > Log for detailed results</div>';
+  } catch (error) {
+    resultsDiv.innerHTML += '<div style="color: #dc3545;">❌ Test failed: ' + error.message + '</div>';
+  }
+}
+
+// Load dashboard on page load and initialize systems
+document.addEventListener('DOMContentLoaded', async function() {
+  console.log('✅ DOM loaded, initializing application');
+
+  // Expand the correct nav section immediately — DOM is ready, no async needed.
+  // Must run before any awaits so the sidebar is open before the user sees the page.
+  const initialView = window.location.hash.slice(1) || 'dashboard';
+  expandNavSection(initialView);
+
+  // Initialize StateManager
+  if (window.stateManager) {
+    try {
+      await window.stateManager.init();
+      console.log('✅ StateManager initialized');
+    } catch (error) {
+      console.error('❌ StateManager initialization failed:', error);
+    }
+  }
+
+  // Initialize CodeplugStorage
+  if (window.codeplugStorage) {
+    try {
+      await window.codeplugStorage.init();
+      console.log('✅ Storage system initialized');
+    } catch (error) {
+      console.error('❌ Storage initialization failed:', error);
+    }
+  }
+
+  // Browser Web Serial API support check
+  var serialSupported = ('serial' in navigator);
+  if (!serialSupported) {
+    var readBtn = document.getElementById('btn-read-radio');
+    if (readBtn) {
+      readBtn.disabled = true;
+      readBtn.title = 'Web Serial API not supported — use Chrome 89+ or Edge 89+';
+    }
+    $('#browser-support-modal').modal('show');
+  }
+
+  // Enable/disable Write and Clear buttons based on whether a codeplug is loaded
+  function updateCodeplugButtons() {
+    var hasCp = !!(window.stateManager && window.stateManager.getActiveCodeplug());
+    var writeBtn = document.getElementById('btn-write-radio');
+    var clearBtn = document.getElementById('btn-clear-codeplug');
+    var dlItem      = document.getElementById('menu-download-codeplug');
+    var menuWrite   = document.getElementById('menu-write-radio');
+    var menuClear   = document.getElementById('menu-clear-codeplug');
+    if (writeBtn)  { writeBtn.disabled = !hasCp; writeBtn.title = hasCp ? '' : 'Read from radio first'; }
+    if (clearBtn)  { clearBtn.disabled = !hasCp; clearBtn.title = hasCp ? 'Clear loaded codeplug' : 'No codeplug loaded'; }
+    if (dlItem)    { dlItem.classList.toggle('disabled', !hasCp); }
+    if (menuWrite) { menuWrite.classList.toggle('disabled', !hasCp); }
+    if (menuClear) { menuClear.classList.toggle('disabled', !hasCp); }
+  }
+  document.addEventListener('stateManager:activeCodeplugChanged', updateCodeplugButtons);
+  updateCodeplugButtons();
+
+  // Model Information modal
+  var MI_FREQUENCIES = [
+    { index: 0,  label: 'Standard Mode:000000',                           detail: 'UHF{400-480 MHz} VHF{136-174 MHz}' },
+    { index: 1,  label: 'Commercial Mode:000001',                         detail: 'UHF{400-480 MHz} VHF{136-174 MHz} (12.5kHz)' },
+    { index: 2,  label: 'Commercial Mode:000002',                         detail: 'UHF{430-440 MHz} VHF{136-174 MHz}' },
+    { index: 3,  label: 'Amateur EU Mode:000003',                         detail: 'UHF{400-480 MHz} VHF{144-146 MHz}' },
+    { index: 4,  label: 'Commercial Mode:000004',                         detail: 'UHF{440-480 MHz} VHF{136-174 MHz}' },
+    { index: 5,  label: 'Amateur EU Limited Mode:000005',                 detail: 'UHF{440-480 MHz} VHF{144-146 MHz}' },
+    { index: 6,  label: 'PMR446 Mode:000006',                             detail: 'UHF{446-447 MHz} VHF{136-174 MHz}' },
+    { index: 7,  label: 'Amateur US Mode:000007',                         detail: 'UHF{400-480 MHz} VHF{144-148 MHz}' },
+    { index: 8,  label: 'Commercial Mode:000008',                         detail: 'UHF{400-470 MHz} VHF{136-174 MHz}' },
+    { index: 9,  label: 'Amateur UK Mode:000009',                         detail: 'UHF{430-432 MHz} VHF{144-146 MHz}' },
+    { index: 10, label: 'Amateur Australia / Canada Mode:000010',         detail: 'UHF{400-480 MHz} VHF{144-148 MHz}' },
+    { index: 11, label: 'Mode 0011 UHF(400-520 MHz) VHF(136-174 MHz)',   detail: 'UHF{400-520 MHz} VHF{136-174 MHz}' },
+    { index: 12, label: 'Commercial Mode:000012',                         detail: 'UHF{400-490 MHz} VHF{136-174 MHz}' },
+    { index: 13, label: 'Commercial Mode:000013',                         detail: 'UHF{400-480 MHz} VHF{136-174 MHz}' },
+    { index: 14, label: 'Maintenance Mode:000014',                        detail: 'UHF{400-520 MHz} MHF{220-225 MHz} VHF{136-174 MHz}' },
+    { index: 15, label: 'Amateur US Mode:000015',                         detail: 'UHF{420-520 MHz} VHF{144-148 MHz}' },
+    { index: 16, label: 'Amateur Thailand Mode:000016',                   detail: 'UHF{430-440 MHz} VHF{144-147 MHz}' },
+    { index: 17, label: 'Commercial Thailand Mode:000017',                detail: 'UHF{430-440 MHz} VHF{136-174 MHz}' },
+  ];
+
+  window.showModelInfo = function() {
+    var cp   = window.stateManager && window.stateManager.getActiveCodeplug();
+    var di   = cp ? ((cp.common_settings || {}).device_information || {}) : {};
+    var li   = cp ? ((cp.common_settings || {}).local_information  || {}) : {};
+    var meta = cp ? (cp.metadata || {}) : {};
+
+    // Model field
+    var model = di.model || di.radio_type || meta.radio_model || '';
+    document.getElementById('mi-model').value = model;
+
+    // Frequency dropdown
+    var sel = document.getElementById('mi-frequency');
+    sel.innerHTML = MI_FREQUENCIES.map(function(f) {
+      return '<option value="' + f.index + '">' + f.label + '</option>';
+    }).join('');
+    var freqIdx = li.band_frequency_index != null ? li.band_frequency_index : -1;
+    if (freqIdx >= 0) sel.value = String(freqIdx);
+
+    $('#model-info-modal').modal('show');
+  };
+
+  // Download the active codeplug as a JSON file
+  window.downloadCodeplug = function() {
+    var cp = window.stateManager && window.stateManager.getActiveCodeplug();
+    if (!cp) return;
+    var meta = (cp.metadata || {});
+    var model = (cp.common_settings && cp.common_settings.device_information && cp.common_settings.device_information.model) || meta.radio_model || 'codeplug';
+    var ts = meta.read_timestamp ? new Date(meta.read_timestamp).toISOString().slice(0, 19).replace(/[T:]/g, '-') : new Date().toISOString().slice(0, 10);
+    var filename = (model + '_' + ts + '.json').replace(/\s+/g, '_');
+    var blob = new Blob([JSON.stringify(cp, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Clear the loaded codeplug from memory and storage
+  window.clearCodeplug = function() {
+    if (!window.stateManager || !window.stateManager.getActiveCodeplug()) return;
+    $('#clear-codeplug-modal').modal('show');
+  };
+
+  document.getElementById('btn-clear-confirm').addEventListener('click', async function() {
+    $('#clear-codeplug-modal').modal('hide');
+    try {
+      if (window.codeplugStorage) await window.codeplugStorage.clearActiveCodeplug();
+      if (window.stateManager) {
+        window.stateManager.state.activeCodeplug = null;
+        window.stateManager.state.isDirty = false;
+        document.dispatchEvent(new CustomEvent('stateManager:activeCodeplugChanged', { detail: { data: null } }));
+      }
+      loadView('dashboard');
+    } catch (err) {
+      console.error('Failed to clear codeplug:', err);
+    }
+  });
+
+  loadView(initialView);
+  console.log('✅ Application initialization complete');
+});
+
+console.log('✅ JavaScript loaded successfully');
+</script>
+
+<!-- Browser Support Modal -->
+<div id="browser-support-modal" class="modal fade" tabindex="-1" role="dialog">
+  <div class="modal-dialog" style="width:520px;" role="document">
+    <div class="modal-content">
+      <div class="modal-header" style="background:#c0392b; color:#fff; border-radius:4px 4px 0 0;">
+        <button type="button" class="close" data-dismiss="modal" style="color:#fff; opacity:0.8;">&times;</button>
+        <h4 class="modal-title">
+          <i class="fa fa-exclamation-triangle m-r-xs"></i> Unsupported Browser
+        </h4>
+      </div>
+      <div class="modal-body" style="padding:24px;">
+        <p class="m-b-md">
+          This browser does not support the <strong>Web Serial API</strong>, which is required to read from and write to your radio.
+          You can still browse any codeplug data already loaded, but radio communication is unavailable.
+        </p>
+
+        <table class="table table-condensed m-n" style="font-size:13px;">
+          <thead><tr><th>Browser</th><th>Web Serial API</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><img src="https://raw.githubusercontent.com/alrra/browser-logos/main/src/chrome/chrome_48x48.png" width="20" height="20" style="vertical-align:middle; margin-right:8px;">Chrome 89+</td>
+              <td><span class="badge bg-success">Supported</span></td>
+            </tr>
+            <tr>
+              <td><img src="https://raw.githubusercontent.com/alrra/browser-logos/main/src/edge/edge_48x48.png" width="20" height="20" style="vertical-align:middle; margin-right:8px;">Edge 89+</td>
+              <td><span class="badge bg-success">Supported</span></td>
+            </tr>
+            <tr>
+              <td><img src="https://raw.githubusercontent.com/alrra/browser-logos/main/src/opera/opera_48x48.png" width="20" height="20" style="vertical-align:middle; margin-right:8px;">Opera 75+</td>
+              <td><span class="badge bg-success">Supported</span></td>
+            </tr>
+            <tr>
+              <td><img src="https://raw.githubusercontent.com/alrra/browser-logos/main/src/firefox/firefox_48x48.png" width="20" height="20" style="vertical-align:middle; margin-right:8px;">Firefox</td>
+              <td><span class="badge bg-danger">Not Supported</span></td>
+            </tr>
+            <tr>
+              <td><img src="https://raw.githubusercontent.com/alrra/browser-logos/main/src/safari/safari_48x48.png" width="20" height="20" style="vertical-align:middle; margin-right:8px;">Safari</td>
+              <td><span class="badge bg-danger">Not Supported</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Continue Anyway</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- About Modal -->
+<div id="about-modal" class="modal fade" tabindex="-1" role="dialog">
+  <div class="modal-dialog" style="width:500px;" role="document">
+    <div class="modal-content">
+
+      <!-- Header -->
+      <div style="background:linear-gradient(135deg,#3a7bd5,#2563ae); color:#fff; padding:28px 24px 20px; border-radius:4px 4px 0 0; text-align:center; position:relative;">
+        <button type="button" class="close" data-dismiss="modal" style="color:#fff; opacity:0.7; position:absolute; top:12px; right:16px; font-size:20px;">&times;</button>
+        <i class="fa fa-broadcast-tower" style="font-size:42px; opacity:0.9; display:block; margin-bottom:10px;"></i>
+        <h3 style="margin:0; font-size:24px; font-weight:700; letter-spacing:0.5px;">AT CPS</h3>
+        <p style="margin:4px 0 0; opacity:0.8; font-size:13px;">AnyTone Customer Programming Software</p>
+      </div>
+
+      <!-- Version strip -->
+      <div style="background:#f0f4f8; border-bottom:1px solid #e0e7ef; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+        <span>
+          <span class="text-muted">Version</span>
+          <strong class="m-l-xs" style="color:#2563ae;">__VERSION__</strong>
+        </span>
+        <span>
+          <span class="text-muted">Build</span>
+          <code class="m-l-xs" style="font-size:12px; color:#555;">__BUILD_HASH__</code>
+        </span>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body" style="padding:20px 24px;">
+
+        <p class="text-muted" style="font-size:13px; margin-bottom:16px;">
+          A web-based codeplug editor for AnyTone AT-D878UVII PLUS radios. All radio data stays local in your browser — nothing is sent to any server.
+        </p>
+
+        <div style="border-top:1px solid #e8ecf0; padding-top:14px;">
+          <table style="width:100%; font-size:13px;">
+            <tr>
+              <td class="text-muted" style="padding:5px 0; width:40%;">Source Code</td>
+              <td style="padding:5px 0;">
+                <a href="https://github.com/mroughton/at-cps" target="_blank" rel="noopener">
+                  <i class="fa fa-github m-r-xs"></i>github.com/mroughton/at-cps
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td class="text-muted" style="padding:5px 0;">Radio Support</td>
+              <td style="padding:5px 0;">AnyTone AT-D878UVII PLUS</td>
+            </tr>
+            <tr>
+              <td class="text-muted" style="padding:5px 0;">Connection</td>
+              <td style="padding:5px 0;">Web Serial API (Chrome / Edge)</td>
+            </tr>
+            <tr>
+              <td class="text-muted" style="padding:5px 0;">Storage</td>
+              <td style="padding:5px 0;">Browser IndexedDB — local only</td>
+            </tr>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer" style="border-top:1px solid #e8ecf0; padding:12px 24px; display:flex; justify-content:space-between; align-items:center;">
+        <small class="text-muted">© 2026 Mike Roughton · KF0WMG</small>
+        <button type="button" class="btn btn-primary btn-sm" data-dismiss="modal">Close</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- Model Information Modal -->
+<div id="model-info-modal" class="modal fade" tabindex="-1" role="dialog">
+  <div class="modal-dialog" style="width:460px;" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h4 class="modal-title"><i class="fa fa-info-circle m-r-xs"></i> Model Information</h4>
+      </div>
+      <div class="modal-body" style="padding:20px 24px;">
+        <table style="width:100%; border-collapse:separate; border-spacing:0 10px;">
+          <colgroup>
+            <col style="width:210px;">
+            <col>
+            <col style="width:120px;">
+          </colgroup>
+          <tr>
+            <td style="text-align:right; padding-right:12px; white-space:nowrap; color:#555; font-size:13px; vertical-align:middle;">
+              Maintenance Frequency Password
+            </td>
+            <td>
+              <input type="password" id="mi-maint-password" class="form-control input-sm">
+            </td>
+            <td style="padding-left:8px;">
+              <button class="btn btn-sm btn-default btn-block">Check Password</button>
+            </td>
+          </tr>
+          <tr>
+            <td style="text-align:right; padding-right:12px; white-space:nowrap; color:#555; font-size:13px; vertical-align:middle;">
+              Model
+            </td>
+            <td colspan="2">
+              <input type="text" id="mi-model" class="form-control input-sm" readonly style="background:#f5f5f5; color:#777;">
+            </td>
+          </tr>
+          <tr>
+            <td style="text-align:right; padding-right:12px; white-space:nowrap; color:#555; font-size:13px; vertical-align:middle;">
+              Frequencys
+            </td>
+            <td colspan="2">
+              <select id="mi-frequency" class="form-control input-sm"></select>
+            </td>
+          </tr>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default btn-sm" data-dismiss="modal" style="min-width:70px;">OK</button>
+        <button type="button" class="btn btn-default btn-sm" data-dismiss="modal" style="min-width:70px;">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Clear Codeplug Confirmation Modal -->
+<div id="clear-codeplug-modal" class="modal fade" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-sm" role="document">
+    <div class="modal-content">
+      <div class="modal-header" style="border-bottom:2px solid #e8ecf0;">
+        <h4 class="modal-title" style="color:#c0392b;">
+          <i class="fa fa-trash m-r-xs"></i> Clear Codeplug
+        </h4>
+      </div>
+      <div class="modal-body">
+        <p>This will remove all loaded radio data from the app.</p>
+        <p class="text-muted" style="font-size:13px; margin-bottom:0;">
+          <i class="fa fa-info-circle m-r-xs"></i>
+          No changes will be written to the radio.
+        </p>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid #e8ecf0;">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+        <button type="button" id="btn-clear-confirm" class="btn btn-danger">
+          <i class="fa fa-trash m-r-xs"></i> Clear
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification container -->
+<div id="cps-toast-container" aria-live="polite" aria-atomic="false"></div>
+
+</body>
+</html>

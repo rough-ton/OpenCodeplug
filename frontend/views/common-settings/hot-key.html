@@ -1,0 +1,202 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">Hot Key</h2>
+        <small class="text-muted">Hot key combos, analog quick calls and state information</small>
+      </div>
+    </div>
+  </div>
+
+  <div id="hotkey-empty" class="wrapper-md text-center text-muted" style="padding:60px 0;">
+    <i class="fa fa-keyboard-o fa-3x"></i>
+    <p class="m-t-md">No hot key data — read from radio first</p>
+  </div>
+
+  <div id="hotkey-content" style="display:none; padding:16px;">
+
+    <!-- Hot Keys table -->
+    <div class="panel panel-default">
+      <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+        <h4 class="panel-title" style="color:#23b7e5;">
+          <i class="fa fa-keyboard-o m-r-xs"></i>
+          Hot Keys
+          <small id="hotkey-count" class="text-muted m-l-sm"></small>
+        </h4>
+      </div>
+      <div class="panel-body p-n">
+        <div class="table-responsive">
+          <table class="table table-condensed table-hover m-n">
+            <thead>
+              <tr>
+                <th style="width:120px;">Key</th>
+                <th style="width:80px;">Mode</th>
+                <th style="width:140px;">Type / Menu</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="hotkey-table-body">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+
+      <!-- Analog Quick Calls -->
+      <div class="col-md-5">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #27c24c;">
+            <h4 class="panel-title" style="color:#27c24c;">
+              <i class="fa fa-phone m-r-xs"></i> Analog Quick Calls
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>Type</th>
+                  <th style="width:80px;">Call ID</th>
+                </tr>
+              </thead>
+              <tbody id="hotkey-qc-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- State Information -->
+      <div class="col-md-7">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #6051b5;">
+            <h4 class="panel-title" style="color:#6051b5;">
+              <i class="fa fa-comment m-r-xs"></i> State Information
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>Text</th>
+                </tr>
+              </thead>
+              <tbody id="hotkey-state-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  function noData(cols, msg) {
+    return '<tr><td colspan="' + cols + '" class="text-center text-muted" style="padding:20px 0;">' +
+      msg + '</td></tr>';
+  }
+
+  function modeBadge(mode) {
+    var cls = mode === 'Call' ? 'bg-info' : 'bg-primary';
+    return '<span class="badge ' + cls + '">' + esc(mode || '—') + '</span>';
+  }
+
+  function load(codeplug) {
+    if (!codeplug) return;
+    var hk = (codeplug.common_settings || {}).hot_key || {};
+    var hotKeys       = hk.hot_keys            || [];
+    var quickCalls    = hk.analog_quick_calls  || [];
+    var stateInfo     = hk.state_information   || [];
+
+    document.getElementById('hotkey-empty').style.display   = 'none';
+    document.getElementById('hotkey-content').style.display = '';
+
+    var countEl = document.getElementById('hotkey-count');
+    if (countEl) countEl.textContent = hotKeys.length + ' configured';
+
+    /* ── Hot Keys ── */
+    var hkHtml = '';
+    if (hotKeys.length) {
+      hotKeys.forEach(function (hk) {
+        var typeOrMenu = '';
+        var detail     = '';
+
+        if (hk.mode === 'Menu') {
+          typeOrMenu = hk.menu || '—';
+        } else {
+          typeOrMenu = hk.call_type || '—';
+          if (hk.digital_call_type) {
+            detail = hk.digital_call_type;
+            if (hk.state_content != null) detail += ' — State #' + hk.state_content;
+            else if (hk.call_object != null) detail += ' — #' + hk.call_object;
+          } else if (hk.call_object != null) {
+            detail = '#' + hk.call_object;
+          }
+        }
+
+        hkHtml += '<tr>' +
+          '<td><strong>' + esc(hk.name || '') + '</strong></td>' +
+          '<td>' + modeBadge(hk.mode) + '</td>' +
+          '<td>' + esc(typeOrMenu) + '</td>' +
+          '<td class="text-muted">' + esc(detail || '—') + '</td>' +
+          '</tr>';
+      });
+    } else {
+      hkHtml = noData(4, 'No hot keys configured');
+    }
+    document.getElementById('hotkey-table-body').innerHTML = hkHtml;
+
+    /* ── Analog Quick Calls ── */
+    var qcHtml = '';
+    if (quickCalls.length) {
+      quickCalls.forEach(function (qc) {
+        qcHtml += '<tr>' +
+          '<td>' + esc(String(qc.number)) + '</td>' +
+          '<td>' + esc(qc.type || '—') + '</td>' +
+          '<td>' + esc(qc.call_id != null ? String(qc.call_id) : '—') + '</td>' +
+          '</tr>';
+      });
+    } else {
+      qcHtml = noData(3, 'None configured');
+    }
+    document.getElementById('hotkey-qc-body').innerHTML = qcHtml;
+
+    /* ── State Information ── */
+    var siHtml = '';
+    if (stateInfo.length) {
+      stateInfo.forEach(function (si) {
+        siHtml += '<tr>' +
+          '<td>' + esc(String(si.number)) + '</td>' +
+          '<td>' + esc(si.text || '') + '</td>' +
+          '</tr>';
+      });
+    } else {
+      siHtml = noData(2, 'No state messages configured');
+    }
+    document.getElementById('hotkey-state-body').innerHTML = siHtml;
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._hotkeyViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._hotkeyViewListener);
+  }
+  window._hotkeyViewListener = function (e) {
+    load(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._hotkeyViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) load(cp);
+  }
+
+})();
+</script>

@@ -1,0 +1,126 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          FM Channels
+          <small id="fm-count-badge" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">FM broadcast frequencies — supports a maximum of 100 channels</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="fm-search" class="form-control"
+               style="display:inline-block;width:200px;" placeholder="Search frequency…">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="panel-body p-n">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-condensed m-n" id="fm-table">
+          <thead>
+            <tr>
+              <th style="width:56px;">#</th>
+              <th>Frequency</th>
+              <th style="width:100px; text-align:center;">FM Scan</th>
+            </tr>
+          </thead>
+          <tbody id="fm-body">
+            <tr>
+              <td colspan="3" class="text-center text-muted" style="padding:40px 0;">
+                <i class="fa fa-music fa-2x"></i>
+                <p class="m-t-sm">No FM data — read from radio first</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var allChannels = [];
+
+  /* ── helpers ───────────────────────────────────────────── */
+  function pad(n, len) {
+    var s = String(n);
+    while (s.length < len) s = '0' + s;
+    return s;
+  }
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  /* ── table render ──────────────────────────────────────── */
+  function renderTable(channels) {
+    var tbody = document.getElementById('fm-body');
+    if (!tbody) return;
+
+    if (!channels || !channels.length) {
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">' +
+        '<i class="fa fa-music fa-2x"></i><p class="m-t-sm">No FM channels found</p></td></tr>';
+      return;
+    }
+
+    var html = '';
+    channels.forEach(function (ch) {
+      html += '<tr>' +
+        '<td>' + pad(ch.number, 3) + '</td>' +
+        '<td style="font-family:monospace; font-size:14px; font-weight:600;">' + esc(ch.frequency || '—') + '</td>' +
+        '<td style="text-align:center;">' +
+          (ch.scan
+            ? '<span class="badge bg-success">Scan</span>'
+            : '<span class="text-muted" style="font-size:12px;">—</span>') +
+        '</td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+  }
+
+  /* ── load from codeplug ────────────────────────────────── */
+  function loadFM(codeplug) {
+    if (!codeplug) return;
+    var fm = (codeplug.common_settings || {}).fm || {};
+    allChannels = fm.channels || [];
+
+    var badge = document.getElementById('fm-count-badge');
+    if (badge) {
+      badge.textContent = allChannels.length + ' channels';
+      badge.style.display = allChannels.length ? '' : 'none';
+    }
+
+    renderTable(allChannels);
+  }
+
+  /* ── search ────────────────────────────────────────────── */
+  var searchInput = document.getElementById('fm-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      if (!q) { renderTable(allChannels); return; }
+      renderTable(allChannels.filter(function (ch) {
+        return (ch.frequency || '').toLowerCase().indexOf(q) !== -1 ||
+               String(ch.number).indexOf(q) !== -1;
+      }));
+    });
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._fmViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._fmViewListener);
+  }
+  window._fmViewListener = function (e) {
+    loadFM(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._fmViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) loadFM(cp);
+  }
+
+})();
+</script>

@@ -1,0 +1,139 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Roaming Channels
+          <small id="roaming-ch-count-badge" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">DMR channels available for automatic roaming between repeaters</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="roaming-ch-search" class="form-control"
+               style="display:inline-block;width:220px;" placeholder="Search roaming channels…">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="panel-body p-n">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-condensed m-n" id="roaming-ch-table">
+          <thead>
+            <tr>
+              <th style="width:56px;">#</th>
+              <th>Name</th>
+              <th>RX Frequency</th>
+              <th>TX Frequency</th>
+              <th style="width:90px;">Color Code</th>
+              <th style="width:70px;">Slot</th>
+            </tr>
+          </thead>
+          <tbody id="roaming-ch-body">
+            <tr>
+              <td colspan="6" class="text-center text-muted" style="padding:40px 0;">
+                <i class="fa fa-random fa-2x"></i>
+                <p class="m-t-sm">No roaming channel data — read from radio first</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var allChannels = [];
+
+  /* ── helpers ───────────────────────────────────────────── */
+  function pad(n, len) {
+    var s = String(n);
+    while (s.length < len) s = '0' + s;
+    return s;
+  }
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  function slotBadge(slot) {
+    if (slot === null || slot === undefined) return '<span class="text-muted">—</span>';
+    var cls = slot === 1 ? 'bg-info' : 'bg-warning';
+    return '<span class="badge ' + cls + '">Slot ' + slot + '</span>';
+  }
+
+  function ccBadge(cc) {
+    if (cc === null || cc === undefined) return '<span class="text-muted">—</span>';
+    return '<span class="badge bg-primary">' + cc + '</span>';
+  }
+
+  /* ── table render ──────────────────────────────────────── */
+  function renderTable(channels) {
+    var tbody = document.getElementById('roaming-ch-body');
+    if (!tbody) return;
+
+    if (!channels || !channels.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:40px 0;">' +
+        '<i class="fa fa-random fa-2x"></i><p class="m-t-sm">No roaming channels found</p></td></tr>';
+      return;
+    }
+
+    var html = '';
+    channels.forEach(function (ch) {
+      html += '<tr>' +
+        '<td>' + pad(ch.number, 3) + '</td>' +
+        '<td><strong>' + esc(ch.name || '') + '</strong></td>' +
+        '<td style="font-family:monospace;">' + esc(ch.rx_frequency || '—') + '</td>' +
+        '<td style="font-family:monospace;">' + esc(ch.tx_frequency || '—') + '</td>' +
+        '<td>' + ccBadge(ch.color_code) + '</td>' +
+        '<td>' + slotBadge(ch.slot) + '</td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+  }
+
+  /* ── load from codeplug ────────────────────────────────── */
+  function loadRoamingChannels(codeplug) {
+    if (!codeplug) return;
+    allChannels = (codeplug.common_settings || {}).roaming_channels || [];
+
+    var badge = document.getElementById('roaming-ch-count-badge');
+    if (badge) {
+      badge.textContent = allChannels.length + ' channels';
+      badge.style.display = allChannels.length ? '' : 'none';
+    }
+
+    renderTable(allChannels);
+  }
+
+  /* ── search ────────────────────────────────────────────── */
+  var searchInput = document.getElementById('roaming-ch-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      if (!q) { renderTable(allChannels); return; }
+      renderTable(allChannels.filter(function (ch) {
+        return (ch.name || '').toLowerCase().indexOf(q) !== -1 ||
+               String(ch.number).indexOf(q) !== -1 ||
+               (ch.rx_frequency || '').indexOf(q) !== -1;
+      }));
+    });
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._roamingChViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._roamingChViewListener);
+  }
+  window._roamingChViewListener = function (e) {
+    loadRoamingChannels(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._roamingChViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) loadRoamingChannels(cp);
+  }
+
+})();
+</script>

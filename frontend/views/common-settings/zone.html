@@ -1,0 +1,217 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Zones
+          <small id="zone-count-badge" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">Each zone supports a maximum of 250 channels</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="zone-search" class="form-control" aria-label="Search zones"
+               style="display:inline-block;width:200px;" placeholder="Search zones…">
+      </div>
+    </div>
+  </div>
+
+  <div class="row m-n" style="display:flex; min-height:500px;">
+
+    <!-- Left: zone list -->
+    <div class="col-md-4" style="padding:0; border-right:1px solid #ddd;">
+      <div class="table-responsive" style="margin:0;">
+        <table class="table table-striped table-hover table-condensed m-n" id="zones-table">
+          <thead>
+            <tr>
+              <th style="width:50px;">#</th>
+              <th>Name</th>
+              <th style="width:70px; text-align:center;">Channels</th>
+            </tr>
+          </thead>
+          <tbody id="zone-table-body">
+            <tr>
+              <td colspan="3" class="text-center text-muted" style="padding:40px 0;">
+                <i class="fa fa-th fa-2x"></i>
+                <p class="m-t-sm">No zone data — read from radio first</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: selected zone's channels -->
+    <div class="col-md-8" style="padding:0;">
+
+      <div id="zone-detail-empty" class="text-center text-muted" style="padding:60px 0;">
+        <i class="fa fa-hand-o-left fa-2x"></i>
+        <p class="m-t-sm">Select a zone to see its channels</p>
+      </div>
+
+      <div id="zone-detail-panel" style="display:none;">
+        <div class="bg-light lter b-b" style="padding:8px 16px; display:flex; align-items:baseline; gap:10px;">
+          <strong id="zone-detail-name" style="font-size:14px;"></strong>
+          <span class="text-muted" id="zone-detail-count" style="font-size:12px;"></span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-condensed table-hover m-n" id="zone-channels-table">
+            <thead>
+              <tr>
+                <th style="width:44px;">Slot</th>
+                <th style="width:44px;">Ch #</th>
+                <th>Name</th>
+                <th>RX Freq</th>
+                <th style="width:80px;">Type</th>
+              </tr>
+            </thead>
+            <tbody id="zone-channels-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var allZones    = [];
+  var allChannels = [];
+  var chMap       = {};   /* channel number → channel object */
+
+  /* ── helpers ───────────────────────────────────────────── */
+  function pad(n, len) {
+    var s = String(n);
+    while (s.length < len) s = '0' + s;
+    return s;
+  }
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  function typeBadge(ch) {
+    var t = (ch.channel_type || ch.mode || 'Analog');
+    var cls = t.toLowerCase().indexOf('digital') !== -1 ? 'bg-info' : 'bg-success';
+    return '<span class="badge ' + cls + '">' + esc(t) + '</span>';
+  }
+
+  function buildChMap(channels) {
+    var m = {};
+    (channels || []).forEach(function (ch) { m[ch.number] = ch; });
+    return m;
+  }
+
+  /* ── zone list render ──────────────────────────────────── */
+  function renderZoneTable(zones) {
+    var tbody = document.getElementById('zone-table-body');
+    if (!tbody) return;
+
+    if (!zones || !zones.length) {
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">' +
+        '<i class="fa fa-th fa-2x"></i><p class="m-t-sm">No zones found</p></td></tr>';
+      return;
+    }
+
+    var html = '';
+    zones.forEach(function (zone) {
+      var masterIdx = allZones.indexOf(zone);
+      var count = zone.channels ? zone.channels.length : 0;
+      html += '<tr style="cursor:pointer;" onclick="selectZone(' + masterIdx + ')">' +
+        '<td>' + pad(zone.number, 3) + '</td>' +
+        '<td><strong>' + esc(zone.name || '') + '</strong></td>' +
+        '<td style="text-align:center;"><span class="badge bg-primary">' + count + '</span></td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+  }
+
+  /* ── zone detail ───────────────────────────────────────── */
+  window.selectZone = function (idx) {
+    var zone = allZones[idx];
+    if (!zone) return;
+
+    /* highlight selected row */
+    var rows = document.querySelectorAll('#zones-table tbody tr');
+    rows.forEach(function (tr, i) { tr.classList.toggle('info', i === idx); });
+
+    document.getElementById('zone-detail-empty').style.display = 'none';
+    document.getElementById('zone-detail-panel').style.display = '';
+    document.getElementById('zone-detail-name').textContent  = zone.name || '';
+    document.getElementById('zone-detail-count').textContent =
+      (zone.channels ? zone.channels.length : 0) + ' channels';
+
+    var html = '';
+    (zone.channels || []).forEach(function (chNum, slot) {
+      var ch = chMap[chNum];
+      if (ch) {
+        html += '<tr>' +
+          '<td>' + pad(slot + 1, 3) + '</td>' +
+          '<td>' + pad(chNum, 3) + '</td>' +
+          '<td>' + esc(ch.name || '') + '</td>' +
+          '<td>' + esc(ch.rx_frequency || '') + '</td>' +
+          '<td>' + typeBadge(ch) + '</td>' +
+          '</tr>';
+      } else {
+        html += '<tr class="text-muted">' +
+          '<td>' + pad(slot + 1, 3) + '</td>' +
+          '<td>' + pad(chNum, 3) + '</td>' +
+          '<td colspan="3"><em>Unknown channel</em></td>' +
+          '</tr>';
+      }
+    });
+
+    document.getElementById('zone-channels-body').innerHTML = html ||
+      '<tr><td colspan="5" class="text-center text-muted" style="padding:20px 0;">No channels in this zone</td></tr>';
+  };
+
+  /* ── load from codeplug ────────────────────────────────── */
+  function loadZones(codeplug) {
+    if (!codeplug) return;
+    var cs   = codeplug.common_settings || {};
+    allZones    = cs.zones    || [];
+    allChannels = cs.channels || [];
+    chMap       = buildChMap(allChannels);
+
+    var badge = document.getElementById('zone-count-badge');
+    if (badge) {
+      badge.textContent = allZones.length + ' zones';
+      badge.style.display = allZones.length ? '' : 'none';
+    }
+
+    renderZoneTable(allZones);
+
+    /* reset detail panel */
+    document.getElementById('zone-detail-panel').style.display = 'none';
+    document.getElementById('zone-detail-empty').style.display = '';
+  }
+
+  /* ── search ────────────────────────────────────────────── */
+  var searchInput = document.getElementById('zone-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      if (!q) { renderZoneTable(allZones); return; }
+      renderZoneTable(allZones.filter(function (z) {
+        return (z.name || '').toLowerCase().indexOf(q) !== -1 ||
+               String(z.number).indexOf(q) !== -1;
+      }));
+    });
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._zoneViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._zoneViewListener);
+  }
+  window._zoneViewListener = function (e) {
+    loadZones(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._zoneViewListener);
+
+  /* initial load */
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) loadZones(cp);
+  }
+
+})();
+</script>

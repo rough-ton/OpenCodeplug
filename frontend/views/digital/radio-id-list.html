@@ -1,0 +1,77 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Radio ID List
+          <small id="rid-count" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">DMR IDs programmed into this radio — supports up to 250 entries</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="rid-search" class="form-control" style="display:inline-block;width:220px;" placeholder="Search ID or name…">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default m-t">
+    <div class="panel-body p-n">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-condensed m-n">
+          <thead>
+            <tr>
+              <th style="width:56px;">#</th>
+              <th>Name</th>
+              <th>DMR ID</th>
+            </tr>
+          </thead>
+          <tbody id="rid-body">
+            <tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">
+              <i class="fa fa-id-card fa-2x"></i><p class="m-t-sm">No radio IDs — read from radio first</p>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var all = [];
+  function pad(n,l){var s=String(n);while(s.length<l)s='0'+s;return s;}
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function render(list) {
+    var tbody = document.getElementById('rid-body');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="3"><div class="cps-empty-state">'
+        + '<i class="fas fa-id-card cps-empty-icon"></i>'
+        + '<h4>No Radio IDs Found</h4>'
+        + '<p>Use <strong>File → Read From Radio</strong> to load radio IDs.</p>'
+        + '</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(function(r) {
+      return '<tr><td>' + pad(r.number, 3) + '</td><td><strong>' + esc(r.name) + '</strong></td>'
+        + '<td class="cps-mono">' + esc(r.dmr_id || '—') + '</td></tr>';
+    }).join('');
+  }
+  function load(cp) {
+    if (!cp) return;
+    all = (cp.digital || {}).radio_id_list || [];
+    var b = document.getElementById('rid-count');
+    if (b) { b.textContent = all.length+' entries'; b.style.display = all.length ? '' : 'none'; }
+    render(all);
+  }
+  var si = document.getElementById('rid-search');
+  if (si) si.addEventListener('input', function() {
+    var q = this.value.trim().toLowerCase();
+    render(q ? all.filter(function(r){ return (r.name||'').toLowerCase().indexOf(q)!==-1||(r.dmr_id||'').indexOf(q)!==-1; }) : all);
+  });
+  if (window._ridL) document.removeEventListener('stateManager:activeCodeplugChanged', window._ridL);
+  window._ridL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._ridL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

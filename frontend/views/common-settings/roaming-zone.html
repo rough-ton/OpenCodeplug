@@ -1,0 +1,220 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Roaming Zones
+          <small id="roaming-zone-count-badge" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">Each roaming zone supports a maximum of 64 roaming channels</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="roaming-zone-search" class="form-control"
+               style="display:inline-block;width:200px;" placeholder="Search roaming zones…">
+      </div>
+    </div>
+  </div>
+
+  <div class="row m-n" style="display:flex; min-height:500px;">
+
+    <!-- Left: roaming zone list -->
+    <div class="col-md-4" style="padding:0; border-right:1px solid #ddd;">
+      <div class="table-responsive" style="margin:0;">
+        <table class="table table-striped table-hover table-condensed m-n" id="roaming-zone-table">
+          <thead>
+            <tr>
+              <th style="width:50px;">#</th>
+              <th>Name</th>
+              <th style="width:70px; text-align:center;">Ch</th>
+            </tr>
+          </thead>
+          <tbody id="roaming-zone-body">
+            <tr>
+              <td colspan="3" class="text-center text-muted" style="padding:40px 0;">
+                <i class="fa fa-random fa-2x"></i>
+                <p class="m-t-sm">No roaming zone data — read from radio first</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: selected roaming zone's channels -->
+    <div class="col-md-8" style="padding:0;">
+
+      <div id="roaming-zone-detail-empty" class="text-center text-muted" style="padding:60px 0;">
+        <i class="fa fa-hand-o-left fa-2x"></i>
+        <p class="m-t-sm">Select a roaming zone to see its channels</p>
+      </div>
+
+      <div id="roaming-zone-detail-panel" style="display:none;">
+        <div class="bg-light lter b-b" style="padding:8px 16px; display:flex; align-items:baseline; gap:10px;">
+          <strong id="roaming-zone-detail-name" style="font-size:14px;"></strong>
+          <span class="text-muted" id="roaming-zone-detail-count" style="font-size:12px;"></span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-condensed table-hover m-n">
+            <thead>
+              <tr>
+                <th style="width:44px;">Slot</th>
+                <th style="width:44px;">Ch #</th>
+                <th>Name</th>
+                <th>RX Frequency</th>
+                <th style="width:90px;">Color Code</th>
+                <th style="width:70px;">Slot</th>
+              </tr>
+            </thead>
+            <tbody id="roaming-zone-channels-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var allZones   = [];
+  var roamChMap  = {};   /* roaming channel number → roaming channel object */
+
+  /* ── helpers ───────────────────────────────────────────── */
+  function pad(n, len) {
+    var s = String(n);
+    while (s.length < len) s = '0' + s;
+    return s;
+  }
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  function slotBadge(slot) {
+    if (slot === null || slot === undefined) return '<span class="text-muted">—</span>';
+    var cls = slot === 1 ? 'bg-info' : 'bg-warning';
+    return '<span class="badge ' + cls + '">Slot ' + slot + '</span>';
+  }
+
+  function ccBadge(cc) {
+    if (cc === null || cc === undefined) return '<span class="text-muted">—</span>';
+    return '<span class="badge bg-primary">' + cc + '</span>';
+  }
+
+  function buildRoamChMap(roamingChannels) {
+    var m = {};
+    (roamingChannels || []).forEach(function (ch) { m[ch.number] = ch; });
+    return m;
+  }
+
+  /* ── zone list render ──────────────────────────────────── */
+  function renderZoneTable(zones) {
+    var tbody = document.getElementById('roaming-zone-body');
+    if (!tbody) return;
+
+    if (!zones || !zones.length) {
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">' +
+        '<i class="fa fa-random fa-2x"></i><p class="m-t-sm">No roaming zones found</p></td></tr>';
+      return;
+    }
+
+    var html = '';
+    zones.forEach(function (zone) {
+      var masterIdx = allZones.indexOf(zone);
+      var count = zone.roaming_channels ? zone.roaming_channels.length : 0;
+      html += '<tr style="cursor:pointer;" onclick="selectRoamingZone(' + masterIdx + ')">' +
+        '<td>' + pad(zone.number, 3) + '</td>' +
+        '<td><strong>' + esc(zone.name || '') + '</strong></td>' +
+        '<td style="text-align:center;"><span class="badge bg-primary">' + count + '</span></td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+  }
+
+  /* ── zone detail ───────────────────────────────────────── */
+  window.selectRoamingZone = function (idx) {
+    var zone = allZones[idx];
+    if (!zone) return;
+
+    /* highlight selected row */
+    document.querySelectorAll('#roaming-zone-table tbody tr').forEach(function (tr, i) {
+      tr.classList.toggle('info', i === idx);
+    });
+
+    document.getElementById('roaming-zone-detail-empty').style.display = 'none';
+    document.getElementById('roaming-zone-detail-panel').style.display = '';
+    document.getElementById('roaming-zone-detail-name').textContent  = zone.name || '';
+    document.getElementById('roaming-zone-detail-count').textContent =
+      (zone.roaming_channels ? zone.roaming_channels.length : 0) + ' channels';
+
+    var html = '';
+    (zone.roaming_channels || []).forEach(function (chNum, slot) {
+      var ch = roamChMap[chNum];
+      if (ch) {
+        html += '<tr>' +
+          '<td>' + pad(slot + 1, 3) + '</td>' +
+          '<td>' + pad(chNum, 3) + '</td>' +
+          '<td><strong>' + esc(ch.name || '') + '</strong></td>' +
+          '<td style="font-family:monospace;">' + esc(ch.rx_frequency || '—') + '</td>' +
+          '<td>' + ccBadge(ch.color_code) + '</td>' +
+          '<td>' + slotBadge(ch.slot) + '</td>' +
+          '</tr>';
+      } else {
+        html += '<tr class="text-muted">' +
+          '<td>' + pad(slot + 1, 3) + '</td>' +
+          '<td>' + pad(chNum, 3) + '</td>' +
+          '<td colspan="4"><em>Unknown roaming channel</em></td>' +
+          '</tr>';
+      }
+    });
+
+    document.getElementById('roaming-zone-channels-body').innerHTML = html ||
+      '<tr><td colspan="6" class="text-center text-muted" style="padding:20px 0;">No channels in this roaming zone</td></tr>';
+  };
+
+  /* ── load from codeplug ────────────────────────────────── */
+  function loadRoamingZones(codeplug) {
+    if (!codeplug) return;
+    var cs     = codeplug.common_settings || {};
+    allZones   = cs.roaming_zones    || [];
+    roamChMap  = buildRoamChMap(cs.roaming_channels || []);
+
+    var badge = document.getElementById('roaming-zone-count-badge');
+    if (badge) {
+      badge.textContent = allZones.length + ' zones';
+      badge.style.display = allZones.length ? '' : 'none';
+    }
+
+    renderZoneTable(allZones);
+    document.getElementById('roaming-zone-detail-panel').style.display = 'none';
+    document.getElementById('roaming-zone-detail-empty').style.display = '';
+  }
+
+  /* ── search ────────────────────────────────────────────── */
+  var searchInput = document.getElementById('roaming-zone-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      if (!q) { renderZoneTable(allZones); return; }
+      renderZoneTable(allZones.filter(function (z) {
+        return (z.name || '').toLowerCase().indexOf(q) !== -1 ||
+               String(z.number).indexOf(q) !== -1;
+      }));
+    });
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._roamingZoneViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._roamingZoneViewListener);
+  }
+  window._roamingZoneViewListener = function (e) {
+    loadRoamingZones(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._roamingZoneViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) loadRoamingZones(cp);
+  }
+
+})();
+</script>

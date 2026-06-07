@@ -1,0 +1,113 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">Encryption Code</h2>
+        <small class="text-muted">Basic, AES and ARC4 encryption keys programmed into this radio</small>
+      </div>
+    </div>
+  </div>
+
+  <div id="enc-empty" class="wrapper-md text-center text-muted" style="padding:60px 0;">
+    <i class="fa fa-lock fa-3x"></i>
+    <p class="m-t-md">No encryption data — read from radio first</p>
+  </div>
+
+  <div id="enc-content" style="display:none; padding:16px;">
+    <div class="row">
+
+      <div class="col-md-4">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #f05050;">
+            <h4 class="panel-title" style="color:#f05050;">
+              <i class="fa fa-lock m-r-xs"></i> Basic Encryption
+              <small id="enc-basic-count" class="text-muted m-l-sm"></small>
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead><tr><th style="width:44px;">#</th><th>Key</th></tr></thead>
+              <tbody id="enc-basic-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #6051b5;">
+            <h4 class="panel-title" style="color:#6051b5;">
+              <i class="fa fa-lock m-r-xs"></i> ARC4 Encryption
+              <small id="enc-arc4-count" class="text-muted m-l-sm"></small>
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead><tr><th style="width:44px;">#</th><th>Name</th><th>Key</th></tr></thead>
+              <tbody id="enc-arc4-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;">
+              <i class="fa fa-lock m-r-xs"></i> AES Encryption
+              <small id="enc-aes-count" class="text-muted m-l-sm"></small>
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead><tr><th style="width:44px;">#</th><th style="width:60px;">ID</th><th>Key</th></tr></thead>
+              <tbody id="enc-aes-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function pad(n,l){var s=String(n);while(s.length<l)s='0'+s;return s;}
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function noData(cols){ return '<tr><td colspan="'+cols+'" class="text-center text-muted" style="padding:16px 0;">None configured</td></tr>'; }
+  function load(cp) {
+    if (!cp) return;
+    var dg  = cp.digital || {};
+    var bas = dg.encryption      || [];
+    var arc = dg.arc4_encryption || [];
+    var aes = dg.aes_encryption  || [];
+
+    document.getElementById('enc-empty').style.display   = 'none';
+    document.getElementById('enc-content').style.display = '';
+
+    var bc = document.getElementById('enc-basic-count');
+    if (bc) bc.textContent = bas.length ? bas.length+' keys' : '';
+    document.getElementById('enc-basic-body').innerHTML = bas.length
+      ? bas.map(function(e){ return '<tr><td>'+pad(e.number,3)+'</td><td class="cps-mono">'+esc(e.key)+'</td></tr>'; }).join('')
+      : noData(2);
+
+    var ac = document.getElementById('enc-arc4-count');
+    if (ac) ac.textContent = arc.length ? arc.length+' keys' : '';
+    document.getElementById('enc-arc4-body').innerHTML = arc.length
+      ? arc.map(function(e){ return '<tr><td>'+pad(e.number,3)+'</td><td>'+(e.name ? esc(e.name) : '<span class="text-muted">—</span>')+'</td><td class="cps-mono">'+esc(e.key)+'</td></tr>'; }).join('')
+      : noData(3);
+
+    var ec = document.getElementById('enc-aes-count');
+    if (ec) ec.textContent = aes.length ? aes.length+' keys' : '';
+    document.getElementById('enc-aes-body').innerHTML = aes.length
+      ? aes.map(function(e){ return '<tr><td>'+pad(e.number,3)+'</td><td>'+esc(e.encryption_id)+'</td><td class="cps-mono" style="font-size:11px; word-break:break-all;">'+esc(e.key)+'</td></tr>'; }).join('')
+      : noData(3);
+  }
+  if (window._encL) document.removeEventListener('stateManager:activeCodeplugChanged', window._encL);
+  window._encL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._encL);
+  if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
+})();
+</script>

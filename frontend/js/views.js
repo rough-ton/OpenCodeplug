@@ -1,0 +1,1 @@
+// All views now served from HTML files - no embedded views

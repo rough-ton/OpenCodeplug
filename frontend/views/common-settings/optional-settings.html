@@ -1,0 +1,265 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">Optional Settings</h2>
+        <small class="text-muted">Radio behaviour, display, audio and programmable key configuration</small>
+      </div>
+    </div>
+  </div>
+
+  <div id="os-empty" class="wrapper-md text-center text-muted" style="padding:60px 0;">
+    <i class="fa fa-sliders fa-3x"></i>
+    <p class="m-t-md">No settings data — read from radio first</p>
+  </div>
+
+  <div id="os-content" style="display:none; padding:16px;">
+    <div class="row">
+
+      <!-- Left column -->
+      <div class="col-md-6">
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;"><i class="fa fa-desktop m-r-xs"></i> Display</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-display"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #f05050;">
+            <h4 class="panel-title" style="color:#f05050;"><i class="fa fa-volume-up m-r-xs"></i> Audio &amp; VOX</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-audio"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #6051b5;">
+            <h4 class="panel-title" style="color:#6051b5;"><i class="fa fa-keyboard-o m-r-xs"></i> Programmable Keys</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-keys"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #27c24c;">
+            <h4 class="panel-title" style="color:#27c24c;"><i class="fa fa-map-marker m-r-xs"></i> GPS &amp; Remote</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-gps"><tbody></tbody></table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right column -->
+      <div class="col-md-6">
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #fad733;">
+            <h4 class="panel-title" style="color:#a08800;"><i class="fa fa-cog m-r-xs"></i> Radio Behaviour</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-radio"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #23b7e5;">
+            <h4 class="panel-title" style="color:#23b7e5;"><i class="fa fa-podcast m-r-xs"></i> Digital (DMR)</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-digital"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #f05050;">
+            <h4 class="panel-title" style="color:#f05050;"><i class="fa fa-exchange m-r-xs"></i> Repeater &amp; Scan</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-repeater"><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #27c24c;">
+            <h4 class="panel-title" style="color:#27c24c;"><i class="fa fa-th-large m-r-xs"></i> Zone &amp; Startup</h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n cps-settings-table" id="os-zone"><tbody></tbody></table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  function row(label, value) {
+    var isEmpty = (value === null || value === undefined || value === '');
+    var display = isEmpty ? '<span class="cps-val-null">—</span>' : esc(String(value));
+    return '<tr>'
+      + '<td class="text-muted" style="width:55%; white-space:nowrap; padding:5px 12px;">' + esc(label) + '</td>'
+      + '<td style="padding:5px 12px; font-weight:500;">' + display + '</td>'
+      + '</tr>';
+  }
+
+  function fill(id, html) {
+    var el = document.querySelector('#' + id + ' tbody');
+    if (el) el.innerHTML = html;
+  }
+
+  function load(codeplug) {
+    if (!codeplug) return;
+    var s = (codeplug.common_settings || {}).optional_settings || {};
+
+    document.getElementById('os-empty').style.display   = 'none';
+    document.getElementById('os-content').style.display = '';
+
+    fill('os-display',
+      row('Display Mode',         s.display_mode) +
+      row('Brightness',           s.display_brightness) +
+      row('Backlight Duration',   s.backlight_duration) +
+      row('Power-On Interface',   s.power_on_interface) +
+      row('Time Display',         s.time_display) +
+      row('Separate Display',     s.separate_display) +
+      row('Time Zone',            s.time_zone)
+    );
+
+    fill('os-audio',
+      row('Key Tone',             s.key_tone) +
+      row('Call Alert',           s.call_alert) +
+      row('Call Tone',            s.call_tone) +
+      row('SMS Alert',            s.sms_alert) +
+      row('Idle Channel Tone',    s.idle_channel_tone) +
+      row('Startup Sound',        s.startup_sound) +
+      row('Call End Prompt',      s.call_end_prompt) +
+      row('Enhance Sound',        s.enhance_sound) +
+      row('Mic Gain',             s.mic_gain) +
+      row('Max Volume',           s.max_volume) +
+      row('Max Headphone Vol',    s.max_headphone_vol) +
+      row('Volume Change Prompt', s.volume_change_prompt) +
+      row('VOX Level',            s.vox_level) +
+      row('VOX Delay',            s.vox_delay) +
+      row('VOX Detection',        s.vox_detection) +
+      row('TBST',                 s.tbst)
+    );
+
+    fill('os-keys',
+      row('PF1 Short',   s.pf1_short) +
+      row('PF1 Long',    s.pf1_long) +
+      row('PF2 Short',   s.pf2_short) +
+      row('PF2 Long',    s.pf2_long) +
+      row('PF3 Short',   s.pf3_short) +
+      row('PF3 Long',    s.pf3_long) +
+      row('P1 Short',    s.p1_short) +
+      row('P1 Long',     s.p1_long) +
+      row('P2 Short',    s.p2_short) +
+      row('P2 Long',     s.p2_long) +
+      row('Long Key Time', s.long_key_time)
+    );
+
+    fill('os-gps',
+      row('GPS',              s.gps) +
+      row('GPS Mode',         s.gps_mode) +
+      row('Get GPS',          s.get_gps) +
+      row('Remote Stun/Kill', s.remote_stun_kill) +
+      row('Remote Monitor',   s.remote_monitor) +
+      row('Man Down',         s.man_down) +
+      row('Man Down Delay',   s.man_down_delay)
+    );
+
+    fill('os-radio',
+      row('Key Lock',          s.key_lock) +
+      row('Auto Shutdown',     s.auto_shutdown) +
+      row('TOT',               s.tot) +
+      row('Language',          s.language) +
+      row('Power-On Password', s.power_on_password) +
+      row('Power Save',        s.power_save) +
+      row('Freq Step',         s.freq_step) +
+      row('Main Channel',      s.main_channel) +
+      row('Sub Channel Mode',  s.sub_channel_mode) +
+      row('Work Mode',         s.work_mode) +
+      row('VFO/MR A',          s.vfo_mr_a) +
+      row('VFO/MR B',          s.vfo_mr_b) +
+      row('FM Mode',           s.fm_mode) +
+      row('FM Work Channel',   s.fm_work_channel) +
+      row('FM Monitor',        s.fm_monitor) +
+      row('Squelch A',         s.squelch_a) +
+      row('Squelch B',         s.squelch_b) +
+      row('Record Function',   s.record_function) +
+      row('DTMF TX Time',      s.dtmf_tx_time) +
+      row('Menu Exit Time',    s.menu_exit_time)
+    );
+
+    fill('os-digital',
+      row('Digital Monitor',       s.digital_monitor) +
+      row('Monitor CC',            s.digital_monitor_cc) +
+      row('Monitor ID',            s.digital_monitor_id) +
+      row('Monitor Slot Hold',     s.monitor_slot_hold) +
+      row('Last Caller',           s.last_caller) +
+      row('Group Call Hold',       s.group_call_hold) +
+      row('Person Call Hold',      s.person_call_hold) +
+      row('Analog Call Hold',      s.analog_call_hold) +
+      row('Call Maintained',       s.call_maintained) +
+      row('Filter Own ID',         s.filter_own_id) +
+      row('Digi Call Reset Tone',  s.digi_call_reset_tone) +
+      row('STE Type',              s.ste_type) +
+      row('STE No Signal',         s.ste_no_signal) +
+      row('STE Time',              s.ste_time) +
+      row('Prewave Time',          s.prewave_time) +
+      row('Wake Head Period',      s.wake_head_period) +
+      row('VFO Scan Type',         s.vfo_scan_type)
+    );
+
+    fill('os-repeater',
+      row('Auto Repeater A',       s.auto_repeater_a) +
+      row('Auto Repeater B',       s.auto_repeater_b) +
+      row('Auto Repeater 1 UHF',   s.auto_repeater1_uhf) +
+      row('Auto Repeater 1 VHF',   s.auto_repeater1_vhf) +
+      row('Auto Repeater 2 UHF',   s.auto_repeater2_uhf) +
+      row('Auto Repeater 2 VHF',   s.auto_repeater2_vhf) +
+      row('VFO Scan Start UHF',    s.vfo_scan_start_uhf) +
+      row('VFO Scan End UHF',      s.vfo_scan_end_uhf) +
+      row('VFO Scan Start VHF',    s.vfo_scan_start_vhf) +
+      row('VFO Scan End VHF',      s.vfo_scan_end_vhf)
+    );
+
+    fill('os-zone',
+      row('Zone A',             s.zone_a) +
+      row('Zone B',             s.zone_b) +
+      row('Default Startup Ch', s.default_startup_ch) +
+      row('Startup Zone A',     s.startup_zone_a) +
+      row('Startup Zone B',     s.startup_zone_b) +
+      row('Priority Zone A',    s.priority_zone_a)
+    );
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._osViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._osViewListener);
+  }
+  window._osViewListener = function (e) {
+    load(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._osViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) load(cp);
+  }
+
+})();
+</script>

@@ -1,0 +1,284 @@
+<div class="wrapper-md">
+  <div class="bg-light lter b-b wrapper-md">
+    <div class="row">
+      <div class="col-sm-6 col-xs-12">
+        <h2 class="m-n font-thin h3 text-black">
+          Scan Lists
+          <small id="scanlist-count-badge" class="text-muted" style="display:none;"></small>
+        </h2>
+        <small class="text-muted">Each scan list supports a maximum of 50 channels</small>
+      </div>
+      <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <input type="text" id="scanlist-search" class="form-control" aria-label="Search scan lists"
+               style="display:inline-block;width:200px;" placeholder="Search scan lists…">
+      </div>
+    </div>
+  </div>
+
+  <div class="row m-n" style="display:flex; min-height:500px;">
+
+    <!-- Left: scan list table -->
+    <div class="col-md-4" style="padding:0; border-right:1px solid #ddd;">
+      <div class="table-responsive" style="margin:0;">
+        <table class="table table-striped table-hover table-condensed m-n" id="scanlist-table">
+          <thead>
+            <tr>
+              <th style="width:50px;">#</th>
+              <th>Name</th>
+              <th style="width:70px; text-align:center;">Ch</th>
+            </tr>
+          </thead>
+          <tbody id="scanlist-table-body">
+            <tr>
+              <td colspan="3" class="text-center text-muted" style="padding:40px 0;">
+                <i class="fa fa-search fa-2x"></i>
+                <p class="m-t-sm">No scan list data — read from radio first</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: selected scan list detail -->
+    <div class="col-md-8" style="padding:0;">
+
+      <div id="scanlist-detail-empty" class="text-center text-muted" style="padding:60px 0;">
+        <i class="fa fa-hand-o-left fa-2x"></i>
+        <p class="m-t-sm">Select a scan list to see its details</p>
+      </div>
+
+      <div id="scanlist-detail-panel" style="display:none;">
+
+        <!-- Header -->
+        <div class="bg-light lter b-b" style="padding:8px 16px; display:flex; align-items:baseline; gap:10px;">
+          <strong id="scanlist-detail-name" style="font-size:14px;"></strong>
+          <span class="text-muted" id="scanlist-detail-count" style="font-size:12px;"></span>
+        </div>
+
+        <!-- Settings row -->
+        <div style="padding:10px 16px; border-bottom:1px solid #eee; background:#fafafa;">
+          <div class="row">
+            <div class="col-sm-6">
+              <table class="table table-condensed m-n" style="font-size:12px;">
+                <tbody>
+                  <tr>
+                    <td class="text-muted" style="width:130px;">Priority Ch Select</td>
+                    <td id="sl-priority-select"></td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Priority Ch 1</td>
+                    <td id="sl-priority-ch1"></td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Priority Ch 2</td>
+                    <td id="sl-priority-ch2"></td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Revert Channel</td>
+                    <td id="sl-revert"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="col-sm-6">
+              <table class="table table-condensed m-n" style="font-size:12px;">
+                <tbody>
+                  <tr>
+                    <td class="text-muted" style="width:130px;">Look Back A</td>
+                    <td id="sl-look-back-a"></td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Look Back B</td>
+                    <td id="sl-look-back-b"></td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Dropout Delay</td>
+                    <td id="sl-dropout-delay"></td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Dwell Time</td>
+                    <td id="sl-dwell-time"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Channel list -->
+        <div class="table-responsive">
+          <table class="table table-condensed table-hover m-n" id="scanlist-channels-table">
+            <thead>
+              <tr>
+                <th style="width:44px;">Slot</th>
+                <th style="width:44px;">Ch #</th>
+                <th>Name</th>
+                <th>RX Freq</th>
+                <th style="width:80px;">Type</th>
+              </tr>
+            </thead>
+            <tbody id="scanlist-channels-body"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var allLists    = [];
+  var chMap       = {};
+
+  /* ── helpers ───────────────────────────────────────────── */
+  function pad(n, len) {
+    var s = String(n);
+    while (s.length < len) s = '0' + s;
+    return s;
+  }
+  function esc(s) { var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+
+  function typeBadge(ch) {
+    var t   = ch.channel_type || ch.mode || 'Analog';
+    var cls = t.toLowerCase().indexOf('digital') !== -1 ? 'bg-info' : 'bg-success';
+    return '<span class="badge ' + cls + '">' + esc(t) + '</span>';
+  }
+
+  function buildChMap(channels) {
+    var m = {};
+    (channels || []).forEach(function (ch) { m[ch.number] = ch; });
+    return m;
+  }
+
+  function chLabel(chNum) {
+    if (chNum === null || chNum === undefined) return '<span class="text-muted">None</span>';
+    var ch = chMap[chNum];
+    return ch ? pad(chNum, 3) + ' – ' + esc(ch.name) : pad(chNum, 3);
+  }
+
+  /* ── scan list table render ────────────────────────────── */
+  function renderTable(lists) {
+    var tbody = document.getElementById('scanlist-table-body');
+    if (!tbody) return;
+
+    if (!lists || !lists.length) {
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">' +
+        '<i class="fa fa-search fa-2x"></i><p class="m-t-sm">No scan lists found</p></td></tr>';
+      return;
+    }
+
+    var html = '';
+    lists.forEach(function (sl) {
+      var masterIdx = allLists.indexOf(sl);
+      var count     = sl.channels ? sl.channels.length : 0;
+      html += '<tr style="cursor:pointer;" onclick="selectScanList(' + masterIdx + ')">' +
+        '<td>' + pad(sl.number, 3) + '</td>' +
+        '<td><strong>' + esc(sl.name || '') + '</strong></td>' +
+        '<td style="text-align:center;"><span class="badge bg-primary">' + count + '</span></td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+  }
+
+  /* ── scan list detail ──────────────────────────────────── */
+  window.selectScanList = function (idx) {
+    var sl = allLists[idx];
+    if (!sl) return;
+
+    /* highlight row */
+    document.querySelectorAll('#scanlist-table tbody tr').forEach(function (tr, i) {
+      tr.classList.toggle('info', i === idx);
+    });
+
+    document.getElementById('scanlist-detail-empty').style.display = 'none';
+    document.getElementById('scanlist-detail-panel').style.display = '';
+    document.getElementById('scanlist-detail-name').textContent  = sl.name || '';
+    document.getElementById('scanlist-detail-count').textContent =
+      (sl.channels ? sl.channels.length : 0) + ' channels';
+
+    /* settings */
+    document.getElementById('sl-priority-select').textContent = sl.priority_ch_select || 'Off';
+    document.getElementById('sl-priority-ch1').innerHTML      = chLabel(sl.priority_ch1);
+    document.getElementById('sl-priority-ch2').innerHTML      = chLabel(sl.priority_ch2);
+    document.getElementById('sl-revert').textContent          = sl.revert || '';
+    document.getElementById('sl-look-back-a').textContent     = sl.look_back_a || '';
+    document.getElementById('sl-look-back-b').textContent     = sl.look_back_b || '';
+    document.getElementById('sl-dropout-delay').textContent   = sl.dropout_delay || '';
+    document.getElementById('sl-dwell-time').textContent      = sl.dwell_time || '';
+
+    /* channels */
+    var html = '';
+    (sl.channels || []).forEach(function (chNum, slot) {
+      var ch = chMap[chNum];
+      if (ch) {
+        html += '<tr>' +
+          '<td>' + pad(slot + 1, 3) + '</td>' +
+          '<td>' + pad(chNum, 3) + '</td>' +
+          '<td>' + esc(ch.name || '') + '</td>' +
+          '<td>' + esc(ch.rx_frequency || '') + '</td>' +
+          '<td>' + typeBadge(ch) + '</td>' +
+          '</tr>';
+      } else {
+        html += '<tr class="text-muted">' +
+          '<td>' + pad(slot + 1, 3) + '</td>' +
+          '<td>' + pad(chNum, 3) + '</td>' +
+          '<td colspan="3"><em>Unknown channel</em></td>' +
+          '</tr>';
+      }
+    });
+
+    document.getElementById('scanlist-channels-body').innerHTML = html ||
+      '<tr><td colspan="5" class="text-center text-muted" style="padding:20px 0;">No channels in this scan list</td></tr>';
+  };
+
+  /* ── load from codeplug ────────────────────────────────── */
+  function loadScanLists(codeplug) {
+    if (!codeplug) return;
+    var cs   = codeplug.common_settings || {};
+    allLists = cs.scan_lists  || [];
+    chMap    = buildChMap(cs.channels || []);
+
+    var badge = document.getElementById('scanlist-count-badge');
+    if (badge) {
+      badge.textContent = allLists.length + ' scan lists';
+      badge.style.display = allLists.length ? '' : 'none';
+    }
+
+    renderTable(allLists);
+    document.getElementById('scanlist-detail-panel').style.display = 'none';
+    document.getElementById('scanlist-detail-empty').style.display = '';
+  }
+
+  /* ── search ────────────────────────────────────────────── */
+  var searchInput = document.getElementById('scanlist-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      var q = this.value.trim().toLowerCase();
+      if (!q) { renderTable(allLists); return; }
+      renderTable(allLists.filter(function (sl) {
+        return (sl.name || '').toLowerCase().indexOf(q) !== -1 ||
+               String(sl.number).indexOf(q) !== -1;
+      }));
+    });
+  }
+
+  /* ── events ────────────────────────────────────────────── */
+  if (window._scanListViewListener) {
+    document.removeEventListener('stateManager:activeCodeplugChanged', window._scanListViewListener);
+  }
+  window._scanListViewListener = function (e) {
+    loadScanLists(e.detail && e.detail.data && e.detail.data.codeplug);
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', window._scanListViewListener);
+
+  if (window.stateManager) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (cp) loadScanLists(cp);
+  }
+
+})();
+</script>

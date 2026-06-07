@@ -58,7 +58,9 @@ jobs:
       # ------------------------------------------------------------------
       - name: Deploy
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: docker compose up -d
+        run: |
+          docker compose down --remove-orphans || true
+          docker compose up -d
 
       - name: Verify container is running
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

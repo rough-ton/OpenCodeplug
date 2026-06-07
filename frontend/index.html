@@ -145,6 +145,11 @@
         </ul>
 
         <ul class="nav navbar-nav navbar-right" style="margin-right:8px;">
+          <li style="padding:8px 8px 8px 0;">
+            <button id="cps-theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+              <i class="fas fa-moon"></i>
+            </button>
+          </li>
           <li style="padding:8px 4px 8px 0;">
             <button id="btn-read-radio" onclick="readFromRadio(); return false;"
               class="btn btn-sm btn-success"
@@ -632,6 +637,45 @@ window.cpsToast = function(type, title, msg, duration) {
     }, autoDismiss);
   }
 };
+
+// ── Theme Management ───────────────────────────────────────────
+(function() {
+  var STORAGE_KEY = 'cps-theme';
+  var html = document.documentElement;
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      html.setAttribute('data-theme', 'dark');
+    } else {
+      html.removeAttribute('data-theme');
+    }
+    var btn = document.getElementById('cps-theme-toggle');
+    if (btn) {
+      btn.querySelector('i').className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+      btn.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      btn.setAttribute('aria-label', btn.title);
+    }
+  }
+
+  // Apply saved preference on load (default: light)
+  var saved = localStorage.getItem(STORAGE_KEY) || 'light';
+  applyTheme(saved);
+
+  // Wire toggle button after DOM is ready
+  document.addEventListener('DOMContentLoaded', function() {
+    var btn = document.getElementById('cps-theme-toggle');
+    if (btn) {
+      // Re-apply so the icon reflects current state
+      applyTheme(localStorage.getItem(STORAGE_KEY) || 'light');
+      btn.addEventListener('click', function() {
+        var current = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        var next = current === 'dark' ? 'light' : 'dark';
+        localStorage.setItem(STORAGE_KEY, next);
+        applyTheme(next);
+      });
+    }
+  });
+})();
 
 // ── Focus Trap for Modals ──────────────────────────────────────
 window.trapFocus = function(modalEl) {

@@ -395,84 +395,100 @@ th[data-sort]:hover {
   }
 }
 
-/* ── 13. Dark Mode ────────────────────────────────────────────── */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-text-primary:    #e2e8f0;
-    --color-text-body:       #c8d3df;
-    --color-text-secondary:  #8ea1b8;
-    --color-surface-white:   #1e2433;
-    --color-surface-light:   #252b3b;
-    --color-surface-border:  #334155;
-    --color-surface-stripe:  #222838;
-    --skeleton-base:         #2a3147;
-    --skeleton-shine:        #313852;
-    --sidebar-bg:            #161c28;
-    --sidebar-hover-bg:      #1e2538;
-  }
+/* ── 13. Theme Toggle Button ──────────────────────────────────── */
+#cps-theme-toggle {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: var(--radius-md);
+  color: rgba(255,255,255,0.75);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 5px 8px;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+#cps-theme-toggle:hover {
+  border-color: rgba(255,255,255,0.6);
+  color: #fff;
+}
 
-  body           { background-color: #1a2030 !important; color: var(--color-text-body) !important; }
-  html           { background-color: #1a2030 !important; }
-  .app-content   { background-color: #1a2030 !important; }
+/* ── 14. Dark Mode (manual — activated by html[data-theme="dark"]) ─ */
+html[data-theme="dark"] {
+  --color-text-primary:    #e2e8f0;
+  --color-text-body:       #c8d3df;
+  --color-text-secondary:  #8ea1b8;
+  --color-surface-white:   #1e2433;
+  --color-surface-light:   #252b3b;
+  --color-surface-border:  #334155;
+  --color-surface-stripe:  #222838;
+  --skeleton-base:         #2a3147;
+  --skeleton-shine:        #313852;
+  --sidebar-bg:            #161c28;
+  --sidebar-hover-bg:      #1e2538;
+  background-color:        #1a2030;
+}
 
-  .panel,
-  .panel-default {
-    background: var(--color-surface-white) !important;
-    border-color: var(--color-surface-border) !important;
-  }
-  .panel-heading {
-    background: var(--color-surface-light) !important;
-    border-color: var(--color-surface-border) !important;
-  }
-  .panel-title, .panel-title * { color: var(--color-text-primary) !important; }
+html[data-theme="dark"] body         { background-color: #1a2030 !important; color: var(--color-text-body) !important; }
+html[data-theme="dark"] .app-content { background-color: #1a2030 !important; }
 
-  .table > thead > tr > th {
-    background: var(--color-surface-light) !important;
-    border-color: var(--color-surface-border) !important;
-    color: var(--color-text-primary) !important;
-  }
-  .table > tbody > tr > td {
-    border-color: var(--color-surface-border) !important;
-    color: var(--color-text-body) !important;
-  }
-  /* Scoped to avoid overriding JS-set inline background on selected rows */
-  .table-striped > tbody > tr:nth-of-type(odd):not([style*="background"]) {
-    background-color: #222838 !important;
-  }
-  .table-hover > tbody > tr:hover {
-    background-color: rgba(74,158,219,0.12) !important;
-  }
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .panel-default {
+  background: var(--color-surface-white) !important;
+  border-color: var(--color-surface-border) !important;
+}
+html[data-theme="dark"] .panel-heading {
+  background: var(--color-surface-light) !important;
+  border-color: var(--color-surface-border) !important;
+}
+html[data-theme="dark"] .panel-title,
+html[data-theme="dark"] .panel-title * { color: var(--color-text-primary) !important; }
 
-  .app-header.navbar,
-  .navbar-header.bg-dark  { background-color: #0f1520 !important; }
-  .collapse.navbar-collapse { background-color: #0f1520 !important; }
-  .dropdown-menu {
-    background-color: #1e2538 !important;
-    border-color: var(--color-surface-border) !important;
-  }
-  .dropdown-menu > li > a { color: var(--color-text-body) !important; }
-  .dropdown-menu > li > a:hover { background-color: var(--color-surface-light) !important; }
+html[data-theme="dark"] .table > thead > tr > th {
+  background: var(--color-surface-light) !important;
+  border-color: var(--color-surface-border) !important;
+  color: var(--color-text-primary) !important;
+}
+html[data-theme="dark"] .table > tbody > tr > td {
+  border-color: var(--color-surface-border) !important;
+  color: var(--color-text-body) !important;
+}
+/* Scoped to avoid overriding JS-set inline background on selected rows */
+html[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd):not([style*="background"]) {
+  background-color: #222838 !important;
+}
+html[data-theme="dark"] .table-hover > tbody > tr:hover {
+  background-color: rgba(74,158,219,0.12) !important;
+}
 
-  aside.app-aside { background-color: var(--sidebar-bg) !important; }
+html[data-theme="dark"] .app-header.navbar,
+html[data-theme="dark"] .navbar-header.bg-dark  { background-color: #0f1520 !important; }
+html[data-theme="dark"] .collapse.navbar-collapse { background-color: #0f1520 !important; }
+html[data-theme="dark"] .dropdown-menu {
+  background-color: #1e2538 !important;
+  border-color: var(--color-surface-border) !important;
+}
+html[data-theme="dark"] .dropdown-menu > li > a { color: var(--color-text-body) !important; }
+html[data-theme="dark"] .dropdown-menu > li > a:hover { background-color: var(--color-surface-light) !important; }
 
-  .bg-light.lter.b-b {
-    background-color: var(--color-surface-light) !important;
-    border-color: var(--color-surface-border) !important;
-  }
-  .form-control {
-    background-color: var(--color-surface-light) !important;
-    color: var(--color-text-primary) !important;
-    border-color: var(--color-surface-border) !important;
-  }
-  .modal-content { background: var(--color-surface-white) !important; }
-  .app-footer .wrapper {
-    background: var(--color-surface-light) !important;
-    border-color: var(--color-surface-border) !important;
-  }
+html[data-theme="dark"] aside.app-aside { background-color: var(--sidebar-bg) !important; }
 
-  /* Sticky header in dark mode */
-  .cps-scroll-container thead th {
-    background: var(--color-surface-light);
-    box-shadow: 0 1px 0 var(--color-surface-border);
-  }
+html[data-theme="dark"] .bg-light.lter.b-b {
+  background-color: var(--color-surface-light) !important;
+  border-color: var(--color-surface-border) !important;
+}
+html[data-theme="dark"] .form-control {
+  background-color: var(--color-surface-light) !important;
+  color: var(--color-text-primary) !important;
+  border-color: var(--color-surface-border) !important;
+}
+html[data-theme="dark"] .modal-content { background: var(--color-surface-white) !important; }
+html[data-theme="dark"] .app-footer .wrapper {
+  background: var(--color-surface-light) !important;
+  border-color: var(--color-surface-border) !important;
+}
+
+/* Sticky header in dark mode */
+html[data-theme="dark"] .cps-scroll-container thead th {
+  background: var(--color-surface-light);
+  box-shadow: 0 1px 0 var(--color-surface-border);
 }

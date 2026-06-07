@@ -1,0 +1,25 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+
+# Backup and test HTML files
+frontend/index-*.html
+frontend/index-backup.html
+frontend/test-*.html
+frontend/debug-init.html
+frontend/LOGGING_README.md
+
+# Markdown docs
+*.md
+
+# Unused backend files
+backend/radio_server.py
+backend/radio-protocol.js
+backend/radio-reader.js
+backend/start_server.py
+
+# Codeplugs are stored in a named volume, not the image
+backend/codeplugs/

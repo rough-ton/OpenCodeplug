@@ -1,0 +1,124 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force rebuild'
+        required: false
+        default: 'false'
+
+env:
+  REGISTRY: 10.0.20.100:5000
+  IMAGE: at-cps
+
+jobs:
+  build-and-deploy:
+    runs-on: self-hosted
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set short SHA
+        id: meta
+        run: |
+          SHORT="${GITHUB_SHA::8}"
+          echo "short_sha=$SHORT" >> "$GITHUB_OUTPUT"
+
+      # ------------------------------------------------------------------
+      # 1. Build
+      # ------------------------------------------------------------------
+      - name: Build image
+        run: |
+          docker build \
+            --label "git_sha=${{ github.sha }}" \
+            --label "git_ref=${{ github.ref_name }}" \
+            --label "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t ${{ env.REGISTRY }}/${{ env.IMAGE }}:latest \
+            -t ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.meta.outputs.short_sha }} \
+            .
+
+      # ------------------------------------------------------------------
+      # 2. Push to local registry (main only)
+      # ------------------------------------------------------------------
+      - name: Push image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE }}:latest
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.meta.outputs.short_sha }}
+
+      # ------------------------------------------------------------------
+      # 3. Deploy
+      # ------------------------------------------------------------------
+      - name: Deploy
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker compose up -d
+
+      - name: Verify container is running
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          sleep 3
+          status=$(docker inspect at-cps --format='{{.State.Status}}')
+          echo "Container status: $status"
+          [ "$status" = "running" ] || exit 1
+
+      # ------------------------------------------------------------------
+      # 4. Notifications
+      # ------------------------------------------------------------------
+      - name: Notify Discord - success
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          SHA="${{ steps.meta.outputs.short_sha }}"
+          curl -fsSL -X POST "${{ secrets.DISCORD_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"embeds\": [{
+                \"title\": \"✅ AT CPS Deployed\",
+                \"color\": 3066993,
+                \"fields\": [
+                  { \"name\": \"Image\",  \"value\": \"\`${{ env.REGISTRY }}/${{ env.IMAGE }}:${SHA}\`\", \"inline\": false },
+                  { \"name\": \"Commit\", \"value\": \"\`${SHA}\`\", \"inline\": true },
+                  { \"name\": \"Run\",    \"value\": \"[#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\", \"inline\": true }
+                ],
+                \"footer\": { \"text\": \"Rough-UNRAID · at-cps\" },
+                \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"
+              }]
+            }"
+
+      - name: Notify Discord - failure
+        if: failure()
+        run: |
+          curl -fsSL -X POST "${{ secrets.DISCORD_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"embeds\": [{
+                \"title\": \"❌ AT CPS Build/Deploy Failed\",
+                \"color\": 15158332,
+                \"fields\": [
+                  { \"name\": \"Workflow\", \"value\": \"${{ github.workflow }}\", \"inline\": true },
+                  { \"name\": \"Run\",      \"value\": \"[#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\", \"inline\": true }
+                ],
+                \"footer\": { \"text\": \"Rough-UNRAID · at-cps\" },
+                \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"
+              }]
+            }"
+
+      # ------------------------------------------------------------------
+      # 5. Cleanup — keep last 3 versioned tags
+      # ------------------------------------------------------------------
+      - name: Cleanup old images
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          docker images ${{ env.REGISTRY }}/${{ env.IMAGE }} \
+            --format '{{.Tag}}\t{{.CreatedAt}}' \
+            | grep -v latest \
+            | sort -k2 \
+            | head -n -3 \
+            | awk '{print $1}' \
+            | xargs -r -I{} docker rmi ${{ env.REGISTRY }}/${{ env.IMAGE }}:{} || true

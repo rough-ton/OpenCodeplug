@@ -398,9 +398,9 @@ th[data-sort]:hover {
 /* ── 13. Theme Toggle Button ──────────────────────────────────── */
 #cps-theme-toggle {
   background: none;
-  border: 1px solid rgba(255,255,255,0.25);
+  border: 1px solid var(--color-surface-border);
   border-radius: var(--radius-md);
-  color: rgba(255,255,255,0.75);
+  color: var(--color-text-secondary);
   cursor: pointer;
   font-size: 14px;
   line-height: 1;
@@ -408,6 +408,14 @@ th[data-sort]:hover {
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 #cps-theme-toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+html[data-theme="dark"] #cps-theme-toggle {
+  border-color: rgba(255,255,255,0.25);
+  color: rgba(255,255,255,0.75);
+}
+html[data-theme="dark"] #cps-theme-toggle:hover {
   border-color: rgba(255,255,255,0.6);
   color: #fff;
 }

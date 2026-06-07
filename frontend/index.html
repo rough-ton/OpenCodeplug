@@ -483,6 +483,20 @@ function setNavActive(viewName) {
     if (viewName === 'dashboard') {
       var dash = document.querySelector("aside .nav > li > a[onclick*='dashboard']");
       if (dash) dash.parentElement.classList.add('active');
+      // jQuery's accordion may have closed Common Settings — force it back open
+      var sectionLinks = Array.from(
+        document.querySelectorAll('aside .nav > li > a.auto')
+      ).filter(function(a) { return !!a.parentElement.querySelector('ul.nav-sub'); });
+      var csLi = sectionLinks[0] ? sectionLinks[0].parentElement : null;
+      if (csLi) {
+        csLi.classList.add('active');
+        var subNav = csLi.querySelector('ul.nav-sub');
+        if (subNav) {
+          subNav.style.display = 'block'; subNav.style.height = 'auto';
+          subNav.style.overflow = 'auto'; subNav.style.opacity = '1';
+          subNav.style.marginLeft = '0';
+        }
+      }
       return;
     }
 

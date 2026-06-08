@@ -370,7 +370,32 @@ th[data-sort]:hover {
   letter-spacing: 0.3px;
 }
 
-/* ── 12. Sidebar Width Override (200px → 240px) ──────────────── */
+/* ── 12. Version Badge Tooltip ───────────────────────────────── */
+.cps-version-badge {
+  cursor: default;
+  border-bottom: 1px dotted rgba(0,0,0,0.3);
+  position: relative;
+}
+.cps-version-badge::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2d3a4a;
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  z-index: 100;
+}
+.cps-version-badge:hover::after { opacity: 1; }
+
+/* ── 13. Sidebar Width Override (200px → 240px) ──────────────── */
 .app-aside,
 .navbar-header                         { width: 240px !important; }
 .app-aside-footer                      { max-width: 240px !important; }

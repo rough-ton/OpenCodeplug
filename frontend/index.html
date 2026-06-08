@@ -407,8 +407,9 @@
 </div>
 
 <!-- ========== JAVASCRIPT INCLUDES ========== -->
-<!-- Version (must be first — defines window.APP_VERSION) -->
+<!-- Version (must be first — defines window.APP_VERSION and window.BUILD_SHA) -->
 <script src="./js/version.js"></script>
+<script src="./js/build-info.js"></script>
 <!-- Core application and charting libraries -->
 <script src="./js/app.min.js"></script>
 <script src="./jquery.sparkline.retina.js"></script>
@@ -1547,14 +1548,19 @@ console.log('✅ JavaScript loaded successfully');
 
 <script>
 (function () {
-  var ver = window.APP_VERSION || 'v0.0.1';
+  var ver = window.APP_VERSION || 'v0.0.2';
+  var sha = window.BUILD_SHA || 'dev';
   var major = parseInt((ver.match(/^v?(\d+)/) || ['', '0'])[1], 10);
   var stage = major < 1 ? 'Alpha ' : major < 2 ? 'Beta ' : '';
   var display = stage + ver;
-  var footer = document.getElementById('footer-version');
-  if (footer) footer.textContent = display;
-  var about = document.getElementById('about-version');
-  if (about) about.textContent = display;
+  var tooltip = 'Commit ' + sha.substring(0, 8);
+  ['footer-version', 'about-version'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = display;
+    el.className = (el.className + ' cps-version-badge').trim();
+    el.setAttribute('data-tooltip', tooltip);
+  });
 })();
 </script>
 

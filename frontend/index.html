@@ -584,10 +584,6 @@ function loadView(viewName) {
     .then(html => {
       console.log('✅ HTML loaded, length:', html.length);
       contentDiv.innerHTML = html;
-      // Mark all sidebar items as loaded (after data arrives)
-      document.querySelectorAll('aside .nav-sub li').forEach(function(li) {
-        li.setAttribute('data-loaded', 'true');
-      });
       // innerHTML does not execute <script> tags — run each one manually
       contentDiv.querySelectorAll('script').forEach(function(s) {
         if (s.src) {

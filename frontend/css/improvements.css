@@ -109,18 +109,6 @@ aside .nav-sub li > a:hover {
   color: var(--sidebar-text-active) !important;
 }
 
-/* Data-loaded dot indicator */
-aside .nav-sub li[data-loaded="true"] > a::after {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-success);
-  margin-left: auto;
-  opacity: 0.75;
-}
-
 /* Section labels */
 aside .nav > li.hidden-folded.padder.text-xs {
   font-size: 11px !important;

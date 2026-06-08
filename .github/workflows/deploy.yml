@@ -37,6 +37,7 @@ jobs:
       - name: Build image
         run: |
           docker build \
+            --build-arg GIT_SHA=${{ github.sha }} \
             --label "git_sha=${{ github.sha }}" \
             --label "git_ref=${{ github.ref_name }}" \
             --label "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \

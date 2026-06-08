@@ -377,11 +377,13 @@ th[data-sort]:hover {
 .app-aside-fixed .aside-wrap           { width: 239px !important; }
 .app-aside-fixed .aside-wrap .navi-wrap { width: 257px !important; }
 .app-aside-fixed .aside-wrap .navi-wrap > * { width: 240px !important; }
-.app-content, .app-footer              { margin-left: 240px !important; }
+.app-content, .app-footer,
+.navbar-collapse                       { margin-left: 240px !important; }
 .app-aside-folded .app-aside,
 .app-aside-folded .navbar-header       { width: 60px !important; }
 .app-aside-folded .app-content,
-.app-aside-folded .app-footer          { margin-left: 60px !important; }
+.app-aside-folded .app-footer,
+.app-aside-folded .navbar-collapse     { margin-left: 60px !important; }
 
 /* ── 13. Mobile Touch Targets ─────────────────────────────────── */
 @media (max-width: 767px) {

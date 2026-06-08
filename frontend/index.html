@@ -401,7 +401,7 @@
   <footer id="footer" class="app-footer" role="contentinfo">
     <div class="wrapper b-t bg-light">
       <span class="pull-right" id="footer-version"></span>
-      &copy; 2026 Rough-ton
+      &copy; 2026 <a href="https://github.com/rough-ton" target="_blank" rel="noopener" class="text-muted">Rough-ton</a>
     </div>
   </footer>
 </div>
@@ -1549,8 +1549,8 @@ console.log('✅ JavaScript loaded successfully');
 (function () {
   var ver = window.APP_VERSION || 'v0.0.1';
   var major = parseInt((ver.match(/^v?(\d+)/) || ['', '0'])[1], 10);
-  var stage = major < 1 ? ' Alpha' : major < 2 ? ' Beta' : '';
-  var display = ver + stage;
+  var stage = major < 1 ? 'Alpha ' : major < 2 ? 'Beta ' : '';
+  var display = stage + ver;
   var footer = document.getElementById('footer-version');
   if (footer) footer.textContent = display;
   var about = document.getElementById('about-version');

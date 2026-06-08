@@ -503,3 +503,21 @@ html[data-theme="dark"] .cps-scroll-container thead th {
   background: var(--color-surface-light);
   box-shadow: 0 1px 0 var(--color-surface-border);
 }
+
+/* ── 14. Dropdown Animation Speed ────────────────────────────── */
+.animated.fadeInDown,
+.animated.fadeInDownBig {
+  animation-duration: 0.12s !important;
+}
+
+/* ── 15. Fixed Footer ─────────────────────────────────────────── */
+.app-footer {
+  position: fixed !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  max-width: none !important;
+}
+.app-content {
+  padding-bottom: 45px;
+}

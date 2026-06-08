@@ -31,3 +31,7 @@ frontend/index-clean.html
 frontend/index-fixed.html
 frontend/test-*.html
 frontend/debug-init.html
+
+# Others
+_temp/
+.claude

@@ -10,9 +10,14 @@
   .db-empty     { text-align:center; padding:60px 0; color:#aaa; }
   .db-info-row  { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-size:13px; }
   .db-info-val  { font-weight:600; color:#2d3a4a; }
-  .db-quick-link { display:block; padding:8px 12px; border-radius:4px; font-size:13px; color:#555; margin-bottom:4px; border:1px solid #e8ecf0; transition:background 0.15s; }
-  .db-quick-link:hover { background:#f4f7fb; color:#333; text-decoration:none; }
-  .db-quick-link i { width:18px; }
+  .db-qnav-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+  .db-qnav-card { display:flex; flex-direction:column; align-items:center; padding:12px 8px 10px; border-radius:6px; background:#fff; border:1px solid #e8ecf0; text-decoration:none; transition:all 0.15s; box-shadow:0 1px 2px rgba(0,0,0,0.05); }
+  .db-qnav-card:hover { background:#f4f7fb; border-color:#cdd6e0; box-shadow:0 2px 6px rgba(0,0,0,0.1); text-decoration:none; transform:translateY(-1px); }
+  .db-qnav-card:active { transform:translateY(0); }
+  .db-qnav-icon { font-size:20px; margin-bottom:5px; }
+  .db-qnav-label { font-size:11px; font-weight:600; color:#666; text-align:center; text-transform:uppercase; letter-spacing:0.5px; }
+  .db-qnav-count { font-size:20px; font-weight:700; color:#2d3a4a; margin-top:1px; line-height:1; }
+  .db-qnav-card-wide { grid-column:span 2; flex-direction:row; gap:12px; padding:10px 16px; justify-content:center; }
 </style>
 
 <!-- No codeplug loaded -->
@@ -189,14 +194,35 @@
 
         <!-- Quick Navigation -->
         <div class="db-section">Quick Navigation</div>
-        <a class="db-quick-link" href="#" onclick="loadView('channel');return false;"><i class="fa fa-list"></i> Channels</a>
-        <a class="db-quick-link" href="#" onclick="loadView('zone');return false;"><i class="fa fa-th"></i> Zones</a>
-        <a class="db-quick-link" href="#" onclick="loadView('scanlist');return false;"><i class="fa fa-search"></i> Scan Lists</a>
-        <a class="db-quick-link" href="#" onclick="loadView('contacts');return false;"><i class="fa fa-users"></i> Contacts / Talk Groups</a>
-        <a class="db-quick-link" href="#" onclick="loadView('rx-group-list');return false;"><i class="fa fa-list-ul"></i> RX Group Lists</a>
-        <a class="db-quick-link" href="#" onclick="loadView('optional-settings');return false;"><i class="fa fa-cog"></i> Optional Settings</a>
-        <a class="db-quick-link" href="#" onclick="loadView('aprs');return false;"><i class="fa fa-map-marker"></i> APRS</a>
-        <a class="db-quick-link" href="#" onclick="loadView('device-info');return false;"><i class="fa fa-microchip"></i> Device Information</a>
+        <div class="db-qnav-grid">
+          <a class="db-qnav-card" href="#" onclick="loadView('channel');return false;">
+            <i class="fa fa-list db-qnav-icon" style="color:#23b7e5;"></i>
+            <div class="db-qnav-count" id="qn-channels">—</div>
+            <div class="db-qnav-label">Channels</div>
+          </a>
+          <a class="db-qnav-card" href="#" onclick="loadView('zone');return false;">
+            <i class="fa fa-th db-qnav-icon" style="color:#6051b5;"></i>
+            <div class="db-qnav-count" id="qn-zones">—</div>
+            <div class="db-qnav-label">Zones</div>
+          </a>
+          <a class="db-qnav-card" href="#" onclick="loadView('contacts');return false;">
+            <i class="fa fa-users db-qnav-icon" style="color:#27c24c;"></i>
+            <div class="db-qnav-count" id="qn-contacts">—</div>
+            <div class="db-qnav-label">Contacts</div>
+          </a>
+          <a class="db-qnav-card" href="#" onclick="loadView('scanlist');return false;">
+            <i class="fa fa-search db-qnav-icon" style="color:#f05050;"></i>
+            <div class="db-qnav-count" id="qn-scanlists">—</div>
+            <div class="db-qnav-label">Scan Lists</div>
+          </a>
+          <a class="db-qnav-card db-qnav-card-wide" href="#" onclick="loadView('rx-group-list');return false;">
+            <i class="fa fa-list-ul db-qnav-icon" style="color:#f0a500; margin-bottom:0;"></i>
+            <div>
+              <div class="db-qnav-count" id="qn-rxgroups" style="text-align:center;">—</div>
+              <div class="db-qnav-label">RX Group Lists</div>
+            </div>
+          </a>
+        </div>
 
         <!-- Codeplug Health -->
         <div class="db-section">Codeplug Health</div>
@@ -272,6 +298,13 @@
     set('db-n-zones',     nZn.toLocaleString());
     set('db-n-contacts',  nCt.toLocaleString());
     set('db-n-scanlists', nSl.toLocaleString());
+
+    /* Quick nav counts */
+    set('qn-channels', nCh.toLocaleString());
+    set('qn-zones',    nZn.toLocaleString());
+    set('qn-contacts', nCt.toLocaleString());
+    set('qn-scanlists', nSl.toLocaleString());
+    set('qn-rxgroups', rxgroups.length.toLocaleString());
     set('db-n-rxgroups',  rxgroups.length.toLocaleString());
     set('db-n-roamch',    roamCh.length.toLocaleString());
     set('db-n-roamzn',    roamZn.length.toLocaleString());

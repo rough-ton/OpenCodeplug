@@ -400,6 +400,50 @@ const asyncTests = [
         assert.ok(cp.metadata.warnings.some((w) => /The contact ID table was not read: Read timeout/.test(w)));
         assert.ok(cp.metadata.radio_model);
     }],
+    ['readCodeplug: never sends END', async () => {
+        const sandboxWrites = [];
+        sandbox.window.stateManager = { setActiveCodeplug: async () => {} };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p.connected = true; p.radioInfo = { model: 'ID878UV2', firmware: 'V101' };
+        p._readRegion = async (a, s) => new Uint8Array(s);
+        p._write = async (d) => { sandboxWrites.push(Array.from(d)); };
+        p._buf = { readUntil: async () => new Uint8Array([0x06]), drain() {} };
+        await p.readCodeplug();
+        assert.deepStrictEqual(sandboxWrites, [], 'a read sends nothing outside _readRegion');
+    }],
+    ['connect: a radio already in PC mode is reused, with no PROGRAM and no END', async () => {
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        const sent = [];
+        p._write = async (d) => { sent.push(Array.from(d)); };
+        p._buf = { readUntil: async () => new Uint8Array([0x49, 0x44, 0x06]), drain() {} };
+        await p._enterProgrammingMode();
+        assert.deepStrictEqual(sent, [[0x02]]);
+    }],
+    ['connect: a radio in normal mode gets PROGRAM, and END is never sent', async () => {
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        const sent = [];
+        p._write = async (d) => { sent.push(Array.from(d)); };
+        p._buf = {
+            readUntil: async () => { throw new Error('timeout'); },        // ident: no answer
+            readExact: async () => new Uint8Array([0x51, 0x58, 0x06]),     // PROGRAM: "QX" + ACK
+            drain() {},
+        };
+        await p._enterProgrammingMode();
+        assert.deepStrictEqual(sent, [[0x02], Array.from('PROGRAM', c => c.charCodeAt(0))]);
+        assert.ok(!sent.some(d => d[0] === 0x45), 'no END');
+    }],
+    ['disconnect: END is sent only when exitProgramming is true', async () => {
+        for (const [opts, expectEnd] of [[undefined, false], [{ exitProgramming: true }, true]]) {
+            const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+            const sent = [];
+            p._write = async (d) => { sent.push(Array.from(d)); };
+            p._writer = { releaseLock() {} };
+            p._buf = { readUntil: async () => new Uint8Array([0x06]), cancel() {} };
+            p._port = { close: async () => {} };
+            await p.disconnect(opts);
+            assert.strictEqual(sent.some(d => d.join() === '69,78,68'), expectEnd, JSON.stringify(opts));
+        }
+    }],
     ['readCodeplug: a failed primary radio ID read falls back to the list and adds a warning', async () => {
         const cp = await readWith(async (addr, size) => {
             if (addr === 0x02582000) throw new Error('Read timeout at 0x02582000 after 5 attempts');

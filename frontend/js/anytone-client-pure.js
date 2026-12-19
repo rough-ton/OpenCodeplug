@@ -216,10 +216,15 @@ class AnyToneProtocol {
         return this.radioInfo;
     }
 
-    async disconnect() {
+    /**
+     * Close the port. The radio is left in PC mode unless exitProgramming is true: END makes
+     * the radio restart, and the manufacturer's CPS does not send it after a read. Pass true
+     * when the radio should restart, as it must after a write.
+     */
+    async disconnect({ exitProgramming = false } = {}) {
         this.connected = false;
         try {
-            if (this._writer && this._buf) {
+            if (exitProgramming && this._writer && this._buf) {
                 await this._write(this.CMD_END);
                 await this._buf.readUntil(this.ACK, 500).catch(() => {});
             }
@@ -525,7 +530,8 @@ class AnyToneProtocol {
             return codeplug;
 
         } finally {
-            await this._exitProgrammingMode();
+            // No END here. The manufacturer's CPS leaves the session open after a read, and END
+            // makes the radio restart. Leaving PC mode is the caller's choice: disconnect({ exitProgramming: true }).
         }
     }
 
@@ -537,15 +543,18 @@ class AnyToneProtocol {
     async _enterProgrammingMode() {
         const hex = (b) => '0x' + b.toString(16).padStart(2, '0');
 
-        // If the radio is already in PC mode from a previous session that didn't
-        // send END (e.g. crash, timeout, port close), it will ignore PROGRAM.
-        // Send END first to bring it back to normal mode, then proceed.
+        // A read leaves the radio in PC mode, as the manufacturer's CPS does: the session stays
+        // open until it is closed or written to, and only exiting (END) restarts the radio. So
+        // first ask whether a session is already open. A radio in PC mode answers the ident
+        // request, and then PROGRAM must not be sent (it would be ignored). END is never sent here.
         try {
-            await this._write(this.CMD_END);
-            await this._buf.readUntil(this.ACK, 600);
-            console.log('Sent END to clear previous PC mode session');
+            await this._write(this.CMD_IDENT);
+            await this._buf.readUntil(this.ACK, 700);
+            this._buf.drain();
+            console.log('Radio is already in PC mode, reusing the session');
+            return;
         } catch (_) {
-            // Radio wasn't in PC mode (no response) — that's fine
+            // No answer: the radio is in normal mode, so enter PC mode below
         }
         this._buf.drain();
         await new Promise(r => setTimeout(r, 200));
@@ -621,14 +630,6 @@ class AnyToneProtocol {
         return { model, firmware, raw };
     }
 
-    async _exitProgrammingMode() {
-        try {
-            await this._write(this.CMD_END);
-            await this._buf.readUntil(this.ACK, 2000);
-        } catch (e) {
-            console.warn('Exit programming mode:', e.message);
-        }
-    }
 
     // ── Private: memory reading ───────────────────────────────────────────────
 

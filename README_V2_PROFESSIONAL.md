@@ -169,6 +169,10 @@ python3 -m http.server 8000  # Serve frontend files
 - **DMR Protocol**: Digital mobile radio specifications
 - **Web Serial API**: https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API
 
+## 📜 Licence
+
+AT CPS is free software under the GNU General Public License, version 3 or (at your option) any later version. See `LICENSE`. Third-party sources, the licences they carry and how this project uses them are listed in `NOTICE.md`.
+
 ## 🎉 Result
 
 **You now have professional-grade radio programming software** that:

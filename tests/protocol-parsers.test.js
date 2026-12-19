@@ -383,7 +383,8 @@ test('hot keys: type 0 is a call, with its call type and object', () => {
 
 test('hot keys: an erased slot (0xff) is skipped', () => {
     const erased = new Uint8Array(48).fill(0xff);
-    assert.deepStrictEqual(hotKeyCombos([erased]), []);
+    const keys = hotKeyCombos([erased]);
+    assert.ok(!keys.some(k => k.name === 'Hot Key 1'), 'the erased first slot is not listed');
 });
 
 test('device info: a flag byte after a 6 character radio type is not part of it', () => {

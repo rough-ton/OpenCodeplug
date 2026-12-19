@@ -118,3 +118,11 @@ jobs:
           git commit -m "chore: bump to ${VERSION}"
           git tag "${VERSION}"
           git push origin HEAD:main "refs/tags/${VERSION}"
+
+      - name: Create GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.new_version }}
+        run: |
+          gh release create "${VERSION}" --verify-tag --title "${VERSION}" --generate-notes --latest

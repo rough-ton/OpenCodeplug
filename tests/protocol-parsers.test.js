@@ -381,6 +381,17 @@ test('hot keys: type 0 is a call, with its call type and object', () => {
     assert.deepStrictEqual([k.mode, k.call_type, k.digital_call_type, k.call_object], ['Call', 'Digital', 'Group Call', 5]);
 });
 
+test('hot keys: an erased slot (0xff) is skipped', () => {
+    const erased = new Uint8Array(48).fill(0xff);
+    assert.deepStrictEqual(hotKeyCombos([erased]), []);
+});
+
+test('device info: a flag byte after a 6 character radio type is not part of it', () => {
+    const buf = new Uint8Array(256).fill(0xff);
+    [...'D878UV'].forEach((c, i) => { buf[0x10 + i] = c.charCodeAt(0); }); buf[0x16] = 1;
+    assert.strictEqual(plain(protocol._parseDeviceInfo(buf)).radio_type, 'D878UV');
+});
+
 test('device info: the radio type keeps all of "D878UV2"', () => {
     const buf = new Uint8Array(256).fill(0xff);
     [...'D878UV2'].forEach((c, i) => { buf[0x10 + i] = c.charCodeAt(0); }); buf[0x17] = 1;

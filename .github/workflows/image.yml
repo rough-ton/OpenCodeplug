@@ -3,7 +3,7 @@ name: Build Image
 # Manual release build. Bumps the version in frontend/js/version.js, builds the
 # image on a GitHub-hosted runner, pushes it to GHCR, then commits the bump to
 # main and tags it. Nothing here runs on merge.
-#  - workflow_dispatch: release build (choose patch, minor or major)
+#  - workflow_dispatch: release build (choose patch, minor or major, or an exact version)
 #  - pull_request:      build only, nothing is pushed or bumped
 # deploy.yml (self-hosted, private registry) is separate.
 
@@ -17,6 +17,10 @@ on:
         type: choice
         options: [patch, minor, major]
         default: patch
+      version:
+        description: 'Exact version to release, e.g. 0.0.1 (overrides bump)'
+        type: string
+        required: false
 
 concurrency:
   group: image-${{ github.ref }}
@@ -53,15 +57,25 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           BUMP: ${{ inputs.bump }}
+          EXPLICIT: ${{ inputs.version }}
         run: |
           CURRENT=$(sed -n "s/.*APP_VERSION = '\(v[^']*\)'.*/\1/p" frontend/js/version.js)
-          IFS=. read -r MAJOR MINOR PATCH <<< "${CURRENT#v}"
-          case "$BUMP" in
-            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
-            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
-            *)     PATCH=$((PATCH + 1)) ;;
-          esac
-          NEW="v${MAJOR}.${MINOR}.${PATCH}"
+          if [ -n "$EXPLICIT" ]; then
+            EXPLICIT="${EXPLICIT#v}"
+            if ! [[ "$EXPLICIT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Invalid version '${EXPLICIT}', expected X.Y.Z." >&2
+              exit 1
+            fi
+            NEW="v${EXPLICIT}"
+          else
+            IFS=. read -r MAJOR MINOR PATCH <<< "${CURRENT#v}"
+            case "$BUMP" in
+              major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+              minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+              *)     PATCH=$((PATCH + 1)) ;;
+            esac
+            NEW="v${MAJOR}.${MINOR}.${PATCH}"
+          fi
           if git rev-parse -q --verify "refs/tags/${NEW}" >/dev/null; then
             echo "Tag ${NEW} already exists." >&2
             exit 1

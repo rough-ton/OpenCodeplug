@@ -73,8 +73,9 @@
     var link = linkFor(view);
     var group = link && link.closest('details.cps-nav-group');
     if (group && !group.open) {
+      // Opened for the current page, not by the user, so do not remember it.
+      group.setAttribute('data-auto', '');
       group.open = true;
-      saveOpen();
     }
   };
 
@@ -103,7 +104,14 @@
     var root = nav();
     if (!root) return;
     restoreOpen();
-    root.addEventListener('toggle', saveOpen, true);
+    root.addEventListener('toggle', function (e) {
+      var group = e.target;
+      if (group.hasAttribute && group.hasAttribute('data-auto')) {
+        group.removeAttribute('data-auto');
+        return;
+      }
+      saveOpen();
+    }, true);
     document.addEventListener('stateManager:activeCodeplugChanged', function (e) {
       updateCounts(e.detail && e.detail.data && e.detail.data.codeplug);
     });

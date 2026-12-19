@@ -455,7 +455,7 @@ th[data-sort]:hover {
 .app-content, .app-footer,
 .navbar-collapse                       { margin-left: 240px !important; }
 /* The header toggle hides the sidebar completely; the brand stays in the header. */
-.app-aside-folded .app-aside           { width: 0 !important; overflow: hidden; }
+.app-aside-folded .app-aside           { width: 0 !important; overflow: hidden; visibility: hidden; }
 .app-aside-folded .navbar-header       { width: 60px !important; }
 .app-aside-folded .navbar-collapse     { margin-left: 60px !important; }
 .app-aside-folded .app-content,

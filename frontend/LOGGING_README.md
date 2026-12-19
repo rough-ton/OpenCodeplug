@@ -105,7 +105,6 @@ Complete browser-based logging system with **zero server storage** - all data ke
 ### **Files Added:**
 - `js/session-logger.js` - Core logging system
 - `js/log-viewer.js` - Modal log viewer interface
-- `test-logging.html` - Testing and demonstration page
 
 ### **Integration Points:**
 - **Radio Serial System:** Automatic connection/error logging
@@ -130,12 +129,6 @@ Complete browser-based logging system with **zero server storage** - all data ke
 ```
 
 ## 🎮 **Testing the System**
-
-### **Test Page:** `test-logging.html`
-- Generate sample log entries
-- View storage information
-- Test log viewer functionality
-- Export/clear logs
 
 ### **Live Testing in AT CPS:**
 1. Open AT CPS interface

@@ -316,9 +316,28 @@ class AnyToneProtocol {
             const radioIdBuf  = await this._readRegion(0x02580000, 250 * 32);
             const radio_id_list = this._parseRadioIdList(radioIdBuf);
 
-            // Master ID: active radio ID index from settings byte 0x1f (0-based)
+            // Primary radio ID (qdmr D878UVCodeplug): a 0x20-byte element at 0x02582000, right after
+            // the radio ID list. qdmr uses it as the radio's default ID when it is valid. Firmware
+            // without it may not answer for this area, so a failure falls back to the list entry.
+            const warnings = [];
+            const primaryIdBuf = await this._readOptionalRegion(0x02582000, 0x20, 'The primary radio ID was not read', warnings);
+            const primaryId    = primaryIdBuf ? this._parsePrimaryRadioId(primaryIdBuf) : null;
+
+            // Master ID: the primary radio ID if the radio has one, else the radio ID list entry
+            // chosen by settings byte 0x1f (0-based).
             const masterIdIdx = settingsMain[0x1f];
-            const master_id   = radio_id_list[masterIdIdx] ?? (radio_id_list[0] ?? null);
+            const listMaster  = radio_id_list[masterIdIdx] ?? (radio_id_list[0] ?? null);
+            let master_id = listMaster ? { ...listMaster, source: 'radio_id_list' } : null;
+            if (primaryId) {
+                const inList = radio_id_list.find(e => e.dmr_id === primaryId.dmr_id);
+                master_id = {
+                    number: inList ? inList.number : null,
+                    dmr_id: primaryId.dmr_id,
+                    name: primaryId.name,
+                    source: 'primary_radio_id',
+                    primary_enabled: primaryId.enabled,
+                };
+            }
 
             // Contacts / Talk Groups: fixed 100-byte records at 0x02680000 (max 10000),
             // used-entry bitmap at 0x02640000 (inverted: 0 = in use, 1 = free)
@@ -351,19 +370,9 @@ class AnyToneProtocol {
             // ARC4 keys (qdmr D878UVCodeplug): 255 records of 16 bytes at 0x025c0c00, and a 32-byte
             // in-use bitmap right after them at 0x025c1c00. Firmware without ARC4 may not answer
             // for this area, which must not fail the whole read, so an error here gives no keys.
-            let arc4_encryption = [];
-            const warnings = [];
-            try {
-                const arc4Buf     = await this._readRegion(0x025c0c00, 255 * 16);
-                const arc4UsedBuf = await this._readRegion(0x025c1c00, 32);
-                arc4_encryption = this._parseARC4Encryption(arc4UsedBuf, arc4Buf);
-            } catch (err) {
-                console.warn('ARC4 keys not read:', err.message);
-                warnings.push('ARC4 keys were not read: ' + err.message);
-                // Drop any late reply so it cannot be taken for the answer to the next read.
-                this._buf?.drain();
-                await new Promise(r => setTimeout(r, 300));
-            }
+            const arc4Buf     = await this._readOptionalRegion(0x025c0c00, 255 * 16, 'ARC4 keys were not read', warnings);
+            const arc4UsedBuf = arc4Buf && await this._readOptionalRegion(0x025c1c00, 32, 'ARC4 keys were not read', warnings);
+            const arc4_encryption = arc4Buf && arc4UsedBuf ? this._parseARC4Encryption(arc4UsedBuf, arc4Buf) : [];
 
             // AES Encryption: 255 entries × 64 bytes at 0x024c4000
             const aesBuf      = await this._readRegion(0x024c4000, 255 * 64);
@@ -580,6 +589,22 @@ class AnyToneProtocol {
     }
 
     // ── Private: memory reading ───────────────────────────────────────────────
+
+    /**
+     * Read a region that some firmware may not answer for. On failure, return null, record a
+     * warning, and clear the serial buffer so a late reply cannot be taken for the next answer.
+     */
+    async _readOptionalRegion(startAddr, totalBytes, message, warnings) {
+        try {
+            return await this._readRegion(startAddr, totalBytes);
+        } catch (err) {
+            console.warn(message + ':', err.message);
+            warnings.push(message + ': ' + err.message);
+            this._buf?.drain();
+            await new Promise(r => setTimeout(r, 300));
+            return null;
+        }
+    }
 
     /** Read totalBytes starting at startAddr in 128-byte blocks. */
     async _readRegion(startAddr, totalBytes) {
@@ -1475,6 +1500,25 @@ class AnyToneProtocol {
             list.push({ number: i + 1, encryption_id: ei, key: key.toUpperCase().slice(0, lk * 2) });
         }
         return list;
+    }
+
+    // Primary radio ID: 0x20 bytes. Layout from qdmr AnytoneCodeplug::PrimaryRadioIdElement:
+    // +0 DMR ID as 8 packed BCD digits, big-endian; +4 enabled (1 = on); +5 name, ASCII, up to 26
+    // bytes, NUL padded. Returns null when the element is empty or erased, as qdmr's isValid does
+    // (ID 0 or no name).
+    _parsePrimaryRadioId(buf) {
+        let digits = '';
+        for (let b = 0; b < 4; b++) {
+            const hi = buf[b] >> 4, lo = buf[b] & 0x0F;
+            if (hi > 9 || lo > 9) return null;   // not BCD, for example erased flash (0xFF)
+            digits += hi + '' + lo;
+        }
+        const number = parseInt(digits, 10);
+        let name = '';
+        for (let j = 5; j < 5 + 26 && buf[j] !== 0x00 && buf[j] !== 0xFF; j++) name += String.fromCharCode(buf[j]);
+        name = name.trim();
+        if (!number || !name) return null;
+        return { dmr_id: String(number), name, enabled: buf[4] === 0x01 };
     }
 
     // ARC4 key slots: bit i of the bitmap (least significant bit first) marks slot i in use. A slot

@@ -80,6 +80,39 @@ test('ARC4: an erased (all 0xFF) area with an empty bitmap gives no keys', () =>
     assert.deepStrictEqual(plain(protocol._parseARC4Encryption(new Uint8Array(32), keys)), []);
 });
 
+// ── Primary radio ID ─────────────────────────────────────────────────────────
+
+// qdmr PrimaryRadioIdElement: +0 ID as 8 packed BCD digits (big endian), +4 enabled, +5 name.
+function primaryIdBlock({ id = [0x03, 0x12, 0x34, 0x56], enabled = 1, name = 'My Radio' } = {}) {
+    const b = new Uint8Array(0x20);
+    b.set(id, 0);
+    b[4] = enabled;
+    b.set(Array.from(name, (c) => c.charCodeAt(0)), 5);
+    return b;
+}
+const parsePrimary = (block) => plain(protocol._parsePrimaryRadioId(block));
+
+test('primary radio ID: decodes the BCD number, the enabled flag and the name', () => {
+    assert.deepStrictEqual(parsePrimary(primaryIdBlock()), { dmr_id: '3123456', name: 'My Radio', enabled: true });
+    assert.strictEqual(parsePrimary(primaryIdBlock({ enabled: 0 })).enabled, false);
+});
+
+test('primary radio ID: an empty, erased or invalid element gives null', () => {
+    assert.strictEqual(protocol._parsePrimaryRadioId(new Uint8Array(0x20)), null);                          // zeros
+    assert.strictEqual(protocol._parsePrimaryRadioId(new Uint8Array(0x20).fill(0xff)), null);               // erased
+    assert.strictEqual(protocol._parsePrimaryRadioId(primaryIdBlock({ name: '' })), null);                  // no name
+    assert.strictEqual(protocol._parsePrimaryRadioId(primaryIdBlock({ id: [0, 0, 0, 0] })), null);          // ID 0
+    assert.strictEqual(protocol._parsePrimaryRadioId(primaryIdBlock({ id: [0x03, 0x1a, 0x34, 0x56] })), null); // not BCD
+});
+
+test('primary radio ID: the name stops at the first NUL and is capped at 26 characters', () => {
+    const long = primaryIdBlock({ name: 'A'.repeat(27) });   // the most that fits in the 0x20-byte block
+    assert.strictEqual(parsePrimary(long).name.length, 26);
+    const nul = primaryIdBlock({ name: 'Short' });
+    nul.set([0x58, 0x58], 11);                       // text after the NUL terminator
+    assert.strictEqual(parsePrimary(nul).name, 'Short');
+});
+
 // ── 5-Tone general settings ──────────────────────────────────────────────────
 
 // 0x024c1020: DR=02 DS=00 LI=05 DT=46 SI=03 08 05 00 01 00 00 TL=14 PI=00 AR=64 DF=01
@@ -162,6 +195,58 @@ const asyncTests = [
         assert.ok(has(0x024c1000, 0x80), '5-Tone settings');
         assert.ok(!seen.some(([a]) => a === 0x024c1500), 'no read at the old ARC4 address');
         assert.ok(!seen.some(([a]) => a === 0x024c1020), 'no read at the old 5-Tone address');
+    }],
+    ['readCodeplug: reads the primary radio ID and still reads the AES keys', async () => {
+        const seen = [];
+        await readWith(async (addr, size) => { seen.push([addr, size]); return blank(addr, size); });
+        const has = (addr, size) => seen.some(([a, s]) => a === addr && s === size);
+        assert.ok(has(0x02582000, 0x20), 'primary radio ID');
+        assert.ok(has(0x024c4000, 255 * 64), 'AES keys');
+    }],
+    ['readCodeplug: the master ID is the primary radio ID, matched to its list entry', async () => {
+        const cp = await readWith(async (addr, size) => {
+            const buf = new Uint8Array(size);
+            if (addr === 0x02580000) { buf.set([0x03, 0x12, 0x34, 0x56], 0); buf.set(Array.from('Club', (c) => c.charCodeAt(0)), 5); }
+            if (addr === 0x02582000) buf.set(primaryIdBlock(), 0);
+            return buf;
+        });
+        assert.deepStrictEqual(cp.digital.master_id,
+            { number: 1, dmr_id: '3123456', name: 'My Radio', source: 'primary_radio_id', primary_enabled: true });
+    }],
+    ['readCodeplug: a primary radio ID that is not in the list still becomes the master ID', async () => {
+        const cp = await readWith(async (addr, size) => {
+            const buf = new Uint8Array(size);
+            if (addr === 0x02582000) buf.set(primaryIdBlock({ id: [0x03, 0x99, 0x99, 0x99], enabled: 0 }), 0);
+            return buf;
+        });
+        assert.strictEqual(cp.digital.master_id.number, null);
+        assert.strictEqual(cp.digital.master_id.dmr_id, '3999999');
+        assert.strictEqual(cp.digital.master_id.primary_enabled, false);
+    }],
+    ['readCodeplug: without a primary radio ID the master is the list entry chosen in settings', async () => {
+        const cp = await readWith(async (addr, size) => {
+            const buf = new Uint8Array(size);
+            if (addr === 0x02580000) {                    // the whole 250-entry list is one read
+                buf.set([0x03, 0x11, 0x11, 0x11], 2 * 32);
+                buf.set(Array.from('Third', (c) => c.charCodeAt(0)), 2 * 32 + 5);
+            }
+            if (addr === 0x02500000) buf[0x1f] = 0;       // settings byte 0x1f = list index
+            return buf;
+        });
+        // entries that are all zero bytes are skipped, so the third slot is the only list entry
+        assert.strictEqual(cp.digital.master_id.source, 'radio_id_list');
+        assert.strictEqual(cp.digital.master_id.dmr_id, '3111111');
+    }],
+    ['readCodeplug: a failed primary radio ID read falls back to the list and adds a warning', async () => {
+        const cp = await readWith(async (addr, size) => {
+            if (addr === 0x02582000) throw new Error('Read timeout at 0x02582000 after 5 attempts');
+            const buf = new Uint8Array(size);
+            if (addr === 0x02580000) { buf.set([0x03, 0x12, 0x34, 0x56], 0); buf.set(Array.from('Club', (c) => c.charCodeAt(0)), 5); }
+            return buf;
+        });
+        assert.strictEqual(cp.digital.master_id.source, 'radio_id_list');
+        assert.strictEqual(cp.digital.master_id.name, 'Club');
+        assert.ok(cp.metadata.warnings.some((w) => /The primary radio ID was not read: Read timeout/.test(w)));
     }],
     ['readCodeplug: a failed ARC4 read gives no keys and does not fail the whole read', async () => {
         const cp = await readWith(async (addr, size) => {

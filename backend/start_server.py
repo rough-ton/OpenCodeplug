@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Startup script for AT CPS Radio Backend Server
+Startup script for OpenCodeplug Radio Backend Server
 """
 
 import sys
@@ -29,7 +29,7 @@ def install_requirements():
         return False
 
 def main():
-    print("=== AT CPS Radio Backend Server ===")
+    print("=== OpenCodeplug Radio Backend Server ===")
     print()
 
     # Check for requirements
@@ -50,7 +50,7 @@ def main():
     try:
         from radio_server import app, radio
 
-        print("Starting AT CPS Radio Server...")
+        print("Starting OpenCodeplug Radio Server...")
         print("Server will be available at: http://localhost:5001")
         print("Binds 127.0.0.1 by default; set FLASK_HOST=0.0.0.0 for LAN access (exposes the unauthenticated radio API)")
         print()

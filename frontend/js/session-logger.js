@@ -1,12 +1,12 @@
 /**
- * AT CPS Session Logger
+ * OpenCodeplug Session Logger
  * Client-side logging system using localStorage
  * No server storage - all data kept in browser
  */
 
 class SessionLogger {
     constructor() {
-        this.storageKey = 'atcps_session_logs';
+        this.storageKey = 'opencodeplug_session_logs';
         this.maxLogEntries = 1000; // Prevent unlimited storage growth
         this.currentSession = this.generateSessionId();
 
@@ -35,14 +35,14 @@ class SessionLogger {
      * Initialize logger and start new session
      */
     initializeLogger() {
-        this.info('AT CPS Session Started', {
+        this.info('OpenCodeplug Session Started', {
             sessionId: this.currentSession,
             timestamp: new Date().toISOString(),
             userAgent: navigator.userAgent,
             url: window.location.href
         });
 
-        console.log(`🔧 AT CPS Session Logger initialized - Session: ${this.currentSession}`);
+        console.log(`🔧 OpenCodeplug Session Logger initialized - Session: ${this.currentSession}`);
     }
 
     /**
@@ -312,7 +312,7 @@ sessionLogger.radioCommand = function(command, response = null) {
 
 // Window cleanup
 window.addEventListener('beforeunload', function() {
-    sessionLogger.info('AT CPS Session Ending', {
+    sessionLogger.info('OpenCodeplug Session Ending', {
         sessionDuration: Date.now() - parseInt(sessionLogger.currentSession.split('_')[1])
     });
 });
@@ -320,4 +320,4 @@ window.addEventListener('beforeunload', function() {
 // Make available globally
 window.sessionLogger = sessionLogger;
 
-console.log('📊 AT CPS Session Logger ready - accessible via window.sessionLogger');
+console.log('📊 OpenCodeplug Session Logger ready - accessible via window.sessionLogger');

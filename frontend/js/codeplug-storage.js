@@ -5,7 +5,8 @@
 
 class CodeplugStorage {
     constructor() {
-        this.dbName = 'AtCpsCodeplugs';
+        this.dbName = 'OpenCodeplugCodeplugs';
+        this.legacyDbName = 'AtCpsCodeplugs'; // name used before the rebrand
         this.dbVersion = 2; // Increased for new stores
         this.db = null;
         this.stores = {
@@ -20,6 +21,62 @@ class CodeplugStorage {
      * Initialize the database
      */
     async init() {
+        await this.openDatabase();
+        await this.migrateLegacyDatabase();
+    }
+
+    /**
+     * Copy saved data from the pre-rebrand database into this one, once.
+     * The old database is left in place as a backup. Skipped when the new database
+     * already holds data or the browser cannot list databases.
+     */
+    async migrateLegacyDatabase() {
+        if (typeof indexedDB.databases !== 'function') return;
+        try {
+            const names = (await indexedDB.databases()).map(d => d.name);
+            if (!names.includes(this.legacyDbName)) return;
+            const names2 = Object.values(this.stores);
+            const hasData = await Promise.all(names2.map(n => this.countStore(this.db, n)));
+            if (hasData.some(c => c > 0)) return;
+
+            const legacy = await new Promise((resolve, reject) => {
+                const req = indexedDB.open(this.legacyDbName);
+                req.onerror = () => reject(req.error);
+                req.onsuccess = () => resolve(req.result);
+            });
+            try {
+                const present = names2.filter(n => legacy.objectStoreNames.contains(n));
+                if (!present.length) return;
+                const rows = await Promise.all(present.map(n => new Promise((resolve, reject) => {
+                    const req = legacy.transaction(n, 'readonly').objectStore(n).getAll();
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => resolve(req.result);
+                })));
+                await new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(present, 'readwrite');
+                    present.forEach((n, i) => rows[i].forEach(row => tx.objectStore(n).put(row)));
+                    tx.oncomplete = resolve;
+                    tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error);
+                });
+                console.log('📦 Migrated saved codeplugs from the AT CPS database');
+            } finally {
+                legacy.close();
+            }
+        } catch (err) {
+            console.warn('Legacy codeplug migration skipped:', err);
+        }
+    }
+
+    countStore(db, storeName) {
+        return new Promise((resolve, reject) => {
+            const req = db.transaction(storeName, 'readonly').objectStore(storeName).count();
+            req.onerror = () => reject(req.error);
+            req.onsuccess = () => resolve(req.result);
+        });
+    }
+
+    openDatabase() {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open(this.dbName, this.dbVersion);
 
@@ -506,7 +563,7 @@ class CodeplugStorage {
         const exportData = {
             ...codeplug.data,
             exportInfo: {
-                exportedBy: 'AT CPS Professional',
+                exportedBy: 'OpenCodeplug',
                 exportTimestamp: new Date().toISOString(),
                 originalName: codeplug.name,
                 originalTimestamp: codeplug.timestamp

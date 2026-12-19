@@ -1,6 +1,6 @@
-# AT CPS Backend
+# OpenCodeplug Backend
 
-Radio communication backend for the AT CPS (AnyTone Customer Programming Software).
+Radio communication backend for the OpenCodeplug (AnyTone Customer Programming Software).
 
 ## Setup Options
 
@@ -15,7 +15,7 @@ The frontend uses Chrome's Web Serial API directly in the browser. No backend se
 - HTTPS or localhost (required for Web Serial API)
 
 **Usage:**
-1. Open the AT CPS frontend in Chrome
+1. Open the OpenCodeplug frontend in Chrome
 2. Click "Radio Disconnected" in the top right
 3. Click "Connect Radio"
 4. Select your radio's serial port from the browser dialog
@@ -84,7 +84,7 @@ For unsupported browsers, use the Python backend option.
 ## Usage
 
 1. **Connect your radio** via USB cable
-2. **Open AT CPS** in Chrome browser
+2. **Open OpenCodeplug** in Chrome browser
 3. **Click "Radio Disconnected"** in the top-right corner
 4. **Select "Connect Radio"** from the dropdown
 5. **Choose your radio's port** in the browser dialog

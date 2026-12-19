@@ -12,7 +12,7 @@
 OpenCodeplug is free, open source software for reading the codeplug (the full configuration) from an AnyTone AT-D878UV DMR radio over USB. A Python backend implements the radio's serial protocol, decodes the memory dump into structured JSON, and serves a web interface for browsing channels, contacts, zones and settings. Writing a codeplug back to the radio is planned but not built yet.
 
 <p>
-  <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script><script type='text/javascript'>kofiwidget2.init('Support me on Ko-fi', '#72a4f2', 'Z5V52C7LZU');kofiwidget2.draw();</script> 
+  <a href="https://ko-fi.com/mikeroughton"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" height="36" alt="Support me on Ko-fi"></a>
 </p>
 
 ## Features

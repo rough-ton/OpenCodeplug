@@ -8,27 +8,15 @@
   <title>AT CPS</title>
 
   <meta name="description" content="app, web app, responsive, responsive layout, admin, admin panel, admin dashboard, flat, flat ui, ui kit, AngularJS, ui route, charts, widgets, components">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   
   <link rel="stylesheet" href="./css/animate.css" type="text/css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" type="text/css">
+  <link rel="stylesheet" href="./css/fontawesome.min.css" type="text/css">
+  <link rel="stylesheet" href="./css/solid.min.css" type="text/css">
   <link rel="stylesheet" href="./css/simple-line-icons.css" type="text/css">
   <link rel="stylesheet" href="./css/bootstrap.css" type="text/css">
   <link rel="stylesheet" href="./css/app.min.css" type="text/css">
   <link rel="stylesheet" href="./css/improvements.css" type="text/css">
-
-  <style>
-    /* Active nav item highlight */
-    aside .nav-sub li.active > a {
-      background-color: rgba(255,255,255,0.10);
-      border-left: 3px solid #4a9edb;
-      padding-left: 17px;
-      color: #fff !important;
-    }
-    aside .nav > li.active > a {
-      color: #fff !important;
-    }
-  </style>
 
 </head>
 
@@ -356,6 +344,13 @@
   <div id="content" class="app-content" role="main">
 
     <div class="app-content-body">
+      <div id="serial-unsupported" class="cps-banner cps-banner-warning" role="alert" hidden>
+        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+        <div>
+          <strong data-serial-title>This browser can't connect to a radio.</strong>
+          <span data-serial-msg>Reading and writing need Web Serial. Open this page in Chrome, Edge or Opera on a desktop computer.</span>
+        </div>
+      </div>
       <!-- Dynamic content loads here -->
       <div id="main-content"></div>
 
@@ -570,6 +565,20 @@ function loadView(viewName) {
       contentDiv.innerHTML = '<div class="wrapper-md text-center text-warning"><p>Failed to load ' + viewName + ': ' + error.message + '</p></div>';
     });
 }
+
+// ── Web Serial availability ────────────────────────────────────
+// navigator.serial is missing in non-Chromium browsers and on insecure origins.
+(function () {
+  if ('serial' in navigator) return;
+  var banner = document.getElementById('serial-unsupported');
+  if (!banner) return;
+  if (!window.isSecureContext) {
+    banner.querySelector('[data-serial-title]').textContent = "This page can't connect to a radio.";
+    banner.querySelector('[data-serial-msg]').textContent =
+      'Web Serial only works on HTTPS or localhost. Open this page from https:// or http://localhost.';
+  }
+  banner.hidden = false;
+})();
 
 // ── Toast Notification System ──────────────────────────────────
 // Uses DOM construction (never innerHTML) to prevent XSS from codeplug data

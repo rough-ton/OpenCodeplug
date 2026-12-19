@@ -456,16 +456,28 @@ const asyncTests = [
         assert.strictEqual(p.sessionOpen, false);
         sandbox.navigator = {};
     }],
-    ['readCodeplug: never sends END', async () => {
-        const sandboxWrites = [];
+    ['readCodeplug: ends with PROGRAM so the radio shows PC Mode again, and never sends END', async () => {
+        const writes = [];
         sandbox.window.stateManager = { setActiveCodeplug: async () => {} };
         const p = vm.runInContext('new AnyToneProtocol()', sandbox);
         p.connected = true; p.radioInfo = { model: 'ID878UV2', firmware: 'V101' };
         p._readRegion = async (a, s) => new Uint8Array(s);
-        p._write = async (d) => { sandboxWrites.push(Array.from(d)); };
-        p._buf = { readUntil: async () => new Uint8Array([0x06]), drain() {} };
+        p._writer = {};
+        p._write = async (d) => { writes.push(String.fromCharCode(...d)); };
+        p._buf = { readExact: async () => new Uint8Array([0x51, 0x58, 0x06]), drain() {} };
         await p.readCodeplug();
-        assert.deepStrictEqual(sandboxWrites, [], 'a read sends nothing outside _readRegion');
+        assert.deepStrictEqual(writes, ['PROGRAM']);
+    }],
+    ['readCodeplug: a radio that does not answer the final PROGRAM does not fail the read', async () => {
+        sandbox.window.stateManager = { setActiveCodeplug: async () => {} };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p.connected = true; p.radioInfo = { model: 'ID878UV2', firmware: 'V101' };
+        p._readRegion = async (a, s) => new Uint8Array(s);
+        p._writer = {};
+        p._write = async () => {};
+        p._buf = { readExact: async () => { throw new Error('timeout'); }, drain() {} };
+        const cp = await p.readCodeplug();
+        assert.ok(cp.metadata);
     }],
     ['connect: a radio already in PC mode is reused, with no PROGRAM and no END', async () => {
         const p = vm.runInContext('new AnyToneProtocol()', sandbox);

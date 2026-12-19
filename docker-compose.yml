@@ -1,8 +1,8 @@
 services:
-  at-cps:
-    image: 10.0.20.100:5000/at-cps:latest
+  opencodeplug:
+    image: 10.0.20.100:5000/opencodeplug:latest
     build: .
-    container_name: at-cps
+    container_name: opencodeplug
     ports:
       - "5002:5001"
     volumes:

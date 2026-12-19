@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the memory addresses AT CPS reads with qdmr's AnyTone definitions.
+"""Compare the memory addresses OpenCodeplug reads with qdmr's AnyTone definitions.
 
 qdmr (github.com/hmatuschek/qdmr) describes the AT-D878UV and AT-D878UVII codeplugs as chains of
 C++ `Offset` structs: AnytoneCodeplug -> D868UVCodeplug -> D878UVCodeplug -> D878UV2Codeplug, each
@@ -309,7 +309,7 @@ def compare(maps, js, model):
 
 def render(rows, checks, unread, diff_models, stale, ref, model):
     other = "D878UVII" if model == "D878UV" else "D878UV"
-    lines = ["# AT CPS memory map vs qdmr %s (%s)\n" % (ref, model),
+    lines = ["# OpenCodeplug memory map vs qdmr %s (%s)\n" % (ref, model),
              "| App variable | App address | Size | qdmr | Status |", "|---|---|---|---|---|"]
     for r in rows:
         status = r["status"] + (" (" + r["detail"] + ")" if r.get("detail") and r["status"] != "MATCH" else "")

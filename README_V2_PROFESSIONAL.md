@@ -1,4 +1,4 @@
-# 🚀 AnyTone CPS Professional V2
+# 🚀 OpenCodeplug
 
 **Professional radio programming software with anytone-flash-tools protocol**
 
@@ -38,7 +38,7 @@ We've completely redesigned the system to use **professional radio programming a
 ### **1. Start the Professional System**
 ```bash
 # Method 1: Use the startup script
-./start_anytone_cps.sh
+./start_opencodeplug.sh
 
 # Method 2: Manual startup
 pip3 install -r requirements.txt
@@ -176,7 +176,7 @@ python3 -m http.server 8000  # Serve frontend files
 
 ## 📜 Licence
 
-AT CPS is free software under the GNU General Public License, version 3 or (at your option) any later version. See `LICENSE`. Third-party sources, the licences they carry and how this project uses them are listed in `NOTICE.md`.
+OpenCodeplug is free software under the GNU General Public License, version 3 or (at your option) any later version. See `LICENSE`. Third-party sources, the licences they carry and how this project uses them are listed in `NOTICE.md`.
 
 ## 🎉 Result
 

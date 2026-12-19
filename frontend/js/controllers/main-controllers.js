@@ -1,6 +1,6 @@
-// AT CPS Main Controllers
+// OpenCodeplug Main Controllers
 
-angular.module('atCpsApp')
+angular.module('openCodeplugApp')
 
 // Dashboard Controller
 .controller('DashboardCtrl', ['$scope', function($scope) {

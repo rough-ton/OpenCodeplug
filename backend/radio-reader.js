@@ -1,5 +1,5 @@
 /**
- * AT CPS Radio Reader
+ * OpenCodeplug Radio Reader
  * High-level interface for reading data from AnyTone radios
  * Integrates with the UI and handles data processing
  */
@@ -529,4 +529,4 @@ document.addEventListener('DOMContentLoaded', function() {
 // Make available globally
 window.radioReader = radioReader;
 
-console.log('📖 AT CPS Radio Reader ready - accessible via window.radioReader');
+console.log('📖 OpenCodeplug Radio Reader ready - accessible via window.radioReader');

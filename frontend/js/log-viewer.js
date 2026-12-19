@@ -1,5 +1,5 @@
 /**
- * AT CPS Log Viewer
+ * OpenCodeplug Log Viewer
  * Display session logs in a modal dialog
  */
 
@@ -65,7 +65,7 @@ class LogViewer {
                                 <span aria-hidden="true">&times;</span>
                             </button>
                             <h4 class="modal-title">
-                                <i class="fas fa-list-alt"></i> AT CPS Session Log
+                                <i class="fas fa-list-alt"></i> OpenCodeplug Session Log
                             </h4>
                         </div>
                         <div class="modal-body" style="max-height: 500px; padding: 0;">
@@ -304,7 +304,7 @@ class LogViewer {
 
         const link = document.createElement('a');
         link.href = url;
-        link.download = `atcps_session_logs_${new Date().toISOString().split('T')[0]}.json`;
+        link.download = `opencodeplug_session_logs_${new Date().toISOString().split('T')[0]}.json`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -335,4 +335,4 @@ const logViewer = new LogViewer();
 // Make it available globally
 window.logViewer = logViewer;
 
-console.log('📋 AT CPS Log Viewer ready - accessible via Help > Log');
+console.log('📋 OpenCodeplug Log Viewer ready - accessible via Help > Log');

@@ -295,7 +295,7 @@ class RadioSerial {
                 timestamp: Date.now(),
                 settings: this.defaultSettings
             };
-            localStorage.setItem('at-cps-radio-connection', JSON.stringify(connectionData));
+            localStorage.setItem('opencodeplug-radio-connection', JSON.stringify(connectionData));
 
             if (window.sessionLogger) {
                 sessionLogger.info('Radio connection info saved for auto-reconnect', connectionData);
@@ -308,7 +308,7 @@ class RadioSerial {
      */
     getStoredConnectionInfo() {
         try {
-            const stored = localStorage.getItem('at-cps-radio-connection');
+            const stored = localStorage.getItem('opencodeplug-radio-connection');
             return stored ? JSON.parse(stored) : null;
         } catch (error) {
             console.warn('Failed to load stored connection info:', error);
@@ -320,7 +320,7 @@ class RadioSerial {
      * Clear stored connection info
      */
     clearStoredConnectionInfo() {
-        localStorage.removeItem('at-cps-radio-connection');
+        localStorage.removeItem('opencodeplug-radio-connection');
         if (window.sessionLogger) {
             sessionLogger.info('Stored radio connection info cleared');
         }
@@ -743,7 +743,7 @@ window.radioSerial = radioSerial;
 
 // Initialize dropdown menu when page loads
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('🔧 AT CPS Radio Serial System initialized');
+    console.log('🔧 OpenCodeplug Radio Serial System initialized');
     console.log('📊 Web Serial API supported:', radioSerial.isSupported);
 
     // Log initialization

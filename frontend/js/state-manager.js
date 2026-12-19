@@ -1,6 +1,6 @@
 /**
  * Unified State Management System
- * Central state management with event-driven updates for AT CPS
+ * Central state management with event-driven updates for OpenCodeplug
  * Provides single source of truth and automatic persistence
  */
 

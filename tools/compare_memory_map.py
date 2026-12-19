@@ -71,7 +71,7 @@ EXPECTED = {
     "powerOnBuf": ("bootSettings", 0),
     "zoneAChBuf": ("zoneChannelList", 0), "zoneBChBuf": ("zoneChannelList", 0x200),
     "alarmBuf": ("alarmSettings", 0),
-    "radioIdBuf": ("radioIDs", 0),
+    "radioIdBuf": ("radioIDs", 0), "primaryIdBuf": ("primaryId", 0),
     "tgUsedBuf": ("contactBitmap", 0), "tgBuf": ("contactBanks", 0),
     "smsUsedBuf": ("messageIndex", 0),
     "rxgUsedBuf": ("groupListBitmap", 0), "rxgBuf": ("groupLists", 0),
@@ -173,8 +173,18 @@ def safe_eval(expr):
                            "understands plain integer arithmetic there." % expr.strip())
 
 
-READ_CALL = re.compile(r"(?:const|let|var)\s+(\w+)\s*=\s*await\s+this\._readRegion\(\s*"
-                       r"(0[xX][0-9A-Fa-f]+)\s*,\s*([^;]*?)\)\s*;")
+# `const x = await this._readRegion(0x..., size);` and the fail-soft `_readOptionalRegion(0x...,
+# size, message, warnings)`, optionally guarded as `x = other && await ...`. Only the address and
+# size are captured; the optional call's extra arguments are skipped.
+READ_CALL = re.compile(r"(?:const|let|var)\s+(\w+)\s*=\s*(?:\w+\s*&&\s*)?await\s+this\._read(?:Optional)?Region\(\s*"
+                       r"(0[xX][0-9A-Fa-f]+)\s*,\s*((?:[^,;()]|\([^()]*\))+?)\s*(?:,[^;]*)?\)\s*;")  # size may hold one level of ( )
+LITERAL_READ = re.compile(r"_read(?:Optional)?Region\(\s*0[xX]")
+
+
+def strip_js_comments(js):
+    """Remove // and /* */ comments so commented-out code is neither parsed nor counted."""
+    js = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+    return re.sub(r"(?<!:)//[^\n]*", "", js)   # (?<!:) keeps the // in URLs
 
 
 def app_regions(js):
@@ -201,6 +211,7 @@ def table_check(name, found, ok, detail):
 
 
 def compare(maps, js, model):
+    js = strip_js_comments(js)
     uv = maps[model]
     other = maps["D878UVII" if model == "D878UV" else "D878UV"]
     regions = app_regions(js)
@@ -208,6 +219,14 @@ def compare(maps, js, model):
         raise CompareError("found only %d literal _readRegion calls in the app (expected at least "
                            "%d). The app's code may have changed shape, so this script cannot "
                            "check it." % (len(regions), MIN_APP_REGIONS))
+
+    # Every read call with a literal address must have been recognised. Otherwise a region could
+    # drop out of the comparison unnoticed (as happens when a new read helper is introduced).
+    literal_reads = len(LITERAL_READ.findall(js))
+    if literal_reads != len(regions):
+        raise CompareError("the app has %d region reads with a literal address but this script "
+                           "recognised %d. Update READ_CALL for the new call style."
+                           % (literal_reads, len(regions)))
 
     by_addr = {}
     for name, value in uv.items():

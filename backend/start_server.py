@@ -51,7 +51,8 @@ def main():
         from radio_server import app, radio
 
         print("Starting AT CPS Radio Server...")
-        print("Server will be available at: http://localhost:5000")
+        print("Server will be available at: http://localhost:5001")
+        print("Binds 127.0.0.1 by default; set FLASK_HOST=0.0.0.0 for LAN access (exposes the unauthenticated radio API)")
         print()
         print("Available serial ports:")
         ports = radio.get_available_ports()
@@ -72,7 +73,7 @@ def main():
         print("Press Ctrl+C to stop the server")
         print("=" * 50)
 
-        app.run(debug=False, host='0.0.0.0', port=5000)
+        app.run(debug=False, host=os.environ.get('FLASK_HOST', '127.0.0.1'), port=5001)
 
     except KeyboardInterrupt:
         print("\nServer stopped by user")

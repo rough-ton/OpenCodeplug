@@ -48,8 +48,10 @@ python3 anytone_server.py
 ```
 
 ### **2. Open Web Interface**
-- **Professional Interface**: http://localhost:5000
+- **Professional Interface**: http://localhost:5001
 - **Legacy Interface**: http://localhost:8001/frontend/ (if needed)
+
+> `backend/anytone_server.py` and `backend/radio_server.py` are alternative backends that both use port 5001. Run only one at a time; `anytone_server.py` is the one that serves the web interface.
 
 ### **3. Connect and Read Your Radio**
 1. **Power on your AT-D878UV**

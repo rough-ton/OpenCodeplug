@@ -67,6 +67,11 @@
                   <i class="fa fa-download m-r-xs"></i> Read From Radio
                 </a>
               </li>
+              <li id="menu-disconnect-radio" class="disabled">
+                <a href="#" onclick="disconnectRadio(); return false;">
+                  <i class="fa fa-plug m-r-xs"></i> Disconnect Radio
+                </a>
+              </li>
               <li id="menu-write-radio" class="disabled">
                 <a href="#" onclick="writeToRadio(); return false;">
                   <i class="fa fa-upload m-r-xs"></i> Write To Radio
@@ -127,19 +132,19 @@
             </button>
           </li>
           <li style="padding:8px 4px;">
+            <button id="btn-disconnect-radio" onclick="disconnectRadio(); return false;"
+              class="btn btn-sm btn-default"
+              style="font-weight:600; letter-spacing:0.3px;"
+              disabled title="The radio is not in PC mode">
+              <i class="fa fa-plug m-r-xs"></i> Disconnect
+            </button>
+          </li>
+          <li style="padding:8px 4px;">
             <button id="btn-write-radio" onclick="writeToRadio(); return false;"
               class="btn btn-sm btn-primary"
               style="font-weight:600; letter-spacing:0.3px;"
               disabled title="Read from radio first">
               <i class="fa fa-upload m-r-xs"></i> Write To Radio
-            </button>
-          </li>
-          <li style="padding:8px 4px;">
-            <button id="btn-clear-codeplug" onclick="clearCodeplug(); return false;"
-              class="btn btn-sm btn-default"
-              style="font-weight:600; letter-spacing:0.3px; color:#c0392b;"
-              disabled title="No codeplug loaded">
-              <i class="fa fa-trash m-r-xs"></i> Clear
             </button>
           </li>
         </ul>
@@ -1048,18 +1053,27 @@ document.addEventListener('DOMContentLoaded', async function() {
   function updateCodeplugButtons() {
     var hasCp = !!(window.stateManager && window.stateManager.getActiveCodeplug());
     var writeBtn = document.getElementById('btn-write-radio');
-    var clearBtn = document.getElementById('btn-clear-codeplug');
     var dlItem      = document.getElementById('menu-download-codeplug');
     var menuWrite   = document.getElementById('menu-write-radio');
     var menuClear   = document.getElementById('menu-clear-codeplug');
     if (writeBtn)  { writeBtn.disabled = !hasCp; writeBtn.title = hasCp ? '' : 'Read from radio first'; }
-    if (clearBtn)  { clearBtn.disabled = !hasCp; clearBtn.title = hasCp ? 'Clear loaded codeplug' : 'No codeplug loaded'; }
     if (dlItem)    { dlItem.classList.toggle('disabled', !hasCp); }
     if (menuWrite) { menuWrite.classList.toggle('disabled', !hasCp); }
     if (menuClear) { menuClear.classList.toggle('disabled', !hasCp); }
   }
   document.addEventListener('stateManager:activeCodeplugChanged', updateCodeplugButtons);
   updateCodeplugButtons();
+
+  // Disconnect is available while the radio is in PC mode (after a read, until END or a restart)
+  function updateRadioSessionButtons() {
+    var open = !!(window.anytoneProtocol && window.anytoneProtocol.sessionOpen);
+    var btn  = document.getElementById('btn-disconnect-radio');
+    var item = document.getElementById('menu-disconnect-radio');
+    if (btn)  { btn.disabled = !open; btn.title = open ? 'Take the radio out of PC mode. The radio restarts.' : 'The radio is not in PC mode'; }
+    if (item) { item.classList.toggle('disabled', !open); }
+  }
+  window.addEventListener('cps:radio-session', updateRadioSessionButtons);
+  updateRadioSessionButtons();
 
   // Toast notifications for codeplug events
   document.addEventListener('stateManager:activeCodeplugChanged', function(e) {

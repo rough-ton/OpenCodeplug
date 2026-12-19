@@ -31,6 +31,7 @@
   --color-info:            #1aa3cf;   /* darkened from #23b7e5 — WCAG fix */
   --color-success:         #1e9e3f;   /* darkened from #27c24c — WCAG fix */
   --color-success-action:  #17803a;   /* 5.0:1 with white: filled buttons */
+  --color-info-action:     #0a7391;   /* 5.4:1 with white: filled badges */
   --color-warning:         #b08800;   /* darkened from #fad733 — WCAG fix */
   --color-danger:          #c0392b;
   --color-purple:          #6051b5;
@@ -792,3 +793,31 @@ html[data-theme="dark"] .btn-default:hover:not([disabled]) {
   .cps-progress-bar { transition: none; }
 }
 html[data-theme="dark"] .is-error .cps-modal-status { color: #ff8f84; }
+
+/* ── 16. Tables and list toolbars ─────────────────────────────── */
+/* app.min.css hard-codes #fafbfc on striped cells, which stays white in dark mode. */
+.table-striped > tbody > tr:nth-child(2n+1) > td,
+.table-striped > tbody > tr:nth-child(2n+1) > th {
+  background-color: var(--color-surface-stripe);
+}
+/* Page titles use .text-black, which is invisible on the dark header band. */
+.text-black { color: var(--color-text-primary); }
+
+/* One width for every list search box, instead of 200/220/... inline. */
+.form-control.cps-search {
+  display: inline-block;
+  width: 260px;
+  max-width: 100%;
+}
+
+/* Badges and labels: dark enough fills that white text passes 4.5:1 in both themes. */
+.badge.bg-primary, .label.label-primary { background-color: var(--color-primary-action) !important; color: #fff !important; }
+.badge.bg-success, .label.label-success { background-color: var(--color-success-action) !important; color: #fff !important; }
+.badge.bg-info,    .label.label-info    { background-color: var(--color-info-action)    !important; color: #fff !important; }
+.badge.bg-warning, .label.label-warning { background-color: #8a6500                      !important; color: #fff !important; }
+.badge.bg-danger,  .label.label-danger  { background-color: var(--color-danger)         !important; color: #fff !important; }
+.label.label-default { background-color: var(--color-text-secondary); color: #fff; }
+html[data-theme="dark"] .label.label-default {
+  background-color: var(--color-surface-border);
+  color: var(--color-text-primary);
+}

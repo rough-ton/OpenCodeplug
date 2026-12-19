@@ -3,7 +3,7 @@
     <div class="row">
       <div class="col-sm-6 col-xs-12">
         <h2 class="m-n font-thin h3 text-black">Encryption Code</h2>
-        <small class="text-muted">Basic, AES and ARC4 encryption keys programmed into this radio</small>
+        <small class="text-muted">Basic, Enhanced, AES and ARC4 encryption keys programmed into this radio</small>
       </div>
     </div>
   </div>
@@ -28,6 +28,23 @@
             <table class="table table-condensed m-n">
               <thead><tr><th style="width:44px;">#</th><th>Key</th></tr></thead>
               <tbody id="enc-basic-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="panel panel-default">
+          <div class="panel-heading" style="border-left:3px solid #fad733;">
+            <h4 class="panel-title" style="color:#c9a100;">
+              <i class="fa fa-lock m-r-xs"></i> Enhanced Encryption
+              <small id="enc-enh-count" class="text-muted m-l-sm"></small>
+            </h4>
+          </div>
+          <div class="panel-body p-n">
+            <table class="table table-condensed m-n">
+              <thead><tr><th style="width:44px;">#</th><th>Key</th></tr></thead>
+              <tbody id="enc-enh-body"></tbody>
             </table>
           </div>
         </div>
@@ -81,6 +98,7 @@
     if (!cp) return;
     var dg  = cp.digital || {};
     var bas = dg.encryption      || [];
+    var enh = dg.enhanced_encryption || [];
     var arc = dg.arc4_encryption || [];
     var aes = dg.aes_encryption  || [];
 
@@ -91,6 +109,12 @@
     if (bc) bc.textContent = bas.length ? bas.length+' keys' : '';
     document.getElementById('enc-basic-body').innerHTML = bas.length
       ? bas.map(function(e){ return '<tr><td>'+pad(e.number,3)+'</td><td class="cps-mono">'+esc(e.key)+'</td></tr>'; }).join('')
+      : noData(2);
+
+    var hc = document.getElementById('enc-enh-count');
+    if (hc) hc.textContent = enh.length ? enh.length+' keys' : '';
+    document.getElementById('enc-enh-body').innerHTML = enh.length
+      ? enh.map(function(e){ return '<tr><td>'+pad(e.number,3)+'</td><td class="cps-mono">'+esc(e.key)+'</td></tr>'; }).join('')
       : noData(2);
 
     var ac = document.getElementById('enc-arc4-count');

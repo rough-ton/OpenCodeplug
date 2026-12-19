@@ -12,11 +12,15 @@ overriding some addresses. This script rebuilds that effective address map, pars
   * the only differences between qdmr's D878UV and D878UVII maps.
 
 Standard library only. It needs the four qdmr headers, which it downloads from GitHub at a pinned
-tag (default v0.15.1) or reads from --qdmr-dir. Exit status: 0 all match, 1 a region differs,
-2 the headers could not be loaded.
+tag (default v0.15.1) or reads from --qdmr-dir. Regions are compared against one model's map
+(--model, default D878UV).
+
+Exit status: 0 everything matches, 1 a region or table differs, 2 the comparison could not run
+(qdmr could not be loaded, or the app's code no longer parses as this script expects).
 
     python3 tools/compare_memory_map.py                      # fetch qdmr v0.15.1
     python3 tools/compare_memory_map.py --ref v0.15.1 --json
+    python3 tools/compare_memory_map.py --model D878UVII
     python3 tools/compare_memory_map.py --qdmr-dir ./qdmr-headers
 """
 import argparse
@@ -33,7 +37,23 @@ QDMR_RAW = "https://raw.githubusercontent.com/hmatuschek/qdmr/{ref}/lib/{name}"
 # Inheritance order: each header's Offset overrides the ones before it.
 HEADERS = ["anytone_codeplug.hh", "d868uv_codeplug.hh", "d878uv_codeplug.hh", "d878uv2_codeplug.hh"]
 DEFAULT_REF = "v0.15.1"
+REF_PATTERN = re.compile(r"^[\w.\-/]+$")
 DEFAULT_APP = Path(__file__).resolve().parent.parent / "frontend" / "js" / "anytone-client-pure.js"
+MODELS = ("D878UV", "D878UVII")
+
+# A class-level Offset struct holds memory addresses; element-level ones hold small field offsets.
+# This is the smallest address that tells them apart.
+CLASS_OFFSET_MIN_ADDRESS = 0x01000000
+# Values below this are strides and sizes (betweenChannelBanks and the like), not region starts.
+REGION_MIN_ADDRESS = 0x00040000
+# The app makes about 50 literal _readRegion calls. Far fewer means its code changed shape and
+# the regex no longer sees it, which must not be reported as "all match".
+MIN_APP_REGIONS = 30
+# Scan lists are 250 entries, 16 to a bank, in the app's address formula.
+SCAN_LISTS, SCAN_LISTS_PER_BANK = 250, 16
+# Names the checks below rely on. A qdmr ref without them cannot be compared.
+REQUIRED_NAMES = ("channelBanks", "betweenChannelBanks", "messageBanks", "betweenMessageBanks",
+                  "scanListBanks", "betweenScanListBanks", "betweenScanLists")
 
 # What each app variable is, in qdmr's terms: label -> (qdmr Offset name, byte delta from it).
 # The names come from reading the app's parsers beside qdmr's headers, so this table is the
@@ -74,32 +94,37 @@ NOT_IN_QDMR = {
     "gpsTplBuf": "GPS message template after the analog APRS message",
 }
 
+
+class CompareError(Exception):
+    """The comparison could not run. Reported with exit status 2."""
+
+
 # ── qdmr side ─────────────────────────────────────────────────────────────────
 
 OFFSET_BLOCK = re.compile(r"struct\s+Offset\s*(?::\s*(?:public\s+)?[\w:]+)?\s*\{(.*?)\n\s*\};", re.S)
-CONSTANT = re.compile(r"static\s+constexpr\s+unsigned\s+int\s+(\w+)\s*\(\)\s*\{\s*return\s+"
-                      r"(0[xX][0-9A-Fa-f]+|\d+)\s*;\s*\}")
+CONSTANT = re.compile(r"static\s+constexpr\s+(?:unsigned(?:\s+int)?|uint32_t|uint64_t|size_t)\s+"
+                      r"(\w+)\s*\(\)\s*\{\s*return\s+(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*\s*;\s*\}")
 
 
 def load_header(name, ref, local_dir):
-    if local_dir:
-        return (Path(local_dir) / name).read_text()
-    url = QDMR_RAW.format(ref=ref, name=name)
-    with urllib.request.urlopen(url, timeout=30) as resp:
-        return resp.read().decode("utf-8")
+    try:
+        if local_dir:
+            return (Path(local_dir) / name).read_text(encoding="utf-8")
+        with urllib.request.urlopen(QDMR_RAW.format(ref=ref, name=name), timeout=30) as resp:
+            return resp.read().decode("utf-8")
+    except (urllib.error.URLError, OSError, UnicodeDecodeError) as err:
+        where = local_dir or "ref %r" % ref
+        raise CompareError("could not load %s from %s: %s" % (name, where, err))
 
 
 def class_offsets(text):
-    """Address constants from the class-level Offset structs in one header.
-
-    Element-level Offset structs hold small field offsets. A class-level one holds memory
-    addresses, so it is the one containing a value of 0x01000000 or more.
-    """
+    """Address constants from the class-level Offset structs in one header."""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)  # block comments
+    text = re.sub(r"//[^\n]*", "", text)                # a commented-out constant is not an address
     found = {}
-    text = re.sub(r"//[^\n]*", "", text)  # a commented-out constant is not a real address
     for block in OFFSET_BLOCK.findall(text):
-        consts = {n: int(v, 0) for n, v in CONSTANT.findall(block)}
-        if consts and max(consts.values()) >= 0x01000000:
+        consts = {n: int(v.rstrip("uUlL"), 0) for n, v in CONSTANT.findall(block)}
+        if consts and max(consts.values()) >= CLASS_OFFSET_MIN_ADDRESS:
             found.update(consts)
     return found
 
@@ -108,10 +133,21 @@ def build_maps(ref, local_dir):
     """Effective address maps: {'D878UV': {...}, 'D878UVII': {...}}."""
     merged, per_header = {}, {}
     for name in HEADERS:
+        constants = class_offsets(load_header(name, ref, local_dir))
+        # anytone_codeplug.hh holds no class-level addresses itself; every other header must.
+        if not constants and name != HEADERS[0]:
+            raise CompareError("found no address constants in %s. The header may be laid out "
+                               "differently at this ref." % name)
         merged = dict(merged)
-        merged.update(class_offsets(load_header(name, ref, local_dir)))
+        merged.update(constants)
         per_header[name] = dict(merged)
-    return {"D878UV": per_header["d878uv_codeplug.hh"], "D878UVII": per_header["d878uv2_codeplug.hh"]}
+    maps = {"D878UV": per_header["d878uv_codeplug.hh"], "D878UVII": per_header["d878uv2_codeplug.hh"]}
+    for model, table in maps.items():
+        missing = [n for n in REQUIRED_NAMES if n not in table]
+        if missing:
+            raise CompareError("the qdmr %s map has no %s. The headers at this ref may be laid out "
+                               "differently from what this script parses." % (model, ", ".join(missing)))
+    return maps
 
 # ── app side ──────────────────────────────────────────────────────────────────
 
@@ -128,8 +164,12 @@ def safe_eval(expr):
             return node.value
         if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
             return _OPS[type(node.op)](walk(node.left), walk(node.right))
-        raise ValueError("unsupported size expression: " + expr)
-    return walk(ast.parse(expr.strip(), mode="eval"))
+        raise ValueError("unsupported size expression")
+    try:
+        return walk(ast.parse(expr.strip(), mode="eval"))
+    except (ValueError, SyntaxError, ZeroDivisionError):
+        raise CompareError("cannot read the size %r in a _readRegion call. The script only "
+                           "understands plain integer arithmetic there." % expr.strip())
 
 
 READ_CALL = re.compile(r"(?:const|let|var)\s+(\w+)\s*=\s*await\s+this\._readRegion\(\s*"
@@ -137,16 +177,14 @@ READ_CALL = re.compile(r"(?:const|let|var)\s+(\w+)\s*=\s*await\s+this\._readRegi
 
 
 def app_regions(js):
-    out = []
-    for label, addr, size in READ_CALL.findall(js):
-        out.append({"label": label, "address": int(addr, 16), "size": safe_eval(size)})
-    return out
+    return [{"label": label, "address": int(addr, 16), "size": safe_eval(size)}
+            for label, addr, size in READ_CALL.findall(js)]
 
 
-def hex_list(js, anchor):
-    """Hex literals in the array that follows `anchor` (e.g. 'CHANNEL_SECTIONS = [')."""
-    m = re.search(re.escape(anchor) + r"(.*?)\]", js, re.S)
-    return [int(h, 16) for h in re.findall(r"0[xX][0-9A-Fa-f]+", m.group(1))] if m else []
+def hex_list(js, name):
+    """Hex literals in the array assigned to `name`, or None if the assignment is not found."""
+    m = re.search(r"\b" + re.escape(name) + r"\s*=\s*\[([^\]]*)\]", js)
+    return [int(h, 16) for h in re.findall(r"0[xX][0-9A-Fa-f]+", m.group(1))] if m else None
 
 # ── comparison ────────────────────────────────────────────────────────────────
 
@@ -155,13 +193,26 @@ def hx(n):
     return "0x%08X" % n
 
 
-def compare(maps, js):
-    uv, uv2 = maps["D878UV"], maps["D878UVII"]
+def table_check(name, found, ok, detail):
+    """A computed-table check. state is MATCH, DIFF, or NOT_FOUND when the app code did not parse."""
+    state = "NOT_FOUND" if not found else ("MATCH" if ok else "DIFF")
+    return {"name": name, "state": state, "detail": detail}
+
+
+def compare(maps, js, model):
+    uv = maps[model]
+    other = maps["D878UVII" if model == "D878UV" else "D878UV"]
+    regions = app_regions(js)
+    if len(regions) < MIN_APP_REGIONS:
+        raise CompareError("found only %d literal _readRegion calls in the app (expected at least "
+                           "%d). The app's code may have changed shape, so this script cannot "
+                           "check it." % (len(regions), MIN_APP_REGIONS))
+
     by_addr = {}
     for name, value in uv.items():
         by_addr.setdefault(value, []).append(name)
     rows = []
-    for r in app_regions(js):
+    for r in regions:
         label, addr = r["label"], r["address"]
         row = {"label": label, "address": hx(addr), "size": r["size"], "notes": []}
         if label in NOT_IN_QDMR:
@@ -179,47 +230,54 @@ def compare(maps, js):
                 row["status"] = "MATCH" if want == addr else "DIFF"
                 if want != addr:
                     row["detail"] = "app reads %s, qdmr has %s" % (hx(addr), hx(want))
-                if uv2.get(name) != uv.get(name):
-                    row["notes"].append("differs on D878UVII: %s" % hx(uv2.get(name, 0) + delta))
+                if other.get(name) != uv.get(name):
+                    row["notes"].append("differs on %s: %s" % (
+                        "D878UVII" if model == "D878UV" else "D878UV", hx(other.get(name, 0) + delta)))
         others = [n for n in by_addr.get(addr, []) if label not in EXPECTED or n != EXPECTED[label][0]]
         if others and row["status"] in ("DIFF", "UNMAPPED", "NAME_MISSING"):
             row["notes"].append("this address is %s in qdmr" % ", ".join(sorted(others)))
         rows.append(row)
 
+    seen = {r["label"] for r in regions}
+    stale = sorted((set(EXPECTED) | set(NOT_IN_QDMR)) - seen)
+
+    chan = hex_list(js, "CHANNEL_SECTIONS")
+    sms = hex_list(js, "smsBanks")
     checks = []
-    banks = uv["channelBanks"], uv["betweenChannelBanks"]
-    chan = hex_list(js, "CHANNEL_SECTIONS = [")
-    want = [banks[0] + i * banks[1] for i in range(len(chan))]
-    checks.append(("Channel banks", chan == want and len(chan) == 32,
-                   "%d banks, first %s, stride %s" % (len(chan), hx(chan[0]) if chan else "-", hx(banks[1]))))
-    sms = hex_list(js, "const smsBanks    = [") or hex_list(js, "const smsBanks = [")
-    want = [uv["messageBanks"] + i * uv["betweenMessageBanks"] for i in range(len(sms))]
-    checks.append(("Prefab SMS banks", bool(sms) and sms == want,
-                   "%d banks, first %s, stride %s" % (len(sms), hx(sms[0]) if sms else "-",
-                                                      hx(uv["betweenMessageBanks"]))))
-    m = re.search(r"0x([0-9A-Fa-f]+)\s*\+\s*Math\.floor\(i\s*/\s*16\)\s*\*\s*0x([0-9A-Fa-f]+)"
-                  r"\s*\+\s*\(i\s*%\s*16\)\s*\*\s*0x([0-9A-Fa-f]+)", js)
+    want = [uv["channelBanks"] + i * uv["betweenChannelBanks"] for i in range(len(chan or []))]
+    checks.append(table_check("Channel banks", chan, chan == want and len(chan or []) == 32,
+                              "%d banks, first %s, stride %s" % (len(chan or []), hx(chan[0]) if chan else "-",
+                                                                 hx(uv["betweenChannelBanks"]))))
+    want = [uv["messageBanks"] + i * uv["betweenMessageBanks"] for i in range(len(sms or []))]
+    checks.append(table_check("Prefab SMS banks", sms, sms == want,
+                              "%d banks, first %s, stride %s" % (len(sms or []), hx(sms[0]) if sms else "-",
+                                                                 hx(uv["betweenMessageBanks"]))))
+    m = re.search(r"0x([0-9A-Fa-f]+)\s*\+\s*Math\.floor\(\s*i\s*/\s*%d\s*\)\s*\*\s*0x([0-9A-Fa-f]+)"
+                  r"\s*\+\s*\(\s*i\s*%%\s*%d\s*\)\s*\*\s*0x([0-9A-Fa-f]+)" % (SCAN_LISTS_PER_BANK,
+                                                                               SCAN_LISTS_PER_BANK), js)
     scan_ok = bool(m) and (int(m.group(1), 16), int(m.group(2), 16), int(m.group(3), 16)) == (
         uv["scanListBanks"], uv["betweenScanListBanks"], uv["betweenScanLists"])
-    checks.append(("Scan list addresses", scan_ok,
-                   "base %s, bank stride %s, list stride %s" % (hx(uv["scanListBanks"]),
-                                                                  hx(uv["betweenScanListBanks"]),
-                                                                  hx(uv["betweenScanLists"]))))
+    checks.append(table_check("Scan list addresses", m, scan_ok,
+                              "base %s, bank stride %s, list stride %s" % (
+                                  hx(uv["scanListBanks"]), hx(uv["betweenScanListBanks"]), hx(uv["betweenScanLists"]))))
 
-    read_ranges = [(r["address"], r["address"] + r["size"]) for r in app_regions(js)]
-    for start in chan + sms:
+    # Coverage looks at region start addresses only: qdmr does not give sizes in these structs.
+    read_ranges = [(r["address"], r["address"] + r["size"]) for r in regions]
+    for start in (chan or []) + (sms or []):
         read_ranges.append((start, start + 8192))
-    read_ranges.append((uv["scanListBanks"], uv["scanListBanks"] + 0x40000 * 16))
-    skip = re.compile(r"^(between|size)|Limit$")
+    banks = -(-SCAN_LISTS // SCAN_LISTS_PER_BANK)
+    read_ranges.append((uv["scanListBanks"], uv["scanListBanks"] + banks * uv["betweenScanListBanks"]))
+    stride_or_size = re.compile(r"^(between|size)")
     unread = sorted((v, n) for n, v in uv.items()
-                    if not skip.search(n) and v >= 0x00040000
+                    if not stride_or_size.search(n) and v >= REGION_MIN_ADDRESS
                     and not any(lo <= v < hi for lo, hi in read_ranges))
-    diff_uv2 = {n: (uv.get(n), uv2[n]) for n in uv2 if uv.get(n) != uv2[n]}
-    return rows, checks, unread, diff_uv2
+    diff_models = {n: (uv.get(n), other.get(n)) for n in set(uv) | set(other) if uv.get(n) != other.get(n)}
+    return rows, checks, unread, diff_models, stale
 
 
-def render(rows, checks, unread, diff_uv2, ref):
-    lines = ["# AT CPS memory map vs qdmr %s\n" % ref,
+def render(rows, checks, unread, diff_models, stale, ref, model):
+    other = "D878UVII" if model == "D878UV" else "D878UV"
+    lines = ["# AT CPS memory map vs qdmr %s (%s)\n" % (ref, model),
              "| App variable | App address | Size | qdmr | Status |", "|---|---|---|---|---|"]
     for r in rows:
         status = r["status"] + (" (" + r["detail"] + ")" if r.get("detail") and r["status"] != "MATCH" else "")
@@ -228,16 +286,19 @@ def render(rows, checks, unread, diff_uv2, ref):
     for r in rows:
         for n in r["notes"]:
             lines.append("- `%s`: %s" % (r["label"], n))
+    for label in stale:
+        lines.append("- `%s` is in this script's mapping but the app no longer reads it" % label)
     lines += ["", "## Computed address tables"]
-    for name, ok, detail in checks:
-        lines.append("- %s: %s (%s)" % (name, "MATCH" if ok else "DIFF", detail))
-    lines += ["", "## qdmr regions the app does not read"]
+    for c in checks:
+        lines.append("- %s: %s (%s)" % (c["name"], c["state"], c["detail"]))
+    lines += ["", "## qdmr regions the app does not read (by start address)"]
     for value, name in unread:
         lines.append("- %s %s" % (hx(value), name))
-    lines += ["", "## D878UV vs D878UVII in qdmr"]
-    if diff_uv2:
-        for n, (a, b) in sorted(diff_uv2.items()):
-            lines.append("- %s: D878UV %s, D878UVII %s" % (n, hx(a) if a is not None else "-", hx(b)))
+    lines += ["", "## %s vs %s in qdmr" % (model, other)]
+    if diff_models:
+        for n, (a, b) in sorted(diff_models.items()):
+            lines.append("- %s: %s %s, %s %s" % (n, model, hx(a) if a is not None else "-",
+                                                 other, hx(b) if b is not None else "-"))
     else:
         lines.append("- no differences")
     counts = {}
@@ -247,15 +308,17 @@ def render(rows, checks, unread, diff_uv2, ref):
     return "\n".join(lines)
 
 
-def fail(message):
-    """Exit 2: the comparison could not run (distinct from 1, a region differs)."""
-    sys.stderr.write(message + "\n")
-    sys.exit(2)
+def ref_arg(value):
+    if not REF_PATTERN.match(value):
+        raise argparse.ArgumentTypeError("a git tag or commit, letters, digits and . _ - / only")
+    return value
 
 
 def main():
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    p.add_argument("--ref", default=DEFAULT_REF, help="qdmr git tag or commit (default %s)" % DEFAULT_REF)
+    p.add_argument("--ref", type=ref_arg, default=DEFAULT_REF,
+                   help="qdmr git tag or commit (default %s)" % DEFAULT_REF)
+    p.add_argument("--model", choices=MODELS, default="D878UV", help="which qdmr map to compare against")
     p.add_argument("--qdmr-dir", help="read the four qdmr headers from this directory instead of GitHub")
     p.add_argument("--app", default=str(DEFAULT_APP), help="path to anytone-client-pure.js")
     p.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
@@ -263,20 +326,29 @@ def main():
 
     try:
         maps = build_maps(args.ref, args.qdmr_dir)
-    except urllib.error.URLError as err:  # HTTPError is a subclass
-        fail("Could not download the qdmr headers for ref %r: %s" % (args.ref, err))
-    except OSError as err:
-        fail("Could not read the qdmr headers: %s" % err)
-    js = Path(args.app).read_text()
-    rows, checks, unread, diff_uv2 = compare(maps, js)
+        try:
+            js = Path(args.app).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as err:
+            raise CompareError("could not read the app file %s: %s" % (args.app, err))
+        rows, checks, unread, diff_models, stale = compare(maps, js, args.model)
+    except CompareError as err:
+        sys.stderr.write("error: %s\n" % err)
+        sys.exit(2)
+
+    failed = (any(r["status"] in ("DIFF", "NAME_MISSING") for r in rows)
+              or any(c["state"] == "DIFF" for c in checks))
+    unparsed = any(c["state"] == "NOT_FOUND" for c in checks)
     if args.json:
-        print(json.dumps({"ref": args.ref, "regions": rows,
-                          "checks": [{"name": n, "ok": ok, "detail": d} for n, ok, d in checks],
+        print(json.dumps({"ref": args.ref, "model": args.model, "regions": rows, "checks": checks,
+                          "stale_mapping_entries": stale,
                           "qdmr_unread": [{"address": hx(v), "name": n} for v, n in unread],
-                          "d878uv_vs_d878uvii": {n: [a, b] for n, (a, b) in diff_uv2.items()}}, indent=2))
+                          "model_differences": {n: [a, b] for n, (a, b) in diff_models.items()}}, indent=2))
     else:
-        print(render(rows, checks, unread, diff_uv2, args.ref))
-    failed = any(r["status"] in ("DIFF", "NAME_MISSING") for r in rows) or any(not ok for _, ok, _ in checks)
+        print(render(rows, checks, unread, diff_models, stale, args.ref, args.model))
+    if unparsed:
+        sys.stderr.write("error: could not find a computed address table in the app code, so it was "
+                         "not checked (see NOT_FOUND above).\n")
+        sys.exit(2)
     sys.exit(1 if failed else 0)
 
 

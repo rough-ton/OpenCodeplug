@@ -490,9 +490,10 @@ class AnyToneProtocol {
             const rxgBuf      = await this._readRegion(0x02980000, 250 * 512);
             const rx_group_list = this._parseRxGroupList(rxgUsedBuf, rxgBuf);
 
-            // Encryption (basic/enhanced): 32 entries × 40 bytes at 0x024c1800
-            const basicEncBuf = await this._readRegion(0x024c1700, 32 * 2);
-            const encryption  = this._parseBasicEncryption(basicEncBuf);
+            // Encryption codes: basic keys (32 × 2 bytes at 0x024c1700, optional) and
+            // enhanced keys (32 entries × 40 bytes at 0x024c1800)
+            const basicEncBuf = await this._readOptionalRegion(0x024c1700, 32 * 2, 'The basic encryption keys were not read', warnings);
+            const encryption  = basicEncBuf ? this._parseBasicEncryption(basicEncBuf) : [];
             const encBuf      = await this._readRegion(0x024c1800, 32 * 40);
             const enhanced_encryption = this._parseEnhancedEncryption(encBuf);
 
@@ -2251,7 +2252,6 @@ class AnyToneProtocol {
         }
     }
 
-    /** Decode 4-byte BCD frequency (10 Hz resolution) to MHz. */
     /**
      * Auto reset time of the 2-Tone, 5-Tone and DTMF settings, as the string shown in the views.
      * AnyTone's change log for D878UV V1.24 raised its maximum to 250 s (its example is 25 s), so the
@@ -2259,11 +2259,12 @@ class AnyToneProtocol {
      */
     _autoResetSeconds(raw) {
         const info = this.radioInfo || {};
-        const fw = /^V(\d)(\d\d)$/.exec(info.firmware || '');
-        const old = info.model === 'ID878UV' && fw && (Number(fw[1]) * 100 + Number(fw[2])) < 124;
+        const digits = String(info.firmware || '').replace(/\D/g, '');   // "V121", "V1.21" and " V121 " all give 121
+        const old = info.model === 'ID878UV' && digits.length === 3 && Number(digits) < 124;
         return old ? (raw / 10).toFixed(1) : String(raw);
     }
 
+    /** Decode 4-byte BCD frequency (10 Hz resolution) to MHz. */
     _bcdToMHz(buf, offset) {
         let hz10 = 0;
         for (let i = 0; i < 4; i++) {

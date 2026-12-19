@@ -32,6 +32,7 @@
   --color-success:         #1e9e3f;   /* darkened from #27c24c — WCAG fix */
   --color-success-action:  #17803a;   /* 5.0:1 with white: filled buttons */
   --color-info-action:     #0a7391;   /* 5.4:1 with white: filled badges */
+  --color-warning-action:  #8a6500;   /* 5.3:1 with white: filled badges and banner icon */
   --color-warning:         #b08800;   /* darkened from #fad733 — WCAG fix */
   --color-danger:          #c0392b;
   --color-purple:          #6051b5;
@@ -43,6 +44,8 @@
   --color-surface-light:   #f4f7fb;
   --color-surface-border:  #e0e6ef;
   --color-surface-stripe:  #f8fafc;
+  --color-surface-hover:   #e9f0fa;
+  --color-selected-bg:     rgba(58,123,213,0.18);
   --sidebar-bg:            #2e3344;
   --sidebar-text:          #c4c7d0;   /* 6.1:1 on sidebar-bg — WCAG AA */
   --sidebar-text-active:   #ffffff;
@@ -527,7 +530,7 @@ td, th, .form-control, .badge, .db-stat-num, .db-stat-lbl, .cps-num {
   background: #fff7e0;
   color: #4a3a00;
 }
-.cps-banner-warning > i { color: #8a6500; }
+.cps-banner-warning > i { color: var(--color-warning-action); }
 
 /* ── 13. Dark Mode (manual — activated by html[data-theme="dark"]) ─ */
 html[data-theme="dark"] {
@@ -539,6 +542,8 @@ html[data-theme="dark"] {
   --color-surface-light:   #252b3b;
   --color-surface-border:  #334155;
   --color-surface-stripe:  #222838;
+  --color-surface-hover:   #2a3350;
+  --color-selected-bg:     rgba(74,158,219,0.30);
   --skeleton-base:         #2a3147;
   --skeleton-shine:        #313852;
   --sidebar-bg:            #161c28;
@@ -572,14 +577,6 @@ html[data-theme="dark"] .table > tbody > tr > td {
   border-color: var(--color-surface-border) !important;
   color: var(--color-text-body) !important;
 }
-/* Scoped to avoid overriding JS-set inline background on selected rows */
-html[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd):not([style*="background"]) {
-  background-color: #222838 !important;
-}
-html[data-theme="dark"] .table-hover > tbody > tr:hover {
-  background-color: rgba(74,158,219,0.12) !important;
-}
-
 html[data-theme="dark"] .app-header.navbar,
 html[data-theme="dark"] .navbar-header.bg-dark  { background-color: #0f1520 !important; }
 html[data-theme="dark"] .collapse.navbar-collapse { background-color: #0f1520 !important; }
@@ -795,10 +792,22 @@ html[data-theme="dark"] .btn-default:hover:not([disabled]) {
 html[data-theme="dark"] .is-error .cps-modal-status { color: #ff8f84; }
 
 /* ── 16. Tables and list toolbars ─────────────────────────────── */
-/* app.min.css hard-codes #fafbfc on striped cells, which stays white in dark mode. */
-.table-striped > tbody > tr:nth-child(2n+1) > td,
-.table-striped > tbody > tr:nth-child(2n+1) > th {
+/* Stripe and hover live on the row, with transparent cells, so hover shows on odd rows too.
+   (app.min.css put an opaque #fafbfc on odd cells, which also hid the hover colour.) */
+.table-striped > tbody > tr:nth-child(2n+1):not(.info):not(.active) > td,
+.table-striped > tbody > tr:nth-child(2n+1):not(.info):not(.active) > th {
+  background-color: transparent;
+}
+/* Selected rows (Bootstrap .info or .active) keep a visible highlight in both themes. */
+.table > tbody > tr.info > td,
+.table > tbody > tr.active > td {
+  background-color: var(--color-selected-bg);
+}
+.table-striped > tbody > tr:nth-child(2n+1) {
   background-color: var(--color-surface-stripe);
+}
+.table-hover > tbody > tr:hover {
+  background-color: var(--color-surface-hover);
 }
 /* Page titles use .text-black, which is invisible on the dark header band. */
 .text-black { color: var(--color-text-primary); }
@@ -814,7 +823,7 @@ html[data-theme="dark"] .is-error .cps-modal-status { color: #ff8f84; }
 .badge.bg-primary, .label.label-primary { background-color: var(--color-primary-action) !important; color: #fff !important; }
 .badge.bg-success, .label.label-success { background-color: var(--color-success-action) !important; color: #fff !important; }
 .badge.bg-info,    .label.label-info    { background-color: var(--color-info-action)    !important; color: #fff !important; }
-.badge.bg-warning, .label.label-warning { background-color: #8a6500                      !important; color: #fff !important; }
+.badge.bg-warning, .label.label-warning { background-color: var(--color-warning-action) !important; color: #fff !important; }
 .badge.bg-danger,  .label.label-danger  { background-color: var(--color-danger)         !important; color: #fff !important; }
 .label.label-default { background-color: var(--color-text-secondary); color: #fff; }
 html[data-theme="dark"] .label.label-default {

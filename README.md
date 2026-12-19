@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/ham-radio-horizons.png" alt="OpenCodeplug: Ham Radio Horizons" width="100%">
+</p>
+
 # OpenCodeplug
 
 [![Build Image](https://github.com/rough-ton/OpenCodeplug/actions/workflows/image.yml/badge.svg)](https://github.com/rough-ton/OpenCodeplug/actions/workflows/image.yml)

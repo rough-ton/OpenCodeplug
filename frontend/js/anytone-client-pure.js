@@ -348,9 +348,17 @@ class AnyToneProtocol {
             const encBuf      = await this._readRegion(0x024c1800, 32 * 40);
             const encryption  = this._parseEncryption(encBuf);
 
-            // ARC4 / Basic Privacy: 16 entries × 36 bytes at 0x024c1500
-            const arc4Buf     = await this._readRegion(0x024c1500, 16 * 36);
-            const arc4_encryption = this._parseARC4Encryption(arc4Buf);
+            // ARC4 keys (qdmr D878UVCodeplug): 255 records of 16 bytes at 0x025c0c00, and a 32-byte
+            // in-use bitmap right after them at 0x025c1c00. Firmware without ARC4 may not answer
+            // for this area, which must not fail the whole read, so an error here gives no keys.
+            let arc4_encryption = [];
+            try {
+                const arc4Buf     = await this._readRegion(0x025c0c00, 255 * 16);
+                const arc4UsedBuf = await this._readRegion(0x025c1c00, 32);
+                arc4_encryption = this._parseARC4Encryption(arc4UsedBuf, arc4Buf);
+            } catch (err) {
+                console.warn('ARC4 keys not read:', err.message);
+            }
 
             // AES Encryption: 255 entries × 64 bytes at 0x024c4000
             const aesBuf      = await this._readRegion(0x024c4000, 255 * 64);
@@ -369,7 +377,9 @@ class AnyToneProtocol {
             const ftEncBuf       = await this._readRegion(0x024c0000, 100 * 32);
             const ftUsedBuf      = await this._readRegion(0x024c0c80, 16);
             const ftInfoBuf      = await this._readRegion(0x024c0d00, 16 * 32);
-            const ftGenBuf       = await this._readRegion(0x024c1020, 112);
+            // General settings block is 0x80 bytes at 0x024c1000 (qdmr FiveToneSettingsElement); the
+            // fields start at +0x20, which _parseFiveTone accounts for.
+            const ftGenBuf       = await this._readRegion(0x024c1000, 0x80);
             const five_tone      = this._parseFiveTone(ftEncBuf, ftUsedBuf, ftInfoBuf, ftGenBuf);
 
             // 2-Tone: encode (24×16), encode used (4), decode (24×32), decode used (4), general (16)
@@ -1144,7 +1154,7 @@ class AnyToneProtocol {
     //   0x0a TL PI AR DF SS ?? SC ST
     //   0x12 DT FD PT
     _parseFiveTone(encBuf, usedBuf, infoBuf, genBuf) {
-        const STANDARDS = ['ZVEI1','ZVEI2','ZVEI3','PZVEI','DZVEI','PDZVEI','CCIR1','CCIR2','VDEW','EEA','EIA','EURO','NZS','MODAT','CCITT','EEA2'];
+        const STANDARDS = ['ZVEI1','ZVEI2','ZVEI3','PZVEI','DZVEI','PDZVEI','CCIR1','CCIR2','PCCIR','EEA','EuroSignal','NATEL','MODAT','CCITT','EIA'];  // qdmr FiveToneIDElement::Standard
         const DEC_RESP  = ['None','Beep Tone','Beep Tone & Respond'];
         const FUNC_OPT  = ['Squelch Off','Call All','Emergency Alarm','Remotely Kill','Remotely Stun','Remotely Wake Up','Group Call'];
         const bcdId = (buf, off, len) => {
@@ -1182,23 +1192,26 @@ class AnyToneProtocol {
             info_ids.push({ number: i+1, function: FUNC_OPT[fo] ?? fo, decode_response: DEC_RESP[dr] ?? dr, info_id: id, name: fn });
         }
 
-        const g = genBuf;
+        // General settings: 0x80 bytes at 0x024c1000. Byte 0x20 is unused and the fields follow it
+        // (qdmr anytone_5tonesettings.txt, and the hex dump in anytone-flash-tools).
+        const g = genBuf.subarray(0x20);
+        const stopCode = (v) => v === 0 ? 'Off' : (v >= 10 && v <= 15 ? String.fromCharCode(0x41 + v - 10) : String(v));
         const general = {
-            decode_response:    DEC_RESP[g[0x00]]          ?? g[0x00],
-            decode_standard:    STANDARDS[g[0x01]]         ?? g[0x01],
-            decode_id_length:   g[0x02],
-            decode_time_ms:     g[0x03],
-            self_id:            bcdId(g, 0x04, 7),
-            time_lapse_ms:      g[0x0a] * 10,
-            ptt_id:             g[0x0b] === 0 ? 'Off' : g[0x0b],
-            auto_reset_s:       (g[0x0c] / 10).toFixed(1),
-            first_delay_ms:     g[0x0d] * 10,
-            side_tone:          g[0x0e] ? 'On' : 'Off',
-            stop_code:          g[0x10] === 0 ? 'Off' : String.fromCharCode(g[0x10] + 0x41),
-            stop_time_ms:       g[0x11] * 10,
-            decode_time2_ms:    g[0x12] * 10,
-            first_delay2_ms:    g[0x13] * 10,
-            pre_time_ms:        g[0x14] * 10,
+            decode_response:    DEC_RESP[g[0x01]]          ?? g[0x01],
+            decode_standard:    STANDARDS[g[0x02]]         ?? g[0x02],
+            decode_id_length:   g[0x03],
+            decode_time_ms:     g[0x04],
+            self_id:            bcdId(g, 0x05, Math.min(g[0x03], 14)),
+            time_lapse_ms:      g[0x0c] * 10,
+            ptt_id:             g[0x0d] === 0 ? 'Off' : g[0x0d],
+            auto_reset_s:       (g[0x0e] / 10).toFixed(1),
+            first_delay_ms:     g[0x0f] * 10,
+            side_tone:          g[0x10] ? 'On' : 'Off',
+            stop_code:          stopCode(g[0x12]),
+            stop_time_ms:       g[0x13] * 10,
+            decode_time2_ms:    g[0x14] * 10,
+            first_delay2_ms:    g[0x15] * 10,
+            pre_time_ms:        g[0x16] * 10,
         };
 
         return { encode_list, info_ids, general };
@@ -1458,17 +1471,18 @@ class AnyToneProtocol {
 
     // ARC4 / Basic Privacy: 16 entries × 36 bytes at 0x024c1500
     // Layout: KE(2 hex key) + NA(32 ASCII name) + padding(2)
-    _parseARC4Encryption(buf) {
+    // ARC4 key slots: bit i of the bitmap (least significant bit first) marks slot i in use. A slot
+    // is 16 bytes: [id + 1][5-byte key][unused]; id byte 0 means empty. Layout from qdmr
+    // D878UVCodeplug::ARC4EncryptionKeyElement. The radio stores no name for these keys.
+    _parseARC4Encryption(usedBuf, keyBuf) {
         const list = [];
-        for (let i = 0; i < 16; i++) {
-            const off = i * 36;
-            if (buf[off] === 0xFF && buf[off+1] === 0xFF) continue;
-            if (buf[off] === 0x00 && buf[off+1] === 0x00) continue;
-            const key = buf[off].toString(16).padStart(2,'0') + buf[off+1].toString(16).padStart(2,'0');
-            let name = '';
-            for (let j = off+2; j < off+34 && buf[j] !== 0x00 && buf[j] !== 0xFF; j++)
-                name += String.fromCharCode(buf[j]);
-            list.push({ number: i + 1, key: key.toUpperCase(), name: name.trim() || null });
+        for (let i = 0; i < 255; i++) {
+            if (!(usedBuf[i >> 3] & (1 << (i & 7)))) continue;
+            const off = i * 16;
+            if (keyBuf[off] === 0x00) continue;
+            let key = '';
+            for (let j = 1; j <= 5; j++) key += keyBuf[off + j].toString(16).padStart(2, '0');
+            list.push({ number: keyBuf[off], key: key.toUpperCase(), name: null });
         }
         return list;
     }

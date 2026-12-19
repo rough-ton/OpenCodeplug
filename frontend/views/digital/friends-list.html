@@ -27,7 +27,7 @@
           </thead>
           <tbody id="fl-body">
             <tr><td colspan="3" class="text-center text-muted" style="padding:40px 0;">
-              <i class="fa fa-heart fa-2x"></i><p class="m-t-sm">No friends — read from radio first</p>
+              <i class="fa fa-heart fa-2x"></i><p class="m-t-sm">Friends are not read — see below</p>
             </td></tr>
           </tbody>
         </table>
@@ -46,8 +46,8 @@
     if (!list.length) {
       tbody.innerHTML = '<tr><td colspan="3"><div class="cps-empty-state">'
         + '<i class="fas fa-heart cps-empty-icon"></i>'
-        + '<h4>No Friends Found</h4>'
-        + '<p>Use <strong>File → Read From Radio</strong> to load your friends list.</p>'
+        + '<h4>Friends are not read</h4>'
+        + '<p>A radio keeps its friend flags in its digital contact database (the callsign list), which this app does not read yet. Friends are not shown here.</p>'
         + '</div></td></tr>';
       return;
     }

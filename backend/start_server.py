@@ -72,7 +72,7 @@ def main():
         print("Press Ctrl+C to stop the server")
         print("=" * 50)
 
-        app.run(debug=False, host='0.0.0.0', port=5001)
+        app.run(debug=False, host=os.environ.get('FLASK_HOST', '127.0.0.1'), port=5001)
 
     except KeyboardInterrupt:
         print("\nServer stopped by user")

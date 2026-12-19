@@ -326,7 +326,8 @@ class AnyToneProtocol {
             // Master ID: the primary radio ID if the radio has one, else the radio ID list entry
             // chosen by settings byte 0x1f (0-based).
             const masterIdIdx = settingsMain[0x1f];
-            const listMaster  = radio_id_list[masterIdIdx] ?? (radio_id_list[0] ?? null);
+            // The list skips empty slots, so find the entry by its slot number, not its array position.
+            const listMaster  = radio_id_list.find(e => e.number === masterIdIdx + 1) ?? (radio_id_list[0] ?? null);
             let master_id = listMaster ? { ...listMaster, source: 'radio_id_list' } : null;
             if (primaryId) {
                 const inList = radio_id_list.find(e => e.dmr_id === primaryId.dmr_id);
@@ -1504,7 +1505,7 @@ class AnyToneProtocol {
 
     // Primary radio ID: 0x20 bytes. Layout from qdmr AnytoneCodeplug::PrimaryRadioIdElement:
     // +0 DMR ID as 8 packed BCD digits, big-endian; +4 enabled (1 = on); +5 name, ASCII, up to 26
-    // bytes, NUL padded. Returns null when the element is empty or erased, as qdmr's isValid does
+    // bytes, NUL padded; the name ends at the first byte that is not printable ASCII. Returns null when the element is empty or erased, as qdmr's isValid does
     // (ID 0 or no name).
     _parsePrimaryRadioId(buf) {
         let digits = '';
@@ -1515,7 +1516,7 @@ class AnyToneProtocol {
         }
         const number = parseInt(digits, 10);
         let name = '';
-        for (let j = 5; j < 5 + 26 && buf[j] !== 0x00 && buf[j] !== 0xFF; j++) name += String.fromCharCode(buf[j]);
+        for (let j = 5; j < 5 + 26 && buf[j] >= 0x20 && buf[j] <= 0x7E; j++) name += String.fromCharCode(buf[j]);   // printable ASCII only
         name = name.trim();
         if (!number || !name) return null;
         return { dmr_id: String(number), name, enabled: buf[4] === 0x01 };

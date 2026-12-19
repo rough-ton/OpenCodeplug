@@ -177,7 +177,14 @@ def safe_eval(expr):
 # size, message, warnings)`, optionally guarded as `x = other && await ...`. Only the address and
 # size are captured; the optional call's extra arguments are skipped.
 READ_CALL = re.compile(r"(?:const|let|var)\s+(\w+)\s*=\s*(?:\w+\s*&&\s*)?await\s+this\._read(?:Optional)?Region\(\s*"
-                       r"(0[xX][0-9A-Fa-f]+)\s*,\s*([^,;)]+?)\s*(?:,[^;]*)?\)\s*;")
+                       r"(0[xX][0-9A-Fa-f]+)\s*,\s*((?:[^,;()]|\([^()]*\))+?)\s*(?:,[^;]*)?\)\s*;")  # size may hold one level of ( )
+LITERAL_READ = re.compile(r"_read(?:Optional)?Region\(\s*0[xX]")
+
+
+def strip_js_comments(js):
+    """Remove // and /* */ comments so commented-out code is neither parsed nor counted."""
+    js = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+    return re.sub(r"(?<!:)//[^\n]*", "", js)   # (?<!:) keeps the // in URLs
 
 
 def app_regions(js):
@@ -204,6 +211,7 @@ def table_check(name, found, ok, detail):
 
 
 def compare(maps, js, model):
+    js = strip_js_comments(js)
     uv = maps[model]
     other = maps["D878UVII" if model == "D878UV" else "D878UV"]
     regions = app_regions(js)
@@ -214,7 +222,7 @@ def compare(maps, js, model):
 
     # Every read call with a literal address must have been recognised. Otherwise a region could
     # drop out of the comparison unnoticed (as happens when a new read helper is introduced).
-    literal_reads = len(re.findall(r"_read(?:Optional)?Region\(\s*0[xX]", js))
+    literal_reads = len(LITERAL_READ.findall(js))
     if literal_reads != len(regions):
         raise CompareError("the app has %d region reads with a literal address but this script "
                            "recognised %d. Update READ_CALL for the new call style."

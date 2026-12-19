@@ -39,7 +39,7 @@
     if (!mid) return;
     document.getElementById('mid-dmr-id').textContent = mid.dmr_id || '—';
     document.getElementById('mid-name').textContent   = mid.name   || '';
-    var where = mid.source === 'primary_radio_id' ? 'Primary radio ID' : '';
+    var where = mid.source === 'primary_radio_id' ? 'Primary radio ID' + (mid.primary_enabled ? '' : ' (not enabled on the radio)') : '';
     var entry = mid.number != null ? 'Entry #' + mid.number + ' in Radio ID List' : '';
     document.getElementById('mid-number').textContent = [where, entry].filter(Boolean).join(' · ');
   }

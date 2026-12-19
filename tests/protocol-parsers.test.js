@@ -105,6 +105,12 @@ test('primary radio ID: an empty, erased or invalid element gives null', () => {
     assert.strictEqual(protocol._parsePrimaryRadioId(primaryIdBlock({ id: [0x03, 0x1a, 0x34, 0x56] })), null); // not BCD
 });
 
+test('primary radio ID: the name stops at the first non-printable byte', () => {
+    const bad = primaryIdBlock({ name: 'Abc' });
+    bad.set([0xe9, 0x58], 8);                         // a high byte after "Abc", then more text
+    assert.strictEqual(parsePrimary(bad).name, 'Abc');
+});
+
 test('primary radio ID: the name stops at the first NUL and is capped at 26 characters', () => {
     const long = primaryIdBlock({ name: 'A'.repeat(27) });   // the most that fits in the 0x20-byte block
     assert.strictEqual(parsePrimary(long).name.length, 26);
@@ -236,6 +242,19 @@ const asyncTests = [
         // entries that are all zero bytes are skipped, so the third slot is the only list entry
         assert.strictEqual(cp.digital.master_id.source, 'radio_id_list');
         assert.strictEqual(cp.digital.master_id.dmr_id, '3111111');
+    }],
+    ['readCodeplug: the settings index picks the entry by slot, even when earlier slots are blank', async () => {
+        const cp = await readWith(async (addr, size) => {
+            const buf = new Uint8Array(size);
+            if (addr === 0x02580000) {                    // slots 1 and 2 used, slot 0 blank
+                buf.set([0x03, 0x11, 0x11, 0x11], 1 * 32); buf.set(Array.from('One', (c) => c.charCodeAt(0)), 1 * 32 + 5);
+                buf.set([0x03, 0x22, 0x22, 0x22], 2 * 32); buf.set(Array.from('Two', (c) => c.charCodeAt(0)), 2 * 32 + 5);
+            }
+            if (addr === 0x02500000) buf[0x1f] = 2;       // the radio's master is slot 2
+            return buf;
+        });
+        assert.strictEqual(cp.digital.master_id.dmr_id, '3222222');
+        assert.strictEqual(cp.digital.master_id.number, 3);
     }],
     ['readCodeplug: a failed primary radio ID read falls back to the list and adds a warning', async () => {
         const cp = await readWith(async (addr, size) => {

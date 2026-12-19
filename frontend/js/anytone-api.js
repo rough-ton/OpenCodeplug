@@ -6,7 +6,7 @@
 
 class AnyToneAPI {
     constructor() {
-        this.baseURL = 'http://localhost:5000/api';
+        this.baseURL = 'http://localhost:5001/api';
         this.connected = false;
         this.currentCodeplug = null;
     }

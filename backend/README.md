@@ -34,7 +34,7 @@ pip install -r requirements.txt
 python radio_server.py
 ```
 
-**Server runs on:** `http://localhost:5000`
+**Server runs on:** `http://localhost:5001`
 
 **API Endpoints:**
 - `GET /api/radio/ports` - Get available serial ports
@@ -104,5 +104,5 @@ For unsupported browsers, use the Python backend option.
 ### Python Backend Issues:
 - Check `pip install -r requirements.txt` completed successfully
 - Verify radio port permissions (Linux/Mac: may need `sudo` or user groups)
-- Check firewall settings for port 5000
+- Check firewall settings for port 5001
 - Review server console output for error messages

@@ -35,8 +35,8 @@ fi
 echo ""
 echo "🔧 Starting AnyTone CPS Backend Server..."
 echo "   - Radio communication: Professional anytone-flash-tools protocol"
-echo "   - Web interface: http://localhost:5000"
-echo "   - API endpoints: http://localhost:5000/api/*"
+echo "   - Web interface: http://localhost:5001"
+echo "   - API endpoints: http://localhost:5001/api/*"
 echo ""
 
 # Start the backend server

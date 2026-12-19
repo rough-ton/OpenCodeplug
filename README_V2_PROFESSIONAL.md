@@ -48,7 +48,7 @@ python3 anytone_server.py
 ```
 
 ### **2. Open Web Interface**
-- **Professional Interface**: http://localhost:5000
+- **Professional Interface**: http://localhost:5001
 - **Legacy Interface**: http://localhost:8001/frontend/ (if needed)
 
 ### **3. Connect and Read Your Radio**

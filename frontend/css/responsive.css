@@ -53,6 +53,8 @@
     transform: none;
     transition-delay: 0s;
   }
+  /* Keep the page behind the drawer from scrolling. */
+  body.cps-nav-open { overflow: hidden; }
   .cps-nav-open .cps-nav-backdrop {
     display: block;
     position: fixed;
@@ -71,20 +73,16 @@
   .navbar-collapse .navbar-nav > a[ui-toggle-class="app-aside-folded"],
   .navbar-collapse > .nav.navbar-nav.hidden-xs { display: none !important; }
 
-  /* Wide data tables scroll inside their card instead of being cut off. */
-  #main-content .table:not(.cps-table-fixed) {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+  /* Wide data tables scroll inside whatever holds them, and keep normal table layout. */
+  #main-content :has(> .table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
   /* Two-pane list and detail views (zone, scan list, roaming zone, RX groups) stack. */
   #main-content .row.m-n[style*="display:flex"],
   #main-content .row.m-n[style*="display: flex"] { flex-wrap: wrap; min-height: 0 !important; }
   #main-content .row.m-n[style*="display:flex"] > [class*="col-md-"],
   #main-content .row.m-n[style*="display: flex"] > [class*="col-md-"] { flex: 0 0 100%; max-width: 100%; }
-  #main-content [style*="border-right"] {
+  #main-content .row.m-n[style*="display:flex"] > [style*="border-right"],
+  #main-content .row.m-n[style*="display: flex"] > [style*="border-right"] {
     border-right: 0 !important;
     border-bottom: 1px solid var(--color-surface-border) !important;
   }

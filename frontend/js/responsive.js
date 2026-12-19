@@ -16,17 +16,29 @@
 
   function isOpen() { return document.body.classList.contains('cps-nav-open'); }
 
-  function setOpen(open, returnFocus) {
+  // Page areas behind the drawer: made inert while it is open so Tab cannot reach them.
+  function setBehindInert(inert) {
+    ['content'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.inert = inert;
+    });
+    var footer = document.querySelector('.app-footer');
+    if (footer) footer.inert = inert;
+  }
+
+  function setOpen(open, returnFocus, byKeyboard) {
     var e = els();
     document.body.classList.toggle('cps-nav-open', open);
+    setBehindInert(open);
     if (e.toggle) {
       e.toggle.setAttribute('aria-expanded', String(open));
       e.toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
     }
     if (open) {
-      // Move focus into the drawer once it is visible: the filter box, or the first link.
+      // Move focus into the drawer once it is visible. The filter box takes focus only for
+      // keyboard users, so a tap on a phone does not pop up the on-screen keyboard.
       setTimeout(function () {
-        var target = e.filter || document.querySelector('#cps-nav a[data-view]');
+        var target = (byKeyboard && e.filter) || document.querySelector('#cps-nav a[data-view]');
         if (target) target.focus();
       }, 0);
     }
@@ -37,7 +49,8 @@
     var e = els();
     if (!e.toggle) return;
 
-    e.toggle.addEventListener('click', function () { setOpen(!isOpen(), false); });
+    // detail is 0 when the click came from the keyboard (Enter or Space).
+    e.toggle.addEventListener('click', function (ev) { setOpen(!isOpen(), false, ev.detail === 0); });
 
     var backdrop = document.getElementById('cps-nav-backdrop');
     if (backdrop) backdrop.addEventListener('click', function () { setOpen(false, true); });

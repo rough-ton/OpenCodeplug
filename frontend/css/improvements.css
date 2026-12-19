@@ -518,7 +518,8 @@ td, th, .form-control, .badge, .db-stat-num, .db-stat-lbl, .cps-num {
   color: var(--color-text-primary);
   line-height: 1.45;
 }
-.cps-banner[hidden] { display: none; }
+/* Bootstrap 3 [hidden] loses to .btn display, so enforce it. */
+[hidden] { display: none !important; }
 .cps-banner > i { margin-top: 3px; }
 .cps-banner-warning {
   border-color: #e0b84a;

@@ -2066,19 +2066,50 @@ window.anytoneProtocol = anytoneProtocol;
  */
 window.readFromRadio = async function () {
     if (!anytoneProtocol.isSupported()) {
-        if (window.cpsToast) {
-            cpsToast('danger', 'Web Serial is not available',
-                'Open this page in Chrome, Edge or Opera on a desktop computer.');
+        const msg = 'Open this page in Chrome, Edge or Opera on a desktop computer.';
+        if (typeof window.cpsToast === 'function') {
+            cpsToast('danger', 'Web Serial is not available', msg);
+        } else {
+            alert('Web Serial is not available.\n\n' + msg);
         }
         return;
     }
 
     document.getElementById('radio-read-modal')?.remove();
+    const opener = document.activeElement;
     document.body.insertAdjacentHTML('beforeend', _radioReadModalHTML());
 
     const el = (id) => document.getElementById(id);
     const modal = el('radio-read-modal');
     modal.focus();
+
+    const isDone = () => { const b = el('rrm-close'); return !!b && !b.hidden; };
+    const closeModal = () => {
+        modal.remove();
+        if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
+    };
+    el('rrm-close').addEventListener('click', closeModal);
+    // Escape closes only once the read has ended. Tab stays inside the dialog.
+    modal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isDone()) {
+            closeModal();
+        } else if (e.key === 'Tab') {
+            const focusable = Array.from(modal.querySelectorAll('button')).filter((b) => !b.hidden);
+            if (focusable.length === 0) {
+                e.preventDefault();
+                modal.focus();
+                return;
+            }
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey && (document.activeElement === first || document.activeElement === modal)) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    });
 
     const setStatus = (pct, msg) => {
         const rounded = Math.round(pct);
@@ -2098,9 +2129,6 @@ window.readFromRadio = async function () {
         if (!closeBtn) return;
         closeBtn.hidden = false;
         closeBtn.focus();
-        modal.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') modal.remove();
-        });
     };
 
     try {
@@ -2140,7 +2168,11 @@ window.readFromRadio = async function () {
         }
         if (window.sessionLogger) sessionLogger.error('Radio read failed', { error: err.message });
     } finally {
-        await anytoneProtocol.disconnect();
+        try {
+            await anytoneProtocol.disconnect();
+        } catch (disconnectErr) {
+            console.warn('Radio disconnect failed:', disconnectErr);
+        }
         finish();
     }
 };
@@ -2175,8 +2207,7 @@ function _radioReadModalHTML() {
     </div>
 
     <div class="cps-modal-foot">
-      <button id="rrm-close" type="button" class="btn btn-default" hidden
-          onclick="document.getElementById('radio-read-modal').remove()">Close</button>
+      <button id="rrm-close" type="button" class="btn btn-default" hidden>Close</button>
     </div>
   </div>
 </div>`;

@@ -1,8 +1,8 @@
 #!/bin/bash
-# AnyTone CPS Professional Startup Script
+# OpenCodeplug Startup Script
 # Starts the Python backend and opens the web interface
 
-echo "🚀 AnyTone CPS Professional - Starting System"
+echo "🚀 OpenCodeplug - Starting System"
 echo "============================================"
 echo ""
 
@@ -33,7 +33,7 @@ else
 fi
 
 echo ""
-echo "🔧 Starting AnyTone CPS Backend Server..."
+echo "🔧 Starting OpenCodeplug Backend Server..."
 echo "   - Radio communication: Professional anytone-flash-tools protocol"
 echo "   - Web interface: http://localhost:5001"
 echo "   - API endpoints: http://localhost:5001/api/*"
@@ -44,4 +44,4 @@ cd backend
 python3 anytone_server.py
 
 echo ""
-echo "🛑 AnyTone CPS Backend stopped"
+echo "🛑 OpenCodeplug Backend stopped"

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AnyTone CPS Backend Server
+OpenCodeplug Backend Server
 Professional radio programming software backend using anytone-flash-tools protocol
 Handles complete codeplug reading and JSON conversion for web interface
 """
@@ -521,7 +521,7 @@ def serve_frontend(path):
     return response
 
 if __name__ == '__main__':
-    print("🚀 AnyTone CPS Backend Server Starting")
+    print("🚀 OpenCodeplug Backend Server Starting")
     print("📡 Professional radio programming with anytone-flash-tools protocol")
     print("🌐 Web interface: http://localhost:5001")
     print("📋 API endpoints: /api/radio/* and /api/codeplugs/*")

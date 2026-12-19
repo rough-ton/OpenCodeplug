@@ -14,7 +14,7 @@ on:
 
 env:
   REGISTRY: 10.0.20.100:5000
-  IMAGE: at-cps
+  IMAGE: opencodeplug
 
 permissions:
   contents: write   # needed to push the version-bump commit back to main
@@ -85,13 +85,15 @@ jobs:
         run: |
           docker ps -q --filter "publish=5001" | xargs -r docker rm -f || true
           docker compose down --remove-orphans || true
+          # Remove the container left over from before the rename to OpenCodeplug
+          docker rm -f at-cps || true
           docker compose up -d
 
       - name: Verify container is running
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           sleep 3
-          status=$(docker inspect at-cps --format='{{.State.Status}}')
+          status=$(docker inspect opencodeplug --format='{{.State.Status}}')
           echo "Container status: $status"
           [ "$status" = "running" ] || exit 1
 
@@ -120,14 +122,14 @@ jobs:
             -H "Content-Type: application/json" \
             -d "{
               \"embeds\": [{
-                \"title\": \"✅ AT CPS Deployed\",
+                \"title\": \"✅ OpenCodeplug Deployed\",
                 \"color\": 3066993,
                 \"fields\": [
                   { \"name\": \"Version\", \"value\": \"\`${VER}\`\", \"inline\": true },
                   { \"name\": \"Commit\",  \"value\": \"\`${SHA}\`\", \"inline\": true },
                   { \"name\": \"Run\",     \"value\": \"[#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\", \"inline\": true }
                 ],
-                \"footer\": { \"text\": \"Rough-UNRAID · at-cps\" },
+                \"footer\": { \"text\": \"Rough-UNRAID · opencodeplug\" },
                 \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"
               }]
             }"
@@ -139,13 +141,13 @@ jobs:
             -H "Content-Type: application/json" \
             -d "{
               \"embeds\": [{
-                \"title\": \"❌ AT CPS Build/Deploy Failed\",
+                \"title\": \"❌ OpenCodeplug Build/Deploy Failed\",
                 \"color\": 15158332,
                 \"fields\": [
                   { \"name\": \"Workflow\", \"value\": \"${{ github.workflow }}\", \"inline\": true },
                   { \"name\": \"Run\",      \"value\": \"[#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\", \"inline\": true }
                 ],
-                \"footer\": { \"text\": \"Rough-UNRAID · at-cps\" },
+                \"footer\": { \"text\": \"Rough-UNRAID · opencodeplug\" },
                 \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"
               }]
             }"

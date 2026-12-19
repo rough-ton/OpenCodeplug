@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  var STORE_KEY = 'cps.nav.open';
+  var STORE_KEY = 'opencodeplug.nav.open';
 
   // Counts shown next to a link. Field names match the codeplug schema the dashboard reads.
   var COUNTS = {

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>AT CPS Radio Serial Test</title>
+    <title>OpenCodeplug Radio Serial Test</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -53,11 +53,11 @@
 </head>
 <body>
     <div class="container">
-        <h1>🔧 AT CPS Radio Serial Test</h1>
+        <h1>🔧 OpenCodeplug Radio Serial Test</h1>
 
         <div class="info">
             <strong>ℹ️ Test Page</strong><br>
-            This page allows you to test the radio serial communication independently from the main AT CPS interface.
+            This page allows you to test the radio serial communication independently from the main OpenCodeplug interface.
         </div>
 
         <div id="status" class="status disconnected">
@@ -87,6 +87,7 @@
     </div>
 
     <!-- Include the radio serial library -->
+    <script src="./js/storage-migration.js"></script>
     <script src="./js/radio-serial.js"></script>
 
     <script>

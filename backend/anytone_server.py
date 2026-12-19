@@ -26,14 +26,14 @@ CORS(app, origins=['http://localhost:5001', 'http://127.0.0.1:5001',
 class AnyToneRadio:
     """
     AT-D878UV Radio Communication Handler
-    Based on anytone-flash-tools reverse engineering
+    Protocol facts as documented by anytone-flash-tools
     """
 
     def __init__(self):
         self.serial_port = None
         self.connected = False
 
-        # AT-D878UV Protocol Constants (from anytone-flash-tools)
+        # AT-D878UV Protocol Constants (as documented by anytone-flash-tools)
         self.MAGIC_HELLO = b'PROGRAM'  # 7-byte handshake
         self.MAGIC_ACK = 0x06
         self.MAGIC_NAK = 0x15

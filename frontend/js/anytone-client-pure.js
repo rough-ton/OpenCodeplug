@@ -243,9 +243,21 @@ class AnyToneProtocol {
         if (!this.connected) throw new Error('Radio not connected');
 
         try {
+            const warnings = [];
             onProgress?.(10, 'Reading channel memory…', 0);
 
-            // Read each section independently — sections are not contiguous in flash
+            // Channel bitmap (qdmr channelBitmap, 1 = in use): lets us skip sections with no
+            // channels. If it cannot be read, or says there are none, read every section.
+            const channelBitmap = await this._readOptionalRegion(0x024c1500, 500, 'The channel bitmap was not read, so every channel section was read', warnings);
+            const sectionInUse = (i) => {
+                if (!channelBitmap || !channelBitmap.some(b => b !== 0)) return true;
+                const first = i * 128, last = Math.min(first + 128, 4000);
+                for (let c = first; c < last; c++) if (channelBitmap[c >> 3] & (1 << (c & 7))) return true;
+                return false;
+            };
+
+            // Read each section independently — sections are not contiguous in flash.
+            // A skipped section is filled with 0xFF, which the parser treats as empty.
             const sections = [];
             for (let i = 0; i < this.CHANNEL_SECTIONS.length; i++) {
                 const addr = this.CHANNEL_SECTIONS[i];
@@ -254,8 +266,7 @@ class AnyToneProtocol {
                     : this.CHANNEL_SECTION_SIZE;
                 const pctBase = 10 + Math.round((i / this.CHANNEL_SECTIONS.length) * 77);
                 onProgress?.(pctBase, `Reading channel memory — block ${i + 1} of ${this.CHANNEL_SECTIONS.length}…`, 0);
-                const sectionData = await this._readRegion(addr, size);
-                sections.push(sectionData);
+                sections.push(sectionInUse(i) ? await this._readRegion(addr, size) : new Uint8Array(size).fill(0xFF));
             }
 
             // Concatenate all sections into one flat buffer for parsing
@@ -269,15 +280,20 @@ class AnyToneProtocol {
 
             onProgress?.(89, `Reading & parsing zones — ${channels.length} channels found…`, channels.length);
             const zonesUsed   = await this._readRegion(0x024c1300, 32);
-            const zoneNames   = await this._readRegion(0x02540000, 32 * 250);
-            const zoneStructs = await this._readRegion(0x01000000, 512 * 250);
+            const zoneCount   = this._highestUsedBit(zonesUsed, 250);   // zones 0..zoneCount-1 can be in use
+            const zoneNames   = await this._readRegion(0x02540000, 32 * 250, 32 * zoneCount);
+            const zoneStructs = await this._readRegion(0x01000000, 512 * 250, 512 * zoneCount);
             const zones = this._parseZones(zonesUsed, zoneNames, zoneStructs);
 
             onProgress?.(91, 'Reading & parsing scan lists…', channels.length);
             const scanlistsUsed = await this._readRegion(0x024c1340, 32);
             const scanlistAddrs = this._buildScanlistAddrs();
             const scanlistBufs  = [];
-            for (const addr of scanlistAddrs) scanlistBufs.push(await this._readRegion(addr, 144));
+            const inUse = (bitmap, i) => (bitmap[i >> 3] & (1 << (i & 7))) !== 0;
+            for (let i = 0; i < scanlistAddrs.length; i++) {
+                // A list that is not in use reads as zeros, which the parser skips (no name)
+                scanlistBufs.push(inUse(scanlistsUsed, i) ? await this._readRegion(scanlistAddrs[i], 144) : new Uint8Array(144));
+            }
             const scan_lists = this._parseScanLists(scanlistsUsed, scanlistBufs);
 
             onProgress?.(93, 'Reading & parsing roaming channels & zones…', channels.length);
@@ -323,7 +339,6 @@ class AnyToneProtocol {
             // Primary radio ID (qdmr D878UVCodeplug): a 0x20-byte element at 0x02582000, right after
             // the radio ID list. qdmr uses it as the radio's default ID when it is valid. Firmware
             // without it may not answer for this area, so a failure falls back to the list entry.
-            const warnings = [];
             const primaryIdBuf = await this._readOptionalRegion(0x02582000, 0x20, 'The primary radio ID was not read', warnings);
             const primaryId    = primaryIdBuf ? this._parsePrimaryRadioId(primaryIdBuf) : null;
 
@@ -347,7 +362,10 @@ class AnyToneProtocol {
             // Contacts / Talk Groups: fixed 100-byte records at 0x02680000 (max 10000),
             // used-entry bitmap at 0x02640000 (inverted: 0 = in use, 1 = free)
             const tgUsedBuf   = await this._readRegion(0x02640000, 1250); // 10000 bits
-            const tgBuf       = await this._readRegion(0x02680000, 10000 * 100);
+            // The records sit back to back, so read only as far as the last contact in use
+            let usedContacts = 0, lastContact = -1;
+            for (let i = 0; i < 10000; i++) if (!(tgUsedBuf[i >> 3] & (1 << (i & 7)))) { usedContacts++; lastContact = i; }   // 0 = in use
+            const tgBuf       = await this._readRegion(0x02680000, 10000 * 100, (lastContact + 1) * 100);
             const { contacts, friends_list, digital_contacts } = this._parseTalkGroups(tgUsedBuf, tgBuf);
 
             // Contact ID table: maps each contact's DMR ID to its index; the radio uses it to look
@@ -358,8 +376,6 @@ class AnyToneProtocol {
             if (contactIdAddr === undefined) {
                 warnings.push(`The contact ID table was not read: radio model "${this.radioInfo?.model || 'unknown'}" is not recognised`);
             } else {
-                let usedContacts = 0;
-                for (let i = 0; i < 10000; i++) if (!(tgUsedBuf[i >> 3] & (1 << (i & 7)))) usedContacts++;   // 0 = in use
                 if (usedContacts === 0) {
                     contact_id_table = [];
                 } else {
@@ -633,21 +649,27 @@ class AnyToneProtocol {
     }
 
     /** Read totalBytes starting at startAddr in 128-byte blocks. */
-    async _readRegion(startAddr, totalBytes) {
+    /**
+     * Read totalBytes from startAddr. With upTo, read only the first upTo bytes and leave the
+     * rest zero: for tables where the used-entry bitmap shows the tail is empty, so the buffer
+     * keeps its full shape but the radio is not asked for the unused part.
+     */
+    async _readRegion(startAddr, totalBytes, upTo = totalBytes) {
         const BLOCK = 128;
         const out   = new Uint8Array(totalBytes);
+        const stop  = Math.min(upTo, totalBytes);
         let   off   = 0;
 
-        while (off < totalBytes) {
+        while (off < stop) {
             const addr = startAddr + off;
-            const len  = Math.min(BLOCK, totalBytes - off);
+            const len  = Math.min(BLOCK, stop - off);
             const data = await this._readBlock(addr, len);
             // Use actual received length (radio may return fewer bytes near region end)
-            const got = Math.min(data.length, totalBytes - off);
+            const got = Math.min(data.length, stop - off);
             out.set(data.subarray(0, got), off);
             off += got;
         }
-        console.log(`Read section 0x${startAddr.toString(16)}: ${totalBytes} bytes`);
+        console.log(`Read section 0x${startAddr.toString(16)}: ${stop} bytes`);
         return out;
     }
 
@@ -1400,6 +1422,12 @@ class AnyToneProtocol {
     //   +21     CA   call alert (bits 0-3: 0=None,1=Ring,2=Online Alert; bits 4-7: friend flag)
     //   +22..99      reserved/padding
     // usedBuf: inverted bitmap at 0x02640000 (0 = in use, 1 = free)
+    /** Number of leading bits that can be in use: highest set bit index + 1 (0 if none). */
+    _highestUsedBit(bitmap, bits) {
+        for (let i = bits - 1; i >= 0; i--) if (bitmap[i >> 3] & (1 << (i & 7))) return i + 1;
+        return 0;
+    }
+
     _parseTalkGroups(usedBuf, buf) {
         const CALL_TYPE  = ['Private Call', 'Group Call', 'All Call'];
         const CALL_ALERT = ['None', 'Ring', 'Online Alert'];
@@ -1430,8 +1458,8 @@ class AnyToneProtocol {
             const off  = i * 100;
             const ct   = buf[off];
             const name = str(off + 1, 16);
-            const id   = bcdId(off + 17);
-            const ca   = buf[off + 21];
+            const id   = bcdId(off + 0x23);   // qdmr ContactElement: number at 0x23, alert type at 0x27
+            const ca   = buf[off + 0x27];
 
             if (!id && !name) continue;
 

@@ -281,10 +281,20 @@ def compare(maps, js, model):
                               "base %s, bank stride %s, list stride %s" % (
                                   hx(uv["scanListBanks"]), hx(uv["betweenScanListBanks"]), hx(uv["betweenScanLists"]))))
 
+    # The contact ID table is read at a per-model address chosen by the app. Check both against qdmr.
+    m = re.search(r"CONTACT_ID_TABLE\s*=\s*\{\s*ID878UV\s*:\s*0[xX]([0-9A-Fa-f]+)\s*,\s*ID878UV2\s*:\s*0[xX]([0-9A-Fa-f]+)", js)
+    app_ids = (int(m.group(1), 16), int(m.group(2), 16)) if m else None
+    want_ids = (maps["D878UV"]["contactIdTable"], maps["D878UVII"]["contactIdTable"])
+    checks.append(table_check("Contact ID table (D878UV, D878UVII)", m, app_ids == want_ids,
+                              "app %s, qdmr %s" % (", ".join(hx(v) for v in app_ids or ()) or "-",
+                                                   ", ".join(hx(v) for v in want_ids))))
+
     # Coverage looks at region start addresses only: qdmr does not give sizes in these structs.
     read_ranges = [(r["address"], r["address"] + r["size"]) for r in regions]
     for start in (chan or []) + (sms or []):
         read_ranges.append((start, start + 8192))
+    if app_ids:
+        read_ranges.append((app_ids[0 if model == "D878UV" else 1], app_ids[0 if model == "D878UV" else 1] + 1))
     banks = -(-SCAN_LISTS // SCAN_LISTS_PER_BANK)
     read_ranges.append((uv["scanListBanks"], uv["scanListBanks"] + banks * uv["betweenScanListBanks"]))
     stride_or_size = re.compile(r"^(between|size)")

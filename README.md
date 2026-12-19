@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/ham-radio-horizons.png" alt="OpenCodeplug: Ham Radio Horizons" width="100%">
+  <img src="assets/ham-radio-horizons.png" alt="OpenCodeplug: Ham Radio Horizons" width="75%">
 </p>
 
 # OpenCodeplug
@@ -7,7 +7,6 @@
 [![Build Image](https://github.com/rough-ton/OpenCodeplug/actions/workflows/image.yml/badge.svg)](https://github.com/rough-ton/OpenCodeplug/actions/workflows/image.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/rough-ton/OpenCodeplug)](https://github.com/rough-ton/OpenCodeplug/releases)
-[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20this%20project-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/mikeroughton)
 
 OpenCodeplug is free, open source software for reading the codeplug (the full configuration) from an AnyTone AT-D878UV DMR radio over USB. A Python backend implements the radio's serial protocol, decodes the memory dump into structured JSON, and serves a web interface for browsing channels, contacts, zones and settings. Writing a codeplug back to the radio is planned but not built yet.
 
@@ -119,8 +118,7 @@ Issues and pull requests are welcome. Please:
 ## Support the project
 
 OpenCodeplug is built and maintained in spare time. If it is useful to you, you can support it on Ko-fi:
-
-[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-mikeroughton-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/mikeroughton)
+<a href="https://ko-fi.com/mikeroughton"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" height="36" alt="Support me on Ko-fi"></a>
 
 ## Licence and credits
 

@@ -36,6 +36,8 @@ python radio_server.py
 
 **Server runs on:** `http://localhost:5001`
 
+**Note:** `radio_server.py` (API only) and `anytone_server.py` (API plus web interface) are alternative backends. Both use port 5001, so run only one at a time. Use `anytone_server.py` for the full web interface.
+
 **API Endpoints:**
 - `GET /api/radio/ports` - Get available serial ports
 - `POST /api/radio/connect` - Connect to radio

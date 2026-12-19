@@ -13,7 +13,8 @@ import threading
 import time
 
 app = Flask(__name__)
-CORS(app, origins=['http://localhost:5001', 'http://127.0.0.1:5001'])
+CORS(app, origins=['http://localhost:5001', 'http://127.0.0.1:5001',
+                   'http://localhost:8001', 'http://127.0.0.1:8001'])
 
 class RadioConnection:
     def __init__(self):

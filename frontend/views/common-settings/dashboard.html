@@ -382,9 +382,9 @@
     var aprsCallsign = ((cp.common_settings||{}).aprs||{}).digital||{};
     aprsCallsign.your_callsign ? ok('APRS callsign: '+String(aprsCallsign.your_callsign)) : warn('APRS callsign not set');
 
-    // Friends list
+    // Friends list: the flags live in the radio's digital contact database, which is not read, so do not report it as empty
     var friends = (dg.friends_list||[]).length;
-    friends ? ok(friends+' friend'+(friends>1?'s':'')+' in friends list') : warn('Friends list is empty');
+    if (friends) ok(friends+' friend'+(friends>1?'s':'')+' in friends list');
 
     var hlEl = document.getElementById('db-health-list');
     if (hlEl) {

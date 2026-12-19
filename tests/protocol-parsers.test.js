@@ -139,9 +139,14 @@ test('channel: squelch mode, PTT ID, busy lock and optional signalling', () => {
     const c = channel({ squelch: 1, pttId: 3, admit: 1, optSig: 2 });
     assert.strictEqual(c.analog.squelch_mode, 'CTCSS/DCS');
     assert.strictEqual(c.analog.ptt_id, 'Both');
-    assert.strictEqual(c.busy_lock, 'Repeater');
+    assert.strictEqual(c.tx_permit, 'Channel Free');
     assert.strictEqual(c.analog.optional_signal, '2Tone');
     assert.strictEqual(channel({}).analog.squelch_mode, 'Carrier');
+});
+
+test('channel: TX permit is Always, Channel Free, Different Color Code or Same Color Code', () => {
+    assert.deepStrictEqual([0, 1, 2, 3].map(a => channel({ admit: a }).tx_permit),
+        ['Always', 'Channel Free', 'Different Color Code', 'Same Color Code']);
 });
 
 test('channel: time slot, SMS confirmation, TDMA adaption, lone worker and RX APRS', () => {
@@ -262,14 +267,14 @@ test('FM: frequencies are 4 byte BCD in 100 Hz units', () => {
 
 // ── 2-Tone general settings (qdmr TwoToneSettingsElement: 0x09 first tone ... 0x0e sidetone) ──
 
-test('2-Tone general: tone, long tone and gap durations are in 100 ms units at 0x09 to 0x0c', () => {
+test('2-Tone general: tone and long tone durations are in 100 ms units at 0x09 to 0x0b, gap at 0x0c', () => {
     const g = new Uint8Array(16);
-    g.set([5, 5, 10, 3, 10, 1], 9);   // first, second, long, gap, auto reset, sidetone
+    g.set([5, 5, 10, 3, 10, 1], 9);   // first, second, long, gap (10 ms steps), auto reset, sidetone
     const r = plain(protocol._parseTwoTone(new Uint8Array(384).fill(0xff), new Uint8Array(4), new Uint8Array(768).fill(0xff), new Uint8Array(4), g)).general;
     assert.strictEqual(r.tone1_duration_s, '0.5');
     assert.strictEqual(r.tone2_duration_s, '0.5');
     assert.strictEqual(r.long_tone_duration_s, '1.0');
-    assert.strictEqual(r.gap_time_ms, 300);
+    assert.strictEqual(r.gap_time_ms, 30);
     assert.strictEqual(r.side_tone, 'On');
     assert.strictEqual(plain(protocol._parseTwoTone(new Uint8Array(384).fill(0xff), new Uint8Array(4), new Uint8Array(768).fill(0xff), new Uint8Array(4), new Uint8Array(16))).general.side_tone, 'Off');
 });
@@ -399,6 +404,92 @@ test('device info: the radio type keeps all of "D878UV2"', () => {
     assert.strictEqual(plain(protocol._parseDeviceInfo(buf)).radio_type, 'D878UV2');
 });
 
+// ── Auto reset time unit: 1 s on current firmware, 0.1 s before D878UV V1.24 ──
+// AnyTone's change log (V1.24): "2Tone / 5Tone / DTMF Auto Reset Time changes to maximum 250S".
+
+function withRadio(info, fn) {
+    protocol.radioInfo = info;
+    try { return fn(); } finally { protocol.radioInfo = undefined; }
+}
+const autoResetOf = (info) => withRadio(info, () => {
+    const dtmf = new Uint8Array(16); dtmf[0x05] = 10;
+    const two = new Uint8Array(16); two[0x0d] = 10;
+    const five = new Uint8Array(0x80); five[0x20 + 0x0e] = 10;
+    return [
+        plain(protocol._parseDTMF(dtmf, new Uint8Array(16).fill(0xff), new Uint8Array(16).fill(0xff), new Uint8Array(256).fill(0xff))).general.auto_reset_s,
+        plain(protocol._parseTwoTone(new Uint8Array(384).fill(0xff), new Uint8Array(4), new Uint8Array(768).fill(0xff), new Uint8Array(4), two)).general.auto_reset_s,
+        plain(protocol._parseFiveTone(new Uint8Array(3200), new Uint8Array(16), new Uint8Array(512), five)).general.auto_reset_s,
+    ];
+});
+
+test('auto reset: a D878UVII and current firmware use whole seconds', () => {
+    assert.deepStrictEqual(autoResetOf({ model: 'ID878UV2', firmware: 'V101' }), ['10', '10', '10']);
+    assert.deepStrictEqual(autoResetOf({ model: 'ID878UV', firmware: 'V124' }), ['10', '10', '10']);
+    assert.deepStrictEqual(autoResetOf(undefined), ['10', '10', '10']);
+});
+
+test('auto reset: D878UV firmware before V1.24 used 0.1 s steps', () => {
+    assert.deepStrictEqual(autoResetOf({ model: 'ID878UV', firmware: 'V121' }), ['1.0', '1.0', '1.0']);
+});
+
+// ── GNSS mode (qdmr ExtendedSettingsElement::GNSS) ───────────────────────────
+
+test('settings: GPS mode names', () => {
+    const modes = [0, 1, 2, 3, 4, 5, 6].map(v => {
+        const x = new Uint8Array(256); x[0x35] = v;
+        return plain(protocol._parseSettings(new Uint8Array(240), x)).gps_mode;
+    });
+    assert.deepStrictEqual(modes, ['GPS', 'BDS', 'GPS+BDS', 'GLONASS', 'GPS+GLONASS', 'BDS+GLONASS', 'GPS+BDS+GLONASS']);
+});
+
+// ── Boot settings (qdmr BootSettingsElement) ─────────────────────────────────
+
+test('boot settings: intro line 1, intro line 2 and an 8 digit boot password', () => {
+    const b = new Uint8Array(48);
+    [...'Line one'].forEach((c, i) => { b[i] = c.charCodeAt(0); });
+    [...'Line two'].forEach((c, i) => { b[0x10 + i] = c.charCodeAt(0); });
+    [...'12345678'].forEach((c, i) => { b[0x20 + i] = c.charCodeAt(0); });
+    assert.deepStrictEqual(plain(protocol._parsePowerOnSettings(b)),
+        { intro_line_1: 'Line one', intro_line_2: 'Line two', boot_password: '12345678' });
+    assert.deepStrictEqual(plain(protocol._parsePowerOnSettings(new Uint8Array(48))),
+        { intro_line_1: null, intro_line_2: null, boot_password: null });
+});
+
+// ── Encryption code lists: basic (0x024c1700, 2 byte keys) and enhanced (0x024c1800) ──
+
+test('basic encryption: 32 two byte keys, 0xffff and 0 mean not set', () => {
+    const b = new Uint8Array(64).fill(0xff);
+    b.set([0x12, 0x34], 4);          // slot 3
+    b.set([0x00, 0x00], 6);          // slot 4: not set
+    b.set([0xab, 0xcd], 62);         // slot 32
+    assert.deepStrictEqual(plain(protocol._parseBasicEncryption(b)), [{ number: 3, key: '1234' }, { number: 32, key: 'ABCD' }]);
+});
+
+test('readCodeplug: basic keys are read at 0x024c1700 and enhanced keys stay at 0x024c1800', async () => {
+    const seen = [];
+    const cp = await readWith(async (a, size) => {
+        seen.push([a, size]);
+        if (a === 0x024c1700) { const b = new Uint8Array(size).fill(0xff); b.set([0x12, 0x34], 0); return b; }
+        return new Uint8Array(size).fill(a === 0x024c1800 ? 0xff : 0);
+    });
+    assert.ok(seen.some(([a, s]) => a === 0x024c1700 && s === 64));
+    assert.deepStrictEqual(cp.digital.encryption, [{ number: 1, key: '1234' }]);
+    assert.deepStrictEqual(cp.digital.enhanced_encryption, []);
+});
+
+// ── Friends list ─────────────────────────────────────────────────────────────
+
+test('friends list: the talk group records carry no friend flag, so none is derived from them', () => {
+    // The flags live in the radio\'s digital contact database (0x04000000), which is not read.
+    const buf = new Uint8Array(100);
+    buf[0] = 1; [...'TG'].forEach((c, i) => { buf[1 + i] = c.charCodeAt(0); });
+    buf.set([0x00, 0x00, 0x00, 0x91], 0x23); buf[0x27] = 0x11;    // alert byte with a high nibble
+    const used = new Uint8Array(1250).fill(0xff); used[0] = 0b11111110;
+    const r = plain(protocol._parseTalkGroups(used, buf));
+    assert.deepStrictEqual(r.friends_list, []);
+    assert.strictEqual(r.contacts[0].call_alert, 'Ring');
+});
+
 // ── Contact ID table ─────────────────────────────────────────────────────────
 
 // qdmr ContactMapElement: +0 (BCD ID << 1 | group) little-endian, +4 contact index little-endian.
@@ -497,7 +588,9 @@ const parseGeneral = (block) => protocol._parseFiveTone(
     new Uint8Array(100 * 32), new Uint8Array(16), new Uint8Array(16 * 32), block).general;
 
 test('5-Tone general settings: decodes the upstream hex dump as that document describes it', () => {
+    protocol.radioInfo = { model: 'ID878UV', firmware: 'V119' };   // the dump predates the 1 s auto reset unit
     const g = parseGeneral(fiveToneBlock(upstreamDump));
+    protocol.radioInfo = undefined;
     assert.strictEqual(g.decode_response, 'Beep Tone & Respond');   // DR 0x02
     assert.strictEqual(g.decode_standard, 'ZVEI1');                 // DS 0x00
     assert.strictEqual(g.decode_id_length, 5);                      // LI

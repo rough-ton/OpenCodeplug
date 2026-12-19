@@ -490,9 +490,12 @@ class AnyToneProtocol {
             const rxgBuf      = await this._readRegion(0x02980000, 250 * 512);
             const rx_group_list = this._parseRxGroupList(rxgUsedBuf, rxgBuf);
 
-            // Encryption (basic/enhanced): 32 entries × 40 bytes at 0x024c1800
+            // Encryption codes: basic keys (32 × 2 bytes at 0x024c1700, optional) and
+            // enhanced keys (32 entries × 40 bytes at 0x024c1800)
+            const basicEncBuf = await this._readOptionalRegion(0x024c1700, 32 * 2, 'The basic encryption keys were not read', warnings);
+            const encryption  = basicEncBuf ? this._parseBasicEncryption(basicEncBuf) : [];
             const encBuf      = await this._readRegion(0x024c1800, 32 * 40);
-            const encryption  = this._parseEncryption(encBuf);
+            const enhanced_encryption = this._parseEnhancedEncryption(encBuf);
 
             // ARC4 keys (qdmr D878UVCodeplug): 255 records of 16 bytes at 0x025c0c00, and a 32-byte
             // in-use bitmap right after them at 0x025c1c00. Firmware without ARC4 may not answer
@@ -585,6 +588,7 @@ class AnyToneProtocol {
                     prefabricated_sms,
                     rx_group_list,
                     encryption,
+                    enhanced_encryption,
                     aes_encryption,
                     arc4_encryption,
                     digital_contacts,
@@ -1292,7 +1296,7 @@ class AnyToneProtocol {
             // 0x02501400 — more optional settings
             auto_repeater2_uhf: x[0x22] === 0xff ? 'Off' : x[0x22],
             auto_repeater2_vhf: x[0x23] === 0xff ? 'Off' : x[0x23],
-            gps_mode:           ['GPS','BDS','GPS+BDS'][x[0x35]] ?? x[0x35],
+            gps_mode:           ['GPS','BDS','GPS+BDS','GLONASS','GPS+GLONASS','BDS+GLONASS','GPS+BDS+GLONASS'][x[0x35]] ?? x[0x35],
             ste_time:           (x[0x36] * 10) + 'ms',
         };
     }
@@ -1382,7 +1386,7 @@ class AnyToneProtocol {
             self_id:            bcdId(g, 0x05, Math.min(g[0x03], 14)),
             time_lapse_ms:      g[0x0c] * 10,
             ptt_id:             g[0x0d] === 0 ? 'Off' : g[0x0d],
-            auto_reset_s:       (g[0x0e] / 10).toFixed(1),
+            auto_reset_s:       this._autoResetSeconds(g[0x0e]),
             first_delay_ms:     g[0x0f] * 10,
             side_tone:          g[0x10] ? 'On' : 'Off',
             stop_code:          stopCode(g[0x12]),
@@ -1436,13 +1440,12 @@ class AnyToneProtocol {
         }
 
         const general = {
-            // qdmr TwoToneSettingsElement: durations in 100 ms units from 0x09. The auto reset unit is
-            // unconfirmed (qdmr says 10 s steps, the old notes 100 ms) and is left as it was.
+            // qdmr TwoToneSettingsElement: tone durations in 100 ms units from 0x09, auto reset in seconds
             tone1_duration_s:    (genBuf[0x09] / 10).toFixed(1),
             tone2_duration_s:    (genBuf[0x0a] / 10).toFixed(1),
             long_tone_duration_s:(genBuf[0x0b] / 10).toFixed(1),
-            gap_time_ms:         genBuf[0x0c] * 100,
-            auto_reset_s:        (genBuf[0x0d] / 10).toFixed(1),
+            gap_time_ms:         genBuf[0x0c] * 10,   // qdmr's doc says 10 ms steps, its code 100 ms; the raw value is 0 on the radio checked
+            auto_reset_s:        this._autoResetSeconds(genBuf[0x0d]),
             side_tone:           genBuf[0x0e] ? 'On' : 'Off',
         };
 
@@ -1477,7 +1480,7 @@ class AnyToneProtocol {
                 decode_response:    ['Off','Beep Tone','Beep Tone & Respond'][g[0x02]] ?? g[0x02],
                 pre_time_ms:        g[0x03] * 10,
                 first_digit_ms:     g[0x04] * 10,
-                auto_reset_s:       (g[0x05] / 10).toFixed(1),
+                auto_reset_s:       this._autoResetSeconds(g[0x05]),
                 self_id:            dtmfStr(g, 0x06, 3),
                 time_lapse_ms:      g[0x09] * 10,
                 ptt_id_pause_s:     g[0x0a],
@@ -1531,7 +1534,7 @@ class AnyToneProtocol {
         const CALL_TYPE  = ['Private Call', 'Group Call', 'All Call'];
         const CALL_ALERT = ['None', 'Ring', 'Online Alert'];
         const contacts        = [];
-        const friends_list    = [];
+        const friends_list    = [];   // always empty: the friend flags are in the digital contact database (0x04000000), which is not read
         const digital_contacts = [];
 
         const str = (off, len) => {
@@ -1570,7 +1573,6 @@ class AnyToneProtocol {
                 call_alert: CALL_ALERT[ca & 0x0F]   ?? (ca & 0x0F),
             };
             contacts.push(entry);
-            if (ca & 0xF0)  friends_list.push({ dmr_id: id, name });
             if (ct !== 1)   digital_contacts.push({ dmr_id: id, name, call_type: entry.call_type });
         }
         return { contacts, friends_list, digital_contacts };
@@ -1623,9 +1625,21 @@ class AnyToneProtocol {
         return groups;
     }
 
-    // Basic Encryption: 32 entries × 40 bytes at 0x024c1800
-    // Each entry: KEY(2 bytes BCD) at bytes 0x10-0x11
-    _parseEncryption(buf) {
+    // Basic encryption codes (qdmr DMREncryptionKeyListElement): 32 two byte keys at 0x024c1700.
+    // 0xffff and 0 mean not set (an unused slot reads 0xffff on a D878UVII).
+    _parseBasicEncryption(buf) {
+        const list = [];
+        for (let i = 0; i < 32; i++) {
+            const v = (buf[i * 2] << 8) | buf[i * 2 + 1];
+            if (v === 0xFFFF || v === 0) continue;
+            list.push({ number: i + 1, key: v.toString(16).padStart(4, '0').toUpperCase() });
+        }
+        return list;
+    }
+
+    // Enhanced encryption codes (qdmr EnhancedEncryptionKeyListElement): 32 entries × 40 bytes at
+    // 0x024c1800, the key at bytes 0x10-0x11 (0xffff = not set)
+    _parseEnhancedEncryption(buf) {
         const list = [];
         for (let i = 0; i < 32; i++) {
             const off = i * 40;
@@ -1710,8 +1724,8 @@ class AnyToneProtocol {
         return list;
     }
 
-    // Power On Settings: 48 bytes at 0x02500600
-    // Layout: PW(16 ASCII) + PI(16 ASCII) + BI(16 ASCII)  (power-on password, info line, boot image name)
+    // Boot settings (qdmr BootSettingsElement): 48 bytes at 0x02500600
+    //   0x00 intro line 1 (16 ASCII), 0x10 intro line 2 (16 ASCII), 0x20 boot password (8 digits)
     _parsePowerOnSettings(buf) {
         const str = (off, len) => {
             let s = '';
@@ -1720,9 +1734,9 @@ class AnyToneProtocol {
             return s.trim() || null;
         };
         return {
-            power_on_password: str(0x00, 16),
-            power_on_info:     str(0x10, 16),
-            boot_image:        str(0x20, 16),
+            intro_line_1:  str(0x00, 16),
+            intro_line_2:  str(0x10, 16),
+            boot_password: str(0x20, 8),
         };
     }
 
@@ -2078,7 +2092,8 @@ class AnyToneProtocol {
 
             // 0x1a: admit criterion / busy lock (bits 1-0), optional signal (bits 5-4)
             const optional_signal = ['Off','DTMF','2Tone','5Tone'][(d[26] >> 4) & 0x03];
-            const busy_lock       = ['Off','Repeater','Busy','Off'][d[26] & 0x03];
+            // TX permit: dmrconfig and AnyTone's change log ("Same Color Code", "Channel free or Different CC")
+            const tx_permit       = ['Always','Channel Free','Different Color Code','Same Color Code'][d[26] & 0x03];
 
             const scan_list        = d[27] === 0xFF ? null : d[27] + 1;
             const receive_group_list = d[28] === 0xFF ? null : d[28] + 1;
@@ -2176,7 +2191,7 @@ class AnyToneProtocol {
                 channel_type:    ['A-Analog','D-Digital','A+D','D+A'][typeIdx] || 'A-Analog',
                 transmit_power:  power,
                 bandwidth:       bw,
-                busy_lock,
+                tx_permit,
                 scan_list,
                 aprs_report_type,
                 analog_aprs_ptt_mode,
@@ -2235,6 +2250,18 @@ class AnyToneProtocol {
             console.warn(`Channel ${num} parse error:`, e.message);
             return null;
         }
+    }
+
+    /**
+     * Auto reset time of the 2-Tone, 5-Tone and DTMF settings, as the string shown in the views.
+     * AnyTone's change log for D878UV V1.24 raised its maximum to 250 s (its example is 25 s), so the
+     * byte is whole seconds on current firmware and on a D878UVII. Earlier D878UV firmware used 0.1 s steps.
+     */
+    _autoResetSeconds(raw) {
+        const info = this.radioInfo || {};
+        const digits = String(info.firmware || '').replace(/\D/g, '');   // "V121", "V1.21" and " V121 " all give 121
+        const old = info.model === 'ID878UV' && digits.length === 3 && Number(digits) < 124;
+        return old ? (raw / 10).toFixed(1) : String(raw);
     }
 
     /** Decode 4-byte BCD frequency (10 Hz resolution) to MHz. */

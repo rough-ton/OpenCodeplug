@@ -573,6 +573,23 @@ class AnyToneProtocol {
         } finally {
             // No END here. The manufacturer's CPS leaves the session open after a read, and END
             // makes the radio restart. Leaving PC mode is the caller's choice: disconnect({ exitProgramming: true }).
+            await this._showPcMode();
+        }
+    }
+
+    /**
+     * Reads leave the radio's screen on "PC READ". Sending PROGRAM again, which the radio
+     * accepts while in PC mode, brings it back to "PC Mode" (confirmed on a D878UVII, V101).
+     * Cosmetic, so a failure here never fails the read.
+     */
+    async _showPcMode() {
+        if (!this._writer || !this._buf) return;
+        try {
+            this._buf.drain();
+            await this._write(this.CMD_PROGRAM);
+            await this._buf.readExact(3, 1000);
+        } catch (err) {
+            console.warn('Could not return the radio screen to PC Mode:', err.message);
         }
     }
 

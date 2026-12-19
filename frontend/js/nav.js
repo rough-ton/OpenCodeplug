@@ -89,7 +89,10 @@
     if (!root) return;
     root.querySelectorAll('[aria-current]').forEach(function (a) { a.removeAttribute('aria-current'); });
     var link = linkFor(view);
-    if (!link) return;
+    if (!link) {
+      document.dispatchEvent(new CustomEvent('cps:navigated', { detail: { view: view } }));
+      return;
+    }
     link.setAttribute('aria-current', 'page');
     // A filter that hides the current page would leave no highlighted link, so clear it.
     var filter = document.getElementById('cps-nav-filter');
@@ -98,6 +101,7 @@
       applyFilter('');
     }
     if (link.scrollIntoView) link.scrollIntoView({ block: 'nearest' });
+    document.dispatchEvent(new CustomEvent('cps:navigated', { detail: { view: view } }));
   };
 
   function updateCounts(cp) {

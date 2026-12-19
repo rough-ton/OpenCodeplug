@@ -55,13 +55,10 @@
     var backdrop = document.getElementById('cps-nav-backdrop');
     if (backdrop) backdrop.addEventListener('click', function () { setOpen(false, true); });
 
-    // Picking a page closes the drawer.
-    var nav = document.getElementById('cps-nav');
-    if (nav) {
-      nav.addEventListener('click', function (ev) {
-        if (MQ.matches && ev.target.closest && ev.target.closest('a[data-view]')) setOpen(false, false);
-      });
-    }
+    // Going to any page closes the drawer: a link click, Enter in the filter box, a deep link.
+    document.addEventListener('cps:navigated', function () {
+      if (MQ.matches && isOpen()) setOpen(false, false);
+    });
 
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && MQ.matches && isOpen()) setOpen(false, true);

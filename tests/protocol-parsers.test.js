@@ -240,7 +240,7 @@ const asyncTests = [
         assert.ok(has(0x025c0c00, 255 * 16), 'ARC4 keys');
         assert.ok(has(0x025c1c00, 32), 'ARC4 bitmap');
         assert.ok(has(0x024c1000, 0x80), '5-Tone settings');
-        assert.ok(!seen.some(([a]) => a === 0x024c1500), 'no read at the old ARC4 address');
+        assert.ok(!seen.some(([a, s]) => a === 0x024c1500 && s !== 500), 'the ARC4 keys are not read at 0x024c1500 any more (only the 500-byte channel bitmap is)');
         assert.ok(!seen.some(([a]) => a === 0x024c1020), 'no read at the old 5-Tone address');
     }],
     ['readCodeplug: reads the primary radio ID and still reads the AES keys', async () => {
@@ -311,6 +311,60 @@ const asyncTests = [
             const other = model === 'ID878UV' ? 0x04800000 : 0x04340000;
             assert.ok(!seen.some(([a]) => a === other), model + ': the other model\'s address is not read');
         }
+    }],
+    ['readCodeplug: only the contacts up to the last one in use are read, and the ID and alert sit at qdmr\'s offsets', async () => {
+        const seen = [];
+        const cp = await readWith(async (a, size, upTo) => {
+            seen.push([a, size, upTo]);
+            if (a === 0x02640000) { const b = new Uint8Array(size).fill(0xff); b[0] = 0b11111010; return b; }   // contacts 0 and 2
+            const b = new Uint8Array(size);
+            if (a === 0x02680000) {
+                // record 2: Group Call, name 'TG 505', number 505 (BCD big-endian at 0x23), alert Ring at 0x27
+                const r = 2 * 100;
+                b[r] = 1; [...'TG 505'].forEach((c, i) => { b[r + 1 + i] = c.charCodeAt(0); });
+                b.set([0x00, 0x00, 0x05, 0x05], r + 0x23); b[r + 0x27] = 1;
+                b[1] = 0x41;   // record 0: name 'A', number 0
+            }
+            return b;
+        });
+        assert.deepStrictEqual(seen.find(([a]) => a === 0x02680000), [0x02680000, 1000000, 300]);
+        const c = cp.digital.contacts.find(x => x.name === 'TG 505');
+        assert.strictEqual(c.dmr_id, '505');
+        assert.strictEqual(c.call_alert, 'Ring');
+    }],
+    ['readCodeplug: channel sections the bitmap marks empty are not read', async () => {
+        const seen = [];
+        await readWith(async (a, size) => {
+            seen.push(a);
+            if (a === 0x024c1500) { const b = new Uint8Array(size); b[0] = 0x01; b[17] = 0x01; return b; }   // channels 0 and 136
+            return new Uint8Array(size);
+        });
+        const sections = seen.filter(a => a >= 0x800000 && a <= 0xfc0000 && a % 0x40000 === 0);
+        assert.deepStrictEqual(sections, [0x800000, 0x840000]);   // sections 0 (channels 0-127) and 1 (128-255)
+    }],
+    ['readCodeplug: with no usable channel bitmap every channel section is read', async () => {
+        for (const bitmap of ['fail', 'empty']) {
+            const seen = [];
+            const cp = await readWith(async (a, size) => {
+                seen.push(a);
+                if (a === 0x024c1500) { if (bitmap === 'fail') throw new Error('timeout'); return new Uint8Array(size); }
+                return new Uint8Array(size);
+            });
+            assert.strictEqual(seen.filter(a => a >= 0x800000 && a <= 0xfc0000 && a % 0x40000 === 0).length, 32, bitmap);
+            if (bitmap === 'fail') assert.ok(cp.metadata.warnings.some(w => /channel bitmap was not read/.test(w)));
+        }
+    }],
+    ['readCodeplug: zones are read only up to the last zone in use, and scan lists only when in use', async () => {
+        const seen = [];
+        await readWith(async (a, size, upTo) => {
+            seen.push([a, size, upTo]);
+            if (a === 0x024c1300) { const b = new Uint8Array(size); b[0] = 0b00000101; return b; }   // zones 0 and 2
+            if (a === 0x024c1340) { const b = new Uint8Array(size); b[0] = 0b00000010; return b; }   // scan list 1 only
+            return new Uint8Array(size);
+        });
+        assert.deepStrictEqual(seen.find(([a]) => a === 0x02540000), [0x02540000, 8000, 96]);
+        assert.deepStrictEqual(seen.find(([a]) => a === 0x01000000), [0x01000000, 128000, 1536]);
+        assert.strictEqual(seen.filter(([, s]) => s === 144).length, 1);
     }],
     ['readCodeplug: the contact ID table comes through into the codeplug', async () => {
         const cp = await readWith(async (a, size) => {

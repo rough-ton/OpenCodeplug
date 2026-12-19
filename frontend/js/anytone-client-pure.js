@@ -2066,30 +2066,41 @@ window.anytoneProtocol = anytoneProtocol;
  */
 window.readFromRadio = async function () {
     if (!anytoneProtocol.isSupported()) {
-        alert('❌ Web Serial API not supported.\n\nPlease use Chrome 89+ or Edge 89+.');
+        if (window.cpsToast) {
+            cpsToast('danger', 'Web Serial is not available',
+                'Open this page in Chrome, Edge or Opera on a desktop computer.');
+        }
         return;
     }
 
     document.getElementById('radio-read-modal')?.remove();
     document.body.insertAdjacentHTML('beforeend', _radioReadModalHTML());
 
+    const el = (id) => document.getElementById(id);
+    const modal = el('radio-read-modal');
+    modal.focus();
+
     const setStatus = (pct, msg) => {
-        const el = (id) => document.getElementById(id);
-        if (el('rrm-bar'))    el('rrm-bar').style.width   = `${Math.round(pct)}%`;
-        if (el('rrm-pct'))    el('rrm-pct').textContent   = `${Math.round(pct)}%`;
+        const rounded = Math.round(pct);
+        if (el('rrm-bar'))    el('rrm-bar').style.width   = `${rounded}%`;
+        if (el('rrm-track'))  el('rrm-track').setAttribute('aria-valuenow', String(rounded));
+        if (el('rrm-pct'))    el('rrm-pct').textContent   = `${rounded}%`;
         if (el('rrm-status')) el('rrm-status').textContent = msg;
     };
     const setChannels = (n) => {
-        const el = document.getElementById('rrm-channels');
-        if (el) el.textContent = n;
-    };
-    const showClose = () => {
-        const btn = document.getElementById('rrm-close');
-        if (btn) btn.style.display = 'inline-block';
+        if (el('rrm-channels')) el('rrm-channels').textContent = n;
     };
     const setInfo = (txt) => {
-        const el = document.getElementById('rrm-info');
-        if (el) el.textContent = txt;
+        if (el('rrm-info')) el('rrm-info').textContent = txt;
+    };
+    const finish = () => {
+        const closeBtn = el('rrm-close');
+        if (!closeBtn) return;
+        closeBtn.hidden = false;
+        closeBtn.focus();
+        modal.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') modal.remove();
+        });
     };
 
     try {
@@ -2116,67 +2127,56 @@ window.readFromRadio = async function () {
             });
         }
 
+        modal.classList.add('is-done');
+        setStatus(100, `Read complete: ${codeplug.common_settings.channels.length} channels.`);
+
     } catch (err) {
         console.error('Radio read error:', err);
-        setStatus(0, `❌ ${err.message}`);
+        modal.classList.add('is-error');
+        if (el('rrm-info') && el('rrm-info').textContent === 'Connecting…') setInfo('Not connected');
+        setStatus(0, `Read failed: ${err.message}`);
+        if (el('rrm-help')) {
+            el('rrm-help').hidden = false;
+        }
         if (window.sessionLogger) sessionLogger.error('Radio read failed', { error: err.message });
     } finally {
         await anytoneProtocol.disconnect();
-        showClose();
+        finish();
     }
 };
 
 function _radioReadModalHTML() {
     return `
-<div id="radio-read-modal" style="
-    position:fixed;top:0;left:0;width:100%;height:100%;
-    background:rgba(0,0,0,0.6);z-index:9999;
-    display:flex;align-items:center;justify-content:center;">
-  <div style="
-      background:#fff;border-radius:10px;width:90%;max-width:520px;
-      box-shadow:0 8px 32px rgba(0,0,0,0.3);overflow:hidden;">
-
-    <div style="background:linear-gradient(135deg,#2980b9,#3498db);color:#fff;padding:20px 24px;text-align:center;">
-      <div style="font-size:40px;margin-bottom:8px;">📡</div>
-      <h4 style="margin:0;font-size:18px;font-weight:600;">Read From Radio</h4>
-      <div id="rrm-info" style="font-size:13px;opacity:0.85;margin-top:4px;">Connecting…</div>
+<div id="radio-read-modal" class="cps-modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="rrm-title" aria-describedby="rrm-status" tabindex="-1">
+  <div class="cps-modal">
+    <div class="cps-modal-head">
+      <h4 id="rrm-title" class="cps-modal-title">Read From Radio</h4>
+      <div id="rrm-info" class="cps-modal-sub">Connecting…</div>
     </div>
 
-    <div style="padding:24px 28px;">
-      <div style="background:#e9ecef;border-radius:8px;height:12px;overflow:hidden;margin-bottom:14px;">
-        <div id="rrm-bar" style="
-            height:100%;width:0%;border-radius:8px;
-            background:linear-gradient(90deg,#27ae60,#2ecc71);
-            transition:width 0.25s ease;"></div>
+    <div class="cps-modal-body">
+      <div id="rrm-track" class="cps-progress" role="progressbar"
+           aria-label="Read progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="rrm-bar" class="cps-progress-bar"></div>
       </div>
 
-      <div id="rrm-status" style="
-          text-align:center;color:#2c3e50;font-size:14px;
-          min-height:20px;margin-bottom:20px;">
-        Initialising…
-      </div>
+      <p id="rrm-status" class="cps-modal-status" role="status" aria-live="polite">Initialising…</p>
 
-      <div style="
-          display:flex;justify-content:space-around;text-align:center;
-          background:#f8f9fa;border-radius:8px;padding:18px;">
-        <div>
-          <div style="font-size:11px;color:#6c757d;font-weight:600;letter-spacing:0.5px;margin-bottom:4px;">PROGRESS</div>
-          <div id="rrm-pct" style="font-size:28px;font-weight:700;color:#2980b9;">0%</div>
-        </div>
-        <div style="width:1px;background:#dee2e6;margin:0 20px;"></div>
-        <div>
-          <div style="font-size:11px;color:#6c757d;font-weight:600;letter-spacing:0.5px;margin-bottom:4px;">CHANNELS</div>
-          <div id="rrm-channels" style="font-size:28px;font-weight:700;color:#27ae60;">0</div>
-        </div>
-      </div>
+      <dl class="cps-readout">
+        <div><dt>Progress</dt><dd id="rrm-pct">0%</dd></div>
+        <div><dt>Channels</dt><dd id="rrm-channels">0</dd></div>
+      </dl>
+
+      <p id="rrm-help" class="cps-modal-help" hidden>
+        Check that the radio is switched on and the USB cable is connected, then close this
+        window and try again. If no port is listed, make sure no other program is using the radio.
+      </p>
     </div>
 
-    <div style="padding:12px 24px;background:#f8f9fa;border-top:1px solid #dee2e6;text-align:right;">
-      <button id="rrm-close"
-          onclick="document.getElementById('radio-read-modal').remove()"
-          style="display:none;padding:8px 20px;background:#6c757d;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px;">
-        Close
-      </button>
+    <div class="cps-modal-foot">
+      <button id="rrm-close" type="button" class="btn btn-default" hidden
+          onclick="document.getElementById('radio-read-modal').remove()">Close</button>
     </div>
   </div>
 </div>`;

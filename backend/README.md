@@ -34,7 +34,11 @@ pip install -r requirements.txt
 python radio_server.py
 ```
 
-**Server runs on:** `http://localhost:5000`
+**Server runs on:** `http://localhost:5001`
+
+**Host binding:** servers listen on `127.0.0.1` by default. Set `FLASK_HOST=0.0.0.0` to allow LAN access. This exposes the unauthenticated radio API to your network, so only do it on a trusted network.
+
+**Note:** `radio_server.py` (API only) and `anytone_server.py` (API plus web interface) are alternative backends. Both use port 5001, so run only one at a time. Use `anytone_server.py` for the full web interface.
 
 **API Endpoints:**
 - `GET /api/radio/ports` - Get available serial ports
@@ -104,5 +108,5 @@ For unsupported browsers, use the Python backend option.
 ### Python Backend Issues:
 - Check `pip install -r requirements.txt` completed successfully
 - Verify radio port permissions (Linux/Mac: may need `sudo` or user groups)
-- Check firewall settings for port 5000
+- Check firewall settings for port 5001
 - Review server console output for error messages

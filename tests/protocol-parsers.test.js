@@ -115,6 +115,12 @@ test('contact ID table: skips erased entries and entries that are not BCD', () =
     assert.deepStrictEqual(plain(protocol._parseContactIdTable(buf)), [{ id: '100', group: false, index: 1 }]);
 });
 
+test('contact ID table: zero-filled padding is not an entry', () => {
+    const buf = new Uint8Array(24);
+    buf.set(contactIdEntries([{ id: 100, group: false, index: 1 }]), 0);
+    assert.deepStrictEqual(plain(protocol._parseContactIdTable(buf)), [{ id: '100', group: false, index: 1 }]);
+});
+
 // ── Primary radio ID ─────────────────────────────────────────────────────────
 
 // qdmr PrimaryRadioIdElement: +0 ID as 8 packed BCD digits (big endian), +4 enabled, +5 name.

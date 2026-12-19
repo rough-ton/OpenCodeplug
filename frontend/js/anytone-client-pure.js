@@ -1539,6 +1539,7 @@ class AnyToneProtocol {
             const raw = view.getUint32(off, true);
             const index = view.getUint32(off + 4, true);
             if (raw === 0xFFFFFFFF || index === 0xFFFFFFFF) continue;
+        if (raw === 0) continue;   // DMR ID 0 is not valid: zero-filled padding, not an entry
             const digits = (raw >>> 1).toString(16).padStart(8, '0');
             if (!/^[0-9]{8}$/.test(digits)) continue;   // not BCD
             list.push({ id: String(parseInt(digits, 10)), group: (raw & 1) === 1, index });

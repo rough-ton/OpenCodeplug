@@ -21,7 +21,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'any
 const sandbox = {
     window: {}, navigator: {}, console: { log() {}, warn: console.warn, error: console.error },
     document: { addEventListener() {}, getElementById() { return null; } },
-    setTimeout, clearTimeout, TextDecoder, Uint8Array,
+    setTimeout, clearTimeout, TextDecoder, Uint8Array, ReadableStream,
 };
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox, { filename: 'anytone-client-pure.js' });
@@ -399,6 +399,62 @@ const asyncTests = [
         assert.strictEqual(cp.digital.contact_id_table, null);
         assert.ok(cp.metadata.warnings.some((w) => /The contact ID table was not read: Read timeout/.test(w)));
         assert.ok(cp.metadata.radio_model);
+    }],
+    ['SerialBuffer.cancel releases the stream lock, so the port can be closed', async () => {
+        const stream = new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1])); } });
+        const buf = vm.runInContext('SerialBuffer', sandbox);
+        const b = new buf(stream);
+        assert.strictEqual(stream.locked, true);
+        await b.cancel();
+        assert.strictEqual(stream.locked, false, 'port.close() fails while the readable is locked');
+    }],
+    ['disconnect: closes the port and does not swallow a close failure silently', async () => {
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        let closed = 0;
+        p._writer = { releaseLock() {} };
+        p._buf = { cancel: async () => {} };
+        p._port = { close: async () => { closed++; } };
+        await p.disconnect();
+        assert.strictEqual(closed, 1);
+        assert.strictEqual(p._port, null);
+    }],
+    ['endSession: reopens the granted port, sends END, closes it and ends the session', async () => {
+        const writes = []; let opened = 0, closed = 0; const events = [];
+        const port = {
+            open: async () => { opened++; },
+            close: async () => { closed++; },
+            readable: new ReadableStream({ start(c) { c.enqueue(new Uint8Array([0x06])); } }),
+            writable: { getWriter: () => ({ write: async (d) => { writes.push(Array.from(d)); }, releaseLock() {} }) },
+        };
+        sandbox.navigator = { serial: { getPorts: async () => [port], requestPort: async () => { throw new Error('should not ask'); } } };
+        sandbox.window.dispatchEvent = (e) => events.push(e.detail.open);
+        sandbox.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o.detail; } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p._setSession(true);                                   // as after a read: port closed, radio still in PC mode
+        assert.strictEqual(p.sessionOpen, true);
+        assert.strictEqual(await p.endSession(), true);
+        assert.deepStrictEqual(writes, [[0x45, 0x4e, 0x44]]);  // END only
+        assert.strictEqual(opened, 1); assert.strictEqual(closed, 1);
+        assert.strictEqual(p.sessionOpen, false);
+        assert.deepStrictEqual(events, [true, false]);
+        delete sandbox.window.dispatchEvent; delete sandbox.CustomEvent; sandbox.navigator = {};
+    }],
+    ['endSession: does nothing when no session is open', async () => {
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        let touched = false;
+        sandbox.navigator = { serial: { getPorts: async () => { touched = true; return []; } } };
+        assert.strictEqual(await p.endSession(), false);
+        assert.strictEqual(touched, false);
+        sandbox.navigator = {};
+    }],
+    ['endSession: if the radio is unplugged the session is marked ended by the serial disconnect event', async () => {
+        let handler;
+        sandbox.navigator = { serial: { addEventListener: (n, h) => { if (n === 'disconnect') handler = h; } } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p._setSession(true);
+        handler();
+        assert.strictEqual(p.sessionOpen, false);
+        sandbox.navigator = {};
     }],
     ['readCodeplug: never sends END', async () => {
         const sandboxWrites = [];

@@ -73,8 +73,8 @@
                 </a>
               </li>
               <li id="menu-write-radio" class="disabled">
-                <a href="#" onclick="writeToRadio(); return false;">
-                  <i class="fa fa-upload m-r-xs"></i> Write To Radio
+                <a href="#" onclick="return false;" title="Writing to the radio is not built yet">
+                  <i class="fa fa-upload m-r-xs"></i> Write (coming soon)
                 </a>
               </li>
               <li id="menu-clear-codeplug" class="disabled">
@@ -140,11 +140,11 @@
             </button>
           </li>
           <li style="padding:8px 4px;">
-            <button id="btn-write-radio" onclick="writeToRadio(); return false;"
+            <button id="btn-write-radio" onclick="return false;"
               class="btn btn-sm btn-primary"
               style="font-weight:600; letter-spacing:0.3px;"
-              disabled title="Read from radio first">
-              <i class="fa fa-upload m-r-xs"></i> Write To Radio
+              disabled title="Writing to the radio is not built yet">
+              <i class="fa fa-upload m-r-xs"></i> Write (coming soon)
             </button>
           </li>
         </ul>
@@ -550,11 +550,11 @@ function showLog() {
 // readFromRadio() is defined in js/anytone-client-pure.js
 
 function writeToRadio() {
-  showRadioModal('write', '📤 Write To Radio', 'Write codeplug configuration to connected AnyTone radio');
+  showRadioModal('write', 'Write To Radio', 'Write codeplug configuration to connected AnyTone radio');
 }
 
 function discoverProtocol() {
-  showRadioModal('discover', '🔍 Discover Protocol', 'Test communication and discover radio protocol parameters');
+  showRadioModal('discover', 'Discover Protocol', 'Test communication and discover radio protocol parameters');
 }
 
 // Professional Radio Operation Modal
@@ -1051,16 +1051,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     $('#browser-support-modal').modal('show');
   }
 
-  // Enable/disable Write and Clear buttons based on whether a codeplug is loaded
+  // Enable/disable Download and Clear based on whether a codeplug is loaded. Write stays
+  // disabled until the write function exists (issue #39).
   function updateCodeplugButtons() {
     var hasCp = !!(window.stateManager && window.stateManager.getActiveCodeplug());
-    var writeBtn = document.getElementById('btn-write-radio');
     var dlItem      = document.getElementById('menu-download-codeplug');
-    var menuWrite   = document.getElementById('menu-write-radio');
     var menuClear   = document.getElementById('menu-clear-codeplug');
-    if (writeBtn)  { writeBtn.disabled = !hasCp; writeBtn.title = hasCp ? '' : 'Read from radio first'; }
     if (dlItem)    { dlItem.classList.toggle('disabled', !hasCp); }
-    if (menuWrite) { menuWrite.classList.toggle('disabled', !hasCp); }
     if (menuClear) { menuClear.classList.toggle('disabled', !hasCp); }
   }
   document.addEventListener('stateManager:activeCodeplugChanged', updateCodeplugButtons);

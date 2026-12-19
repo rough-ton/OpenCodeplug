@@ -58,6 +58,9 @@ python3 anytone_server.py
 3. **Click "📡 Professional Radio Read"** in the Program menu
 4. **Watch the professional progress modal**
 5. **View your complete codeplug** in structured JSON format
+6. **Click "Disconnect Radio"** when you are done
+
+A read leaves the radio in PC Mode, so its screen stays on the programming display. The radio only restarts after a write or after Disconnect Radio. Writing to the radio is not built yet: the Write button is disabled and labelled "coming soon" (see issue #39).
 
 ## 📋 Features
 
@@ -68,6 +71,8 @@ python3 anytone_server.py
 - ✅ **Zone configurations** and scan lists
 - ✅ **Radio settings** and general configuration
 - ✅ **Automatic file saving** with timestamps
+- ✅ **Faster read**: the contact ID table is read in one pass and decoded correctly
+- ✅ **Data audit against qdmr and a D878UVII**: channel, address book, FM, 2-Tone, general settings, APRS and hot key records are decoded at qdmr's byte offsets. Friends are not read yet, and some sections were only checked against empty data (see issue #40)
 
 ### **Professional Web Interface**
 - ✅ **Real-time progress** with professional modals

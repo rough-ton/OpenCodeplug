@@ -1,46 +1,50 @@
 <style>
-  .db-stat-card { border-radius:6px; padding:18px 16px; margin-bottom:16px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.08); border:1px solid #e8ecf0; }
+  .db-stat-card { border-radius:var(--radius-md); padding:18px 16px; margin-bottom:16px; background:var(--color-surface-white); box-shadow:var(--shadow-card); border:1px solid var(--color-surface-border); }
   .db-stat-num  { font-size:32px; font-weight:700; line-height:1; margin-bottom:4px; }
-  .db-stat-cap  { font-size:11px; color:#8a9ab0; margin-top:2px; }
-  .db-stat-lbl  { font-size:12px; color:#666; text-transform:uppercase; letter-spacing:0.6px; }
-  .db-cap-bar   { height:8px; border-radius:4px; background:#e8ecf0; margin-top:6px; }
+  .db-stat-cap  { font-size:12px; margin-top:2px; }
+  .db-stat-lbl  { font-size:12px; text-transform:uppercase; letter-spacing:0.6px; }
+  .db-cap-bar   { height:8px; border-radius:4px; background:var(--skeleton-base); margin-top:6px; }
   .db-cap-fill  { height:8px; border-radius:4px; transition:width 0.4s; }
-  .db-section   { font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:#8a9ab0; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid #e8ecf0; }
-  .db-empty     { text-align:center; padding:60px 0; color:#aaa; }
-  .db-info-row  { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-size:13px; }
-  .db-info-val  { font-weight:600; color:#2d3a4a; }
-  .db-quick-link { display:flex; align-items:center; gap:9px; padding:9px 12px; border-radius:5px; font-size:13px; font-weight:500; color:#444; margin-bottom:5px; border:1px solid #e8ecf0; background:#fff; transition:all 0.15s; text-decoration:none; }
-  .db-quick-link:hover { background:#f4f7fb; border-color:#c5d0de; color:#222; text-decoration:none; box-shadow:0 1px 4px rgba(0,0,0,0.07); }
+  .db-section   { font-size:12px; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--color-surface-border); }
+  .db-info-row  { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-size:14px; }
+  .db-info-val  { font-weight:600; color:var(--color-text-primary); }
+  .db-identity  { background:var(--color-primary-action); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .db-identity-label { font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:#e3ecf8; }
+  .db-quick-link { display:flex; align-items:center; gap:9px; padding:9px 12px; border-radius:var(--radius-md); font-size:14px; font-weight:500; color:var(--color-text-body) !important; margin-bottom:5px; border:1px solid var(--color-surface-border); background:var(--color-surface-white); transition:background var(--transition-fast), border-color var(--transition-fast); text-decoration:none; }
+  .db-quick-link:hover { background:var(--color-surface-light); border-color:var(--color-primary); color:var(--color-text-primary) !important; text-decoration:none; }
   .db-quick-link i.db-ql-icon { width:18px; text-align:center; flex-shrink:0; }
-  .db-quick-link .db-ql-arrow { margin-left:auto; color:#d0d8e4; font-size:10px; transition:transform 0.15s, color 0.15s; }
-  .db-quick-link:hover .db-ql-arrow { color:#a0aec0; transform:translateX(2px); }
+  .db-quick-link .db-ql-arrow { margin-left:auto; color:var(--color-text-secondary); font-size:10px; }
 </style>
 
 <!-- No codeplug loaded -->
-<div id="db-empty" class="db-empty" style="position:relative;">
-  <i class="fa fa-broadcast-tower fa-3x"></i>
-  <h3 class="m-t-md font-thin">No Codeplug Loaded</h3>
-  <p class="text-muted">Connect your radio to the computer and use <strong>File &gt; Read From Radio</strong> to get started.</p>
-
-  <!-- Curved arrow anchored to Read From Radio button -->
-  <div id="db-read-arrow" style="position:fixed; pointer-events:none; z-index:50; display:none; width:100px;">
-    <svg width="100" height="92" viewBox="0 0 100 92" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Curve from bottom-centre (tail) to top-right (tip) -->
-      <path d="M 50 86 C 42 58, 62 38, 84 8"
-            stroke="#e74c3c" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <!-- Arrowhead at top-right -->
-      <path d="M 84 8 L 70 13 M 84 8 L 80 22"
-            stroke="#e74c3c" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>
-    <div style="font-size:20px; font-weight: bold; color:#e74c3c; white-space:nowrap; text-align:center; margin-top:-2px; font-family:'Caveat', cursive;">Get started</div>
-  </div>
+<div id="db-empty" class="cps-onboard">
+  <h2 class="cps-onboard-title">Read your radio to get started</h2>
+  <p class="cps-onboard-lead">No codeplug is loaded. Read one from your radio to browse and review its settings.</p>
+  <ol class="cps-steps">
+    <li>
+      <span class="cps-step-n" aria-hidden="true">1</span>
+      <div><strong>Connect the radio</strong><span>Plug it into this computer with its USB programming cable and switch it on.</span></div>
+    </li>
+    <li>
+      <span class="cps-step-n" aria-hidden="true">2</span>
+      <div><strong>Read from the radio</strong><span>Choose the radio's serial port when the browser asks. Progress shows while it reads.</span></div>
+    </li>
+    <li>
+      <span class="cps-step-n" aria-hidden="true">3</span>
+      <div><strong>Review the codeplug</strong><span>Channels, zones, contacts and settings open from the sidebar.</span></div>
+    </li>
+  </ol>
+  <button type="button" class="btn btn-success cps-onboard-cta" onclick="readFromRadio(); return false;">
+    <i class="fas fa-download" aria-hidden="true"></i> Read From Radio
+  </button>
+  <p class="cps-onboard-note">Works in Chrome, Edge or Opera on a desktop computer. Your codeplug stays in this browser.</p>
 </div>
 
 <!-- Dashboard content -->
 <div id="db-content" style="display:none;">
 
   <!-- Radio identity banner -->
-  <div style="background:linear-gradient(135deg,#3a7bd5,#2563ae); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div class="db-identity">
     <div style="display:flex; align-items:center; gap:16px;">
       <i class="fa fa-broadcast-tower fa-2x" style="opacity:0.8;"></i>
       <div>
@@ -50,12 +54,12 @@
     </div>
     <div style="display:flex; gap:32px; flex-wrap:wrap;">
       <div style="text-align:center;">
-        <div style="font-size:11px; opacity:0.7; text-transform:uppercase; letter-spacing:0.8px;">Master DMR ID</div>
-        <div style="font-size:18px; font-weight:700; font-family:monospace;" id="db-master-id">—</div>
+        <div class="db-identity-label">Master DMR ID</div>
+        <div style="font-size:18px; font-weight:700; font-family:var(--font-mono);" id="db-master-id">—</div>
         <div style="font-size:12px; opacity:0.8;" id="db-master-name"></div>
       </div>
       <div style="text-align:center;">
-        <div style="font-size:11px; opacity:0.7; text-transform:uppercase; letter-spacing:0.8px;">Last Read</div>
+        <div class="db-identity-label">Last Read</div>
         <div style="font-size:14px; font-weight:600;" id="db-read-time">—</div>
       </div>
     </div>
@@ -397,42 +401,6 @@
   window._dbL = function(e) { load(e.detail && e.detail.data && e.detail.data.codeplug); };
   document.addEventListener('stateManager:activeCodeplugChanged', window._dbL);
   if (window.stateManager) { var cp = window.stateManager.getActiveCodeplug(); if (cp) load(cp); }
-
-  /* ── Read arrow positioning ── */
-  var ARROW_HIDE_WIDTH = 768;
-
-  function positionReadArrow() {
-    var arrow  = document.getElementById('db-read-arrow');
-    var empty  = document.getElementById('db-empty');
-    var btn    = document.getElementById('btn-read-radio') ||
-                 Array.from(document.querySelectorAll('button')).find(function(b){ return b.textContent.trim().indexOf('Read From Radio') !== -1; });
-    if (!arrow) return;
-    var emptyVisible = empty && empty.style.display !== 'none';
-    if (!emptyVisible || !btn || window.innerWidth < ARROW_HIDE_WIDTH) {
-      arrow.style.display = 'none';
-      return;
-    }
-    var r = btn.getBoundingClientRect();
-    /* arrowhead is at x=84 inside the SVG; subtract that so it aligns with button centre */
-    arrow.style.display = 'block';
-    arrow.style.left    = (r.left + r.width / 2 - 84) + 'px';
-    arrow.style.top     = (r.bottom + 16) + 'px';
-  }
-
-  if (window._dbArrowResize) window.removeEventListener('resize', window._dbArrowResize);
-  window._dbArrowResize = function() { positionReadArrow(); };
-  window.addEventListener('resize', window._dbArrowResize);
-
-  /* Re-position whenever the empty state visibility changes */
-  if (window._dbArrowMutObs) window._dbArrowMutObs.disconnect();
-  var emptyEl = document.getElementById('db-empty');
-  if (emptyEl && window.MutationObserver) {
-    window._dbArrowMutObs = new MutationObserver(function() { positionReadArrow(); });
-    window._dbArrowMutObs.observe(emptyEl, { attributes: true, attributeFilter: ['style'] });
-  }
-
-  /* Initial position after paint */
-  requestAnimationFrame(positionReadArrow);
 
 })();
 </script>

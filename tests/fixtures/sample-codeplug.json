@@ -1,0 +1,787 @@
+{
+ "metadata": {
+  "radio_model": "AT-D878UVII PLUS (sample)",
+  "firmware": "1.00",
+  "read_timestamp": "2026-12-19T05:00:00Z"
+ },
+ "common_settings": {
+  "channels": [
+   {
+    "number": 1,
+    "name": "Calling 446.000 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.02500",
+    "tx_frequency": "144.02500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 2,
+    "name": "Local RPT A 2",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.05000",
+    "tx_frequency": "144.05000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 3,
+    "name": "Local RPT B 3",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.07500",
+    "tx_frequency": "144.07500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 4,
+    "name": "Net Control 4",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.10000",
+    "tx_frequency": "144.10000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 5,
+    "name": "Weather 5",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.06250",
+    "tx_frequency": "430.06250",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 6,
+    "name": "Club Talk 6",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.15000",
+    "tx_frequency": "144.15000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 7,
+    "name": "Event Ops 7",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.17500",
+    "tx_frequency": "144.17500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 8,
+    "name": "Simplex 146.520 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.20000",
+    "tx_frequency": "144.20000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 9,
+    "name": "Calling 446.000 ",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.22500",
+    "tx_frequency": "144.22500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 10,
+    "name": "Local RPT A 10",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.12500",
+    "tx_frequency": "430.12500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 11,
+    "name": "Local RPT B 11",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.27500",
+    "tx_frequency": "144.27500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 12,
+    "name": "Net Control 12",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.30000",
+    "tx_frequency": "144.30000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 13,
+    "name": "Weather 13",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.32500",
+    "tx_frequency": "144.32500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 14,
+    "name": "Club Talk 14",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.35000",
+    "tx_frequency": "144.35000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 15,
+    "name": "Event Ops 15",
+    "channel_type": "D-Digital",
+    "rx_frequency": "430.18750",
+    "tx_frequency": "430.18750",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 16,
+    "name": "Simplex 146.520 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.40000",
+    "tx_frequency": "144.40000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 17,
+    "name": "Calling 446.000 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.42500",
+    "tx_frequency": "144.42500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 18,
+    "name": "Local RPT A 18",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.45000",
+    "tx_frequency": "144.45000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 19,
+    "name": "Local RPT B 19",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.47500",
+    "tx_frequency": "144.47500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 20,
+    "name": "Net Control 20",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.25000",
+    "tx_frequency": "430.25000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 21,
+    "name": "Weather 21",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.52500",
+    "tx_frequency": "144.52500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 22,
+    "name": "Club Talk 22",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.55000",
+    "tx_frequency": "144.55000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 23,
+    "name": "Event Ops 23",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.57500",
+    "tx_frequency": "144.57500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 24,
+    "name": "Simplex 146.520 ",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.60000",
+    "tx_frequency": "144.60000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 25,
+    "name": "Calling 446.000 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.31250",
+    "tx_frequency": "430.31250",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 26,
+    "name": "Local RPT A 26",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.65000",
+    "tx_frequency": "144.65000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 27,
+    "name": "Local RPT B 27",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.67500",
+    "tx_frequency": "144.67500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 28,
+    "name": "Net Control 28",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.70000",
+    "tx_frequency": "144.70000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 29,
+    "name": "Weather 29",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.72500",
+    "tx_frequency": "144.72500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 30,
+    "name": "Club Talk 30",
+    "channel_type": "D-Digital",
+    "rx_frequency": "430.00000",
+    "tx_frequency": "430.00000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 31,
+    "name": "Event Ops 31",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.77500",
+    "tx_frequency": "144.77500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 32,
+    "name": "Simplex 146.520 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.80000",
+    "tx_frequency": "144.80000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 33,
+    "name": "Calling 446.000 ",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.82500",
+    "tx_frequency": "144.82500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 34,
+    "name": "Local RPT A 34",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.85000",
+    "tx_frequency": "144.85000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 35,
+    "name": "Local RPT B 35",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.06250",
+    "tx_frequency": "430.06250",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 36,
+    "name": "Net Control 36",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.90000",
+    "tx_frequency": "144.90000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 37,
+    "name": "Weather 37",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.92500",
+    "tx_frequency": "144.92500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 38,
+    "name": "Club Talk 38",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.95000",
+    "tx_frequency": "144.95000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 39,
+    "name": "Event Ops 39",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.97500",
+    "tx_frequency": "144.97500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 40,
+    "name": "Simplex 146.520 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.12500",
+    "tx_frequency": "430.12500",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 41,
+    "name": "Calling 446.000 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.02500",
+    "tx_frequency": "144.02500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 42,
+    "name": "Local RPT A 42",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.05000",
+    "tx_frequency": "144.05000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 43,
+    "name": "Local RPT B 43",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.07500",
+    "tx_frequency": "144.07500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 44,
+    "name": "Net Control 44",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.10000",
+    "tx_frequency": "144.10000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 45,
+    "name": "Weather 45",
+    "channel_type": "D-Digital",
+    "rx_frequency": "430.18750",
+    "tx_frequency": "430.18750",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 46,
+    "name": "Club Talk 46",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.15000",
+    "tx_frequency": "144.15000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 47,
+    "name": "Event Ops 47",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.17500",
+    "tx_frequency": "144.17500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 48,
+    "name": "Simplex 146.520 ",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.20000",
+    "tx_frequency": "144.20000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 49,
+    "name": "Calling 446.000 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.22500",
+    "tx_frequency": "144.22500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 50,
+    "name": "Local RPT A 50",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.25000",
+    "tx_frequency": "430.25000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 51,
+    "name": "Local RPT B 51",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.27500",
+    "tx_frequency": "144.27500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 52,
+    "name": "Net Control 52",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.30000",
+    "tx_frequency": "144.30000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 53,
+    "name": "Weather 53",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.32500",
+    "tx_frequency": "144.32500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 54,
+    "name": "Club Talk 54",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.35000",
+    "tx_frequency": "144.35000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 55,
+    "name": "Event Ops 55",
+    "channel_type": "A-Analog",
+    "rx_frequency": "430.31250",
+    "tx_frequency": "430.31250",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 56,
+    "name": "Simplex 146.520 ",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.40000",
+    "tx_frequency": "144.40000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   },
+   {
+    "number": 57,
+    "name": "Calling 446.000 ",
+    "channel_type": "D-Digital",
+    "rx_frequency": "144.42500",
+    "tx_frequency": "144.42500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 58,
+    "name": "Local RPT A 58",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.45000",
+    "tx_frequency": "144.45000",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 59,
+    "name": "Local RPT B 59",
+    "channel_type": "A-Analog",
+    "rx_frequency": "144.47500",
+    "tx_frequency": "144.47500",
+    "transmit_power": "High",
+    "scan_list": "None"
+   },
+   {
+    "number": 60,
+    "name": "Net Control 60",
+    "channel_type": "D-Digital",
+    "rx_frequency": "430.00000",
+    "tx_frequency": "430.00000",
+    "transmit_power": "Low",
+    "scan_list": "None"
+   }
+  ],
+  "zones": [
+   {
+    "name": "Zone 1",
+    "channels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "Zone 2",
+    "channels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "Zone 3",
+    "channels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "Zone 4",
+    "channels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "Zone 5",
+    "channels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "Zone 6",
+    "channels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  ],
+  "scan_lists": [
+   {
+    "name": "Scan 1"
+   },
+   {
+    "name": "Scan 2"
+   },
+   {
+    "name": "Scan 3"
+   }
+  ],
+  "device_information": {
+   "model": "AT-D878UVII PLUS (sample)",
+   "firmware": "1.00"
+  }
+ },
+ "digital": {
+  "master_id": {
+   "dmr_id": 1234567,
+   "name": "Sample Operator"
+  },
+  "contacts": [
+   {
+    "name": "Talk Group 1",
+    "dmr_id": 3101
+   },
+   {
+    "name": "Talk Group 2",
+    "dmr_id": 3102
+   },
+   {
+    "name": "Talk Group 3",
+    "dmr_id": 3103
+   },
+   {
+    "name": "Talk Group 4",
+    "dmr_id": 3104
+   },
+   {
+    "name": "Talk Group 5",
+    "dmr_id": 3105
+   },
+   {
+    "name": "Talk Group 6",
+    "dmr_id": 3106
+   },
+   {
+    "name": "Talk Group 7",
+    "dmr_id": 3107
+   },
+   {
+    "name": "Talk Group 8",
+    "dmr_id": 3108
+   },
+   {
+    "name": "Talk Group 9",
+    "dmr_id": 3109
+   },
+   {
+    "name": "Talk Group 10",
+    "dmr_id": 3110
+   },
+   {
+    "name": "Talk Group 11",
+    "dmr_id": 3111
+   },
+   {
+    "name": "Talk Group 12",
+    "dmr_id": 3112
+   },
+   {
+    "name": "Talk Group 13",
+    "dmr_id": 3113
+   },
+   {
+    "name": "Talk Group 14",
+    "dmr_id": 3114
+   },
+   {
+    "name": "Talk Group 15",
+    "dmr_id": 3115
+   },
+   {
+    "name": "Talk Group 16",
+    "dmr_id": 3116
+   },
+   {
+    "name": "Talk Group 17",
+    "dmr_id": 3117
+   },
+   {
+    "name": "Talk Group 18",
+    "dmr_id": 3118
+   },
+   {
+    "name": "Talk Group 19",
+    "dmr_id": 3119
+   },
+   {
+    "name": "Talk Group 20",
+    "dmr_id": 3120
+   },
+   {
+    "name": "Talk Group 21",
+    "dmr_id": 3121
+   },
+   {
+    "name": "Talk Group 22",
+    "dmr_id": 3122
+   },
+   {
+    "name": "Talk Group 23",
+    "dmr_id": 3123
+   },
+   {
+    "name": "Talk Group 24",
+    "dmr_id": 3124
+   },
+   {
+    "name": "Talk Group 25",
+    "dmr_id": 3125
+   }
+  ],
+  "rx_group_list": [
+   {
+    "name": "RX Group 1"
+   },
+   {
+    "name": "RX Group 2"
+   },
+   {
+    "name": "RX Group 3"
+   },
+   {
+    "name": "RX Group 4"
+   }
+  ],
+  "radio_id_list": [
+   {
+    "dmr_id": 1234567,
+    "name": "Sample Operator"
+   }
+  ]
+ },
+ "analog": {}
+}

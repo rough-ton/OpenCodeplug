@@ -50,6 +50,10 @@
     }
   }
 
+  function writeOpen(list) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch (e) { /* storage unavailable */ }
+  }
+
   function saveOpen() {
     var root = nav();
     if (!root) return;
@@ -57,7 +61,7 @@
     root.querySelectorAll('details.cps-nav-group').forEach(function (d) {
       if (d.open) open.push(d.getAttribute('data-group'));
     });
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(open)); } catch (e) { /* storage unavailable */ }
+    writeOpen(open);
   }
 
   function restoreOpen() {
@@ -87,6 +91,12 @@
     var link = linkFor(view);
     if (!link) return;
     link.setAttribute('aria-current', 'page');
+    // A filter that hides the current page would leave no highlighted link, so clear it.
+    var filter = document.getElementById('cps-nav-filter');
+    if (filter && filter.value) {
+      filter.value = '';
+      applyFilter('');
+    }
     if (link.scrollIntoView) link.scrollIntoView({ block: 'nearest' });
   };
 
@@ -121,11 +131,13 @@
     if (topMatch) anyVisible = true;
 
     root.querySelectorAll('details.cps-nav-group').forEach(function (group) {
-      var title = group.querySelector('summary > span').textContent.toLowerCase();
+      var titleEl = group.querySelector('summary > span');
+      var title = (titleEl ? titleEl.textContent : '').toLowerCase();
       var groupMatch = !!q && title.indexOf(q) !== -1;
       var shown = 0;
       group.querySelectorAll('.cps-nav-list li').forEach(function (li) {
-        var label = li.querySelector('.cps-nav-label').textContent.toLowerCase();
+        var labelEl = li.querySelector('.cps-nav-label');
+        var label = (labelEl ? labelEl.textContent : '').toLowerCase();
         var match = !q || groupMatch || label.indexOf(q) !== -1;
         li.hidden = !match;
         if (match) shown++;
@@ -156,7 +168,7 @@
     return null;
   }
 
-  function initFilter(root) {
+  function initFilter() {
     var input = document.getElementById('cps-nav-filter');
     if (!input) return;
 
@@ -191,6 +203,7 @@
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
       var t = e.target;
       if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"], .modal.in')) return;
       if (getComputedStyle(input).visibility === 'hidden' || !input.offsetParent) return;
       e.preventDefault();
       input.focus();
@@ -204,9 +217,23 @@
     restoreOpen();
     // Save open groups only when the user toggles one (click or Enter/Space on a summary).
     root.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('summary')) setTimeout(saveOpen, 0);
+      var summary = e.target.closest && e.target.closest('summary');
+      if (!summary) return;
+      setTimeout(function () {
+        if (savedOpen === null) {
+          saveOpen();
+          return;
+        }
+        // Filtering force-opens groups, so record only what the user chose, in the saved list.
+        var group = summary.parentElement;
+        var id = group.getAttribute('data-group');
+        var at = savedOpen.indexOf(id);
+        if (group.open && at === -1) savedOpen.push(id);
+        if (!group.open && at !== -1) savedOpen.splice(at, 1);
+        writeOpen(savedOpen);
+      }, 0);
     });
-    initFilter(root);
+    initFilter();
     document.addEventListener('stateManager:activeCodeplugChanged', function (e) {
       updateCounts(e.detail && e.detail.data && e.detail.data.codeplug);
     });

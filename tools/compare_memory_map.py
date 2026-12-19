@@ -61,6 +61,7 @@ REQUIRED_NAMES = ("channelBanks", "betweenChannelBanks", "messageBanks", "betwee
 EXPECTED = {
     "zonesUsed": ("zoneBitmap", 0), "zoneNames": ("zoneNames", 0), "zoneStructs": ("zoneChannels", 0),
     "scanlistsUsed": ("scanListBitmap", 0),
+    "channelBitmap": ("channelBitmap", 0),
     "roamChUsed": ("roamingChannelBitmap", 0), "roamChBufs": ("roamingChannels", 0),
     "roamZnUsed": ("roamingZoneBitmap", 0), "roamZnBufs": ("roamingZones", 0),
     "fmBuf": ("wfmChannels", 0), "fmUsed": ("wfmChannelBitmap", 0),

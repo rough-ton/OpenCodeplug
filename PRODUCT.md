@@ -12,7 +12,7 @@ Individual licensed ham radio operators who program their own AnyTone handheld a
 
 ## Product Purpose
 
-AT CPS is a web customer programming software (CPS) for AnyTone radios. It reads a radio's memory over a serial connection in the browser, shows the codeplug in a web UI, and lets the user browse its settings. Reading from a radio works today. Writing back to the radio is planned and not finished.
+OpenCodeplug is a web customer programming software (CPS) for AnyTone radios. It reads a radio's memory over a serial connection in the browser, shows the codeplug in a web UI, and lets the user browse its settings. Reading from a radio works today. Writing back to the radio is planned and not finished.
 
 ## Positioning
 
@@ -36,7 +36,7 @@ It runs in the browser with no install. It talks to the radio over Web Serial, s
 
 ## Brand Commitments
 
-- Name: "AT CPS". Existing assets: `frontend/img/logo.png` and `frontend/img/ham-radio-96.png`.
+- Name: "OpenCodeplug". Existing assets: `frontend/img/logo.png` and `frontend/img/ham-radio-96.png`.
 - Binding constraint volunteered by the user: keep the current brand blue (`#3a7bd5`) and sidebar slate (`#2e3344`) as the starting palette, with a light default and the existing dark mode.
 
 ## Evidence on Hand

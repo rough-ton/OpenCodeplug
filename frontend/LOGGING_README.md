@@ -1,4 +1,4 @@
-# AT CPS Client-Side Logging System
+# OpenCodeplug Client-Side Logging System
 
 Complete browser-based logging system with **zero server storage** - all data kept locally in the browser.
 
@@ -38,7 +38,7 @@ Complete browser-based logging system with **zero server storage** - all data ke
 
 ## 🚀 **How to Access Logs**
 
-1. **Open AT CPS** in your browser
+1. **Open OpenCodeplug** in your browser
 2. **Connect/disconnect a radio** to generate log entries
 3. **Navigate between views** to generate navigation logs
 4. **Click Help > Log** to open the log viewer
@@ -48,7 +48,7 @@ Complete browser-based logging system with **zero server storage** - all data ke
 ## 📊 **What Gets Logged**
 
 ### **INFO Level Logs:**
-- ✅ **AT CPS session started/ended**
+- ✅ **OpenCodeplug session started/ended**
 - ✅ **Radio connected/disconnected**
 - ✅ **View navigation** (Dashboard, Channel, Zone, etc.)
 - ✅ **Interface interactions** (About dialog, etc.)
@@ -130,8 +130,8 @@ Complete browser-based logging system with **zero server storage** - all data ke
 
 ## 🎮 **Testing the System**
 
-### **Live Testing in AT CPS:**
-1. Open AT CPS interface
+### **Live Testing in OpenCodeplug:**
+1. Open OpenCodeplug interface
 2. Connect/disconnect radio (generates logs)
 3. Navigate between views (generates navigation logs)
 4. Open Help > Log to view all activity
@@ -168,6 +168,6 @@ Complete browser-based logging system with **zero server storage** - all data ke
 
 ## 🎊 **Ready to Use!**
 
-The AT CPS logging system is now fully operational and integrated with your radio interface. All radio connections, disconnections, errors, and navigation will be automatically logged and available through **Help > Log**.
+The OpenCodeplug logging system is now fully operational and integrated with your radio interface. All radio connections, disconnections, errors, and navigation will be automatically logged and available through **Help > Log**.
 
-**No configuration needed** - it works automatically as soon as you start using AT CPS!
+**No configuration needed** - it works automatically as soon as you start using OpenCodeplug!

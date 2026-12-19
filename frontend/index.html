@@ -5,7 +5,7 @@
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   
-  <title>AT CPS</title>
+  <title>OpenCodeplug</title>
 
   <meta name="description" content="app, web app, responsive, responsive layout, admin, admin panel, admin dashboard, flat, flat ui, ui kit, AngularJS, ui route, charts, widgets, components">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,7 +44,7 @@
         <a href="#" class="navbar-brand text-lt">
           <i class="fas fa-broadcast-tower text-info"></i>
           <img src="./img/ham-radio-96.png" alt="." class="hidden">
-          <span class="hidden-folded m-l-xs">AT CPS</span>
+          <span class="hidden-folded m-l-xs">OpenCodeplug</span>
         </a>
       </div>
       <div class="collapse pos-rlt navbar-collapse box-shadow bg-white-only">
@@ -265,7 +265,9 @@
 </div>
 
 <!-- ========== JAVASCRIPT INCLUDES ========== -->
-<!-- Version (must be first — defines window.APP_VERSION and window.BUILD_SHA) -->
+<!-- Moves saved settings from the old AT CPS key names (must run before any script reads them) -->
+<script src="./js/storage-migration.js"></script>
+<!-- Version (defines window.APP_VERSION and window.BUILD_SHA) -->
 <script src="./js/version.js"></script>
 <script src="./js/build-info.js"></script>
 <!-- Core application and charting libraries -->
@@ -292,7 +294,7 @@
 
 <!-- Simple Working JavaScript -->
 <script>
-console.log('🔧 AT CPS - JavaScript Loading');
+console.log('🔧 OpenCodeplug - JavaScript Loading');
 
 // Views listen for codeplug changes on document, and nothing removed that listener when you
 // left the view, so every visited view kept rendering into DOM that no longer existed.
@@ -474,7 +476,7 @@ window.cpsToast = function(type, title, msg, duration) {
 
 // ── Theme Management ───────────────────────────────────────────
 (function() {
-  var STORAGE_KEY = 'cps-theme';
+  var STORAGE_KEY = 'opencodeplug-theme';
   var html = document.documentElement;
 
   function applyTheme(theme) {
@@ -1235,7 +1237,7 @@ console.log('✅ JavaScript loaded successfully');
       <div style="background:linear-gradient(135deg,#3a7bd5,#2563ae); color:#fff; padding:28px 24px 20px; border-radius:4px 4px 0 0; text-align:center; position:relative;">
         <button type="button" class="close" data-dismiss="modal" style="color:#fff; opacity:0.7; position:absolute; top:12px; right:16px; font-size:20px;">&times;</button>
         <i class="fa fa-broadcast-tower" style="font-size:42px; opacity:0.9; display:block; margin-bottom:10px;"></i>
-        <h3 style="margin:0; font-size:24px; font-weight:700; letter-spacing:0.5px;">AT CPS</h3>
+        <h3 style="margin:0; font-size:24px; font-weight:700; letter-spacing:0.5px;">OpenCodeplug</h3>
         <p style="margin:4px 0 0; opacity:0.8; font-size:13px;">AnyTone Customer Programming Software</p>
       </div>
 
@@ -1259,8 +1261,8 @@ console.log('✅ JavaScript loaded successfully');
             <tr>
               <td class="text-muted" style="padding:5px 0; width:40%;">Source Code</td>
               <td style="padding:5px 0;">
-                <a href="https://github.com/mroughton/at-cps" target="_blank" rel="noopener">
-                  <i class="fa fa-github m-r-xs"></i>github.com/mroughton/at-cps
+                <a href="https://github.com/rough-ton/OpenCodeplug" target="_blank" rel="noopener">
+                  <i class="fa fa-github m-r-xs"></i>github.com/rough-ton/OpenCodeplug
                 </a>
               </td>
             </tr>

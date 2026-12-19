@@ -1003,7 +1003,7 @@ class AnyToneProtocol {
         return zones;
     }
 
-    // FM: 100 channels × 4 bytes at 0x02480000, 3-byte BCD frequency + 1 pad
+    // FM: 100 channels × 4 bytes at 0x02480000, BCD frequency in 100 Hz units
     // usedBuf: 16-byte bitmap (0x02480210), scanBuf: 16-byte scan bitmap (0x02480220)
     _parseFM(buf, usedBuf, scanBuf) {
         const channels = [];
@@ -1011,11 +1011,8 @@ class AnyToneProtocol {
             const byte = Math.floor(i / 8), bit = i % 8;
             if (!(usedBuf[byte] & (1 << bit))) continue;
             const off = i * 4;
-            // 3-byte BCD: e.g. 0x87 0x60 0x00 → 87.60 MHz
-            const b0 = buf[off], b1 = buf[off+1];
-            const hi = ((b0 >> 4) & 0xF) * 10 + (b0 & 0xF);
-            const lo = ((b1 >> 4) & 0xF) * 10 + (b1 & 0xF);
-            const freq = (hi + lo / 100).toFixed(2);
+            // 4-byte BCD, 100 Hz units: 0x00 0x92 0x90 0x00 is 929000 x 100 Hz = 92.90 MHz
+            const freq = (this._bcdToMHz(buf, off) * 10).toFixed(2);   // _bcdToMHz assumes 10 Hz units
             const scan = !!(scanBuf[byte] & (1 << bit));
             channels.push({ number: i + 1, frequency: freq + ' MHz', scan });
         }
@@ -1078,18 +1075,20 @@ class AnyToneProtocol {
                 const hi = (b[off+i] >> 4) & 0xF, lo = b[off+i] & 0xF;
                 if (hi !== 0xF) s += hi; if (lo !== 0xF) s += lo;
             }
-            return s ? (s.replace(/^0+/, '') || s) : null;
+            return s.replace(/^0+/, '') || null;   // an all-zero ID is an empty slot
         };
 
         // ── Digital APRS (GPS position reporting) ────────────────────────────
-        const lat_deg = buf[0x09], lat_min = buf[0x0a], lat_frac = buf[0x0b];
-        const lon_deg = buf[0x0d] | (buf[0x0e] << 8);
-        const lon_min = buf[0x0f], lon_frac = buf[0x10];
+        // Offsets follow qdmr's D878UVCodeplug::APRSSettingsElement. On a D878UVII they put the
+        // callsigns, path and symbol where the text is: "APAT81", "KF0WMG", "WIDE1-1,WIDE2-2".
+        const lat_deg = buf[0x0e], lat_min = buf[0x0f], lat_frac = buf[0x10];
+        const lon_deg = buf[0x12];
+        const lon_min = buf[0x13], lon_frac = buf[0x14];
 
-        const symbol_table = buf[0x34] >= 0x20 && buf[0x34] < 0x7f
-            ? String.fromCharCode(buf[0x34]) : `0x${buf[0x34].toString(16).padStart(2,'0')}`;
-        const map_icon = buf[0x35] >= 0x20 && buf[0x35] < 0x7f
-            ? String.fromCharCode(buf[0x35]) : `0x${buf[0x35].toString(16).padStart(2,'0')}`;
+        const symbol_table = buf[0x39] >= 0x20 && buf[0x39] < 0x7f
+            ? String.fromCharCode(buf[0x39]) : `0x${buf[0x39].toString(16).padStart(2,'0')}`;
+        const map_icon = buf[0x3a] >= 0x20 && buf[0x3a] < 0x7f
+            ? String.fromCharCode(buf[0x3a]) : `0x${buf[0x3a].toString(16).padStart(2,'0')}`;
         const CALL_TYPE = ['Private Call','Group Call','All Call'];
         const SLOT     = ['Channel Slot','Slot 1','Slot 2'];
         const RPT_DLY  = { 0x00:'Off', 0x01:'100ms', 0x03:'300ms', 0x10:'1000ms' };
@@ -1108,31 +1107,31 @@ class AnyToneProtocol {
             const slot = buf[0x79 + i];
             if (tg) tg_list.push({ tg, call_type: CALL_TYPE[ct] ?? ct, slot: SLOT[slot] ?? slot });
         }
-        const other_options = O1_BITS.filter((_, b) => buf[0xa6] & (1 << b));
-        if (buf[0xa7] & 0x01) other_options.push('Other');
+        const other_options = O1_BITS.filter((_, b) => buf[0xa8] & (1 << b));
+        if (buf[0xa9] & 0x01) other_options.push('Other');
 
         const digital = {
-            tx_frequency:       bcdFreq(buf, 0x00),
-            tx_delay:           buf[0x04] * 20 + 'ms',
-            send_sub_tone:      ['Off','CTCSS','DCS'][buf[0x05]] ?? buf[0x05],
-            manual_tx_interval: buf[0x06] + 's',
-            auto_tx_interval:   buf[0x07] === 0 ? 'Off' : (buf[0x07] * 30) + 's',
-            fixed_beacon:       buf[0x08] ? 'On' : 'Off',
-            latitude:           `${lat_deg}°${lat_min}.${lat_frac.toString().padStart(2,'0')}'${buf[0x0c] ? 'S' : 'N'}`,
-            longitude:          `${lon_deg}°${lon_min}.${lon_frac.toString().padStart(2,'0')}'${buf[0x11] ? 'W' : 'E'}`,
-            dest_callsign:      str(buf, 0x12, 6),
-            dest_ssid:          buf[0x18],
-            your_callsign:      str(buf, 0x19, 6),
-            ssid:               buf[0x1f],
-            signal_path:        str(buf, 0x20, 20),
+            tx_frequency:       bcdFreq(buf, 0xac),          // first of the FM frequencies
+            tx_delay:           buf[0x05] * 20 + 'ms',
+            send_sub_tone:      ['Off','CTCSS','DCS'][buf[0x06]] ?? buf[0x06],
+            manual_tx_interval: buf[0x0a] + 's',
+            auto_tx_interval:   buf[0x0b] === 0 ? 'Off' : (buf[0x0b] * 30) + 's',
+            fixed_beacon:       buf[0x0d] ? 'On' : 'Off',
+            latitude:           `${lat_deg}°${lat_min}.${lat_frac.toString().padStart(2,'0')}'${buf[0x11] ? 'S' : 'N'}`,
+            longitude:          `${lon_deg}°${lon_min}.${lon_frac.toString().padStart(2,'0')}'${buf[0x15] ? 'W' : 'E'}`,
+            dest_callsign:      str(buf, 0x16, 6),
+            dest_ssid:          buf[0x1c],
+            your_callsign:      str(buf, 0x1d, 6),
+            ssid:               buf[0x23],
+            signal_path:        str(buf, 0x24, 21),
             symbol_table,
             map_icon,
-            tx_power:           ['Low','Mid','High','Turbo'][buf[0x36]] ?? buf[0x36],
-            prewave_time:       buf[0x37] * 10 + 'ms',
+            tx_power:           ['Low','Mid','High','Turbo'][buf[0x3b]] ?? buf[0x3b],
+            prewave_time:       buf[0x3c] * 10 + 'ms',
             roaming_support:    buf[0x78] ? 'On' : 'Off',
             repeater_delay:     RPT_DLY[buf[0x81]] ?? buf[0x81],
             display_time:       DISP_TIME[buf[0x82]] ?? buf[0x82],
-            altitude_ft:        buf[0xa4] | (buf[0xa5] << 8),
+            altitude_ft:        buf[0xa6] | (buf[0xa7] << 8),
             other_options,
             report_channels,
             tg_list,
@@ -1141,10 +1140,10 @@ class AnyToneProtocol {
         };
 
         // ── Analog APRS ───────────────────────────────────────────────────────
-        // 8 analog TX frequencies embedded in main buf at 0xb0 (8×4 bytes BCD)
+        // 8 analog TX frequencies embedded in main buf at 0xac (8×4 bytes BCD, qdmr fmFrequencies)
         const analog_tx_frequencies = [];
         for (let i = 0; i < 8; i++) {
-            const freq = this._bcdToMHz(buf, 0xb0 + i * 4);
+            const freq = this._bcdToMHz(buf, 0xac + i * 4);
             if (freq > 0) analog_tx_frequencies.push({ number: i + 1, frequency: freq.toFixed(5) + ' MHz' });
         }
 
@@ -1225,18 +1224,18 @@ class AnyToneProtocol {
             zone_a:             m[0x1f] + 1,
             // 0x02500020 row 2
             zone_b:             m[0x20] + 1,
-            record_function:    m[0x21] ? 'On' : 'Off',
-            dtmf_tx_time:       ['50ms','100ms','200ms','300ms','500ms'][m[0x22]] ?? m[0x22],
+            record_function:    m[0x22] ? 'On' : 'Off',
+            dtmf_tx_time:       ['50ms','100ms','200ms','300ms','500ms'][m[0x23]] ?? m[0x23],
             man_down:           m[0x24] ? 'On' : 'Off',
-            display_brightness: m[0x25] + 1,
-            backlight_duration: BD_MAP[m[0x26]] ?? m[0x26],
-            gps:                m[0x27] ? 'On' : 'Off',
-            sms_alert:          m[0x28] ? 'Ring' : 'Off',
-            fm_monitor:         m[0x29] ? 'On' : 'Off',
-            main_channel:       m[0x2a] ? 'B' : 'A',
-            sub_channel_mode:   m[0x2b] ? 'On' : 'Off',
-            tbst:               ['1000Hz','1450Hz','1750Hz','2100Hz'][m[0x2c]] ?? m[0x2c],
-            call_alert:         m[0x2d] ? 'Ring' : 'None',
+            display_brightness: m[0x26] + 1,
+            backlight_duration: BD_MAP[m[0x27]] ?? m[0x27],
+            gps:                m[0x28] ? 'On' : 'Off',
+            sms_alert:          m[0x29] ? 'Ring' : 'Off',
+            fm_monitor:         m[0x2b] ? 'On' : 'Off',
+            main_channel:       m[0x2c] ? 'B' : 'A',
+            sub_channel_mode:   m[0x2d] ? 'On' : 'Off',
+            tbst:               ['1000Hz','1450Hz','1750Hz','2100Hz'][m[0x2e]] ?? m[0x2e],
+            call_alert:         m[0x2f] ? 'Ring' : 'None',
             // 0x02500030 row 3
             time_zone:          'GMT' + (m[0x30] - 12),
             call_tone:          ['Off','Digital','Analog','Digital&Analog'][m[0x31]] ?? m[0x31],
@@ -1250,7 +1249,7 @@ class AnyToneProtocol {
             call_end_prompt:    m[0x3a] ? 'On' : 'Off',
             max_volume:         m[0x3b] === 0 ? 'Indoors' : m[0x3b],
             remote_stun_kill:   m[0x3c] ? 'On' : 'Off',
-            remote_monitor:     m[0x3d] ? 'On' : 'Off',
+            remote_monitor:     m[0x3e] ? 'On' : 'Off',
             get_gps:            m[0x3f] ? 'On' : 'Off',
             // 0x02500040 row 4 — long keys
             pf1_long:           key(m[0x41]),
@@ -1271,54 +1270,51 @@ class AnyToneProtocol {
             analog_call_hold:   m[0x50] + 's',
             time_display:       m[0x51] ? 'On' : 'Off',
             max_headphone_vol:  m[0x52] === 0 ? 'Indoors' : m[0x52],
-            enhance_sound:      m[0x54] ? 'On' : 'Off',
-            vfo_scan_start_uhf: freq(m, 0x55),
-            vfo_scan_end_uhf:   freq(m, 0x59),
+            enhance_sound:      m[0x57] ? 'On' : 'Off',
+            vfo_scan_start_uhf: freq(m, 0x58),
+            vfo_scan_end_uhf:   freq(m, 0x5c),
             // 0x02500060 row 6
             vfo_scan_start_vhf: freq(m, 0x60),
             vfo_scan_end_vhf:   freq(m, 0x64),
             auto_repeater1_uhf: m[0x68] === 0xff ? 'Off' : m[0x68],
             auto_repeater1_vhf: m[0x69] === 0xff ? 'Off' : m[0x69],
-            call_maintained:    m[0x6a] ? 'On' : 'Off',
-            priority_zone_a:    m[0x6b] === 0 ? 'Off' : m[0x6b],
+            call_maintained:    m[0x6e] ? 'On' : 'Off',
+            priority_zone_a:    m[0x6f] === 0 ? 'Off' : m[0x6f],
             // 0x025000d0 row 13
-            auto_repeater_b:    ['Off','Positive','Negative'][m[0xd8]] ?? m[0xd8],
-            default_startup_ch: m[0xdb] ? 'On' : 'Off',
-            startup_zone_a:     m[0xdc] + 1,
-            startup_zone_b:     m[0xdd] + 1,
+            auto_repeater_b:    ['Off','Positive','Negative'][m[0xd4]] ?? m[0xd4],
+            default_startup_ch: m[0xd7] ? 'On' : 'Off',
+            startup_zone_a:     m[0xd8] + 1,
+            startup_zone_b:     m[0xd9] + 1,
             // 0x025000e0 row 14
             separate_display:   m[0xe2] ? 'On' : 'Off',
             // 0x02501400 — more optional settings
             auto_repeater2_uhf: x[0x22] === 0xff ? 'Off' : x[0x22],
             auto_repeater2_vhf: x[0x23] === 0xff ? 'Off' : x[0x23],
-            gps_mode:           ['GPS','BDS','GPS+BDS'][x[0x30]] ?? x[0x30],
-            ste_time:           (x[0x31] * 10) + 'ms',
+            gps_mode:           ['GPS','BDS','GPS+BDS'][x[0x35]] ?? x[0x35],
+            ste_time:           (x[0x36] * 10) + 'ms',
         };
     }
 
-    // Analog Address Book: 0x02940000, 128 entries × 24 bytes
-    // Layout: NR(4 BCD) + LN(1 length) + NA(15 ASCII null-padded)
+    // Analog address book (qdmr DTMFContactElement): 128 records of 24 bytes at 0x02940000.
+    //   0x00-06  digits, two per byte, high nibble first, as 0-9 A-D * #
+    //   0x07     number of digits (1 to 14)
+    //   0x08-17  name (16 bytes ASCII)
     _parseAnalogAddressBook(buf) {
         const list = [];
-        const bcdNum = (off, len) => {
-            let s = '';
-            for (let i = 0; i < 4; i++) {
-                const hi = (buf[off+i] >> 4) & 0xF, lo = buf[off+i] & 0xF;
-                if (hi !== 0xF) s += hi; if (lo !== 0xF) s += lo;
-            }
-            return s.slice(0, len) || null;
-        };
+        const DIGITS = '0123456789ABCD*#';
         for (let i = 0; i < 128; i++) {
             const off = i * 24;
-            if (buf[off] === 0x00 && buf[off+1] === 0x00 && buf[off+2] === 0x00 && buf[off+3] === 0x00) continue;
-            if (buf[off] === 0xFF) continue;
-            const len = buf[off + 4];
-            const num = bcdNum(off, len);
-            if (!num) continue;
+            const n = buf[off + 7];
+            if (n === 0 || n > 14) continue;   // blank, erased or half erased slot
+            let phone_number = '';
+            for (let k = 0; k < n; k++) {
+                const byte = buf[off + (k >> 1)];
+                phone_number += DIGITS[(k % 2 === 0) ? (byte >> 4) & 0x0F : byte & 0x0F];
+            }
             let name = '';
-            for (let j = off+5; j < off+20 && buf[j] !== 0x00 && buf[j] !== 0xFF; j++)
+            for (let j = off + 8; j < off + 24 && buf[j] !== 0x00 && buf[j] !== 0xFF; j++)
                 name += String.fromCharCode(buf[j]);
-            list.push({ number: i + 1, phone_number: num, name: name.trim() });
+            list.push({ number: i + 1, phone_number, name: name.trim() });
         }
         return list;
     }
@@ -1438,12 +1434,14 @@ class AnyToneProtocol {
         }
 
         const general = {
-            tone1_duration_s:    (genBuf[0x08] / 10).toFixed(1),
-            tone2_duration_s:    (genBuf[0x09] / 10).toFixed(1),
-            long_tone_duration_s:(genBuf[0x0a] / 10).toFixed(1),
-            gap_time_ms:         genBuf[0x0b] * 10,
-            auto_reset_s:        (genBuf[0x0c] / 10).toFixed(1),
-            side_tone:           genBuf[0x0d] ? 'On' : 'Off',
+            // qdmr TwoToneSettingsElement: durations in 100 ms units from 0x09. The auto reset unit is
+            // unconfirmed (qdmr says 10 s steps, the old notes 100 ms) and is left as it was.
+            tone1_duration_s:    (genBuf[0x09] / 10).toFixed(1),
+            tone2_duration_s:    (genBuf[0x0a] / 10).toFixed(1),
+            long_tone_duration_s:(genBuf[0x0b] / 10).toFixed(1),
+            gap_time_ms:         genBuf[0x0c] * 100,
+            auto_reset_s:        (genBuf[0x0d] / 10).toFixed(1),
+            side_tone:           genBuf[0x0e] ? 'On' : 'Off',
         };
 
         return { encode_list, decode_list, general };
@@ -1754,25 +1752,26 @@ class AnyToneProtocol {
     }
 
     // GPS Roaming: fields embedded in main settings block (0x02500000)
-    // All offsets relative to base 0x02500000 (at-d878uv_memory.md):
-    //   0xd8  RZ  Roaming zone ID (1-based)
-    //   0xd9  RC  Repeater check: 0=Off, 1=On
-    //   0xda  RI  Repeater check interval: rawvalue*5s+5s (0..9 → 5s..50s)
-    //   0xdb  CR  Repeater check reconnections: 0=3, 1=4, 2=5
+    // All offsets relative to base 0x02500000, per qdmr's GeneralSettingsElement:
+    //   0xdc  RZ  Roaming zone ID (1-based)
+    //   0xdd  RC  Repeater check: 0=Off, 1=On
+    //   0xde  RI  Repeater check interval: rawvalue*5s+5s (0..9 → 5s..50s)
+    //   0xdf  CR  Repeater check reconnections: 0=3, 1=4, 2=5
+    //   0xe5  alert when out of range, 0xea out of range reminder count
     //   0xe0  TC  Timed roaming start condition: 0=Fixed Time, 1=Out Of Range
     //   0xe7  AR  Auto roaming: 0=Off, 1=On
     //   0xe8  OO  Alert out of range: 0=Off, 1=Bell, 2=Voice  (mapped from AC/OO layout)
     //   0xe9  RR  Repeater out-of-range reminder time (0→1..9→10)
     _parseGPSRoaming(m) {
         return {
-            roaming_zone:               m[0xd8] === 0xFF ? null : m[0xd8] + 1,
-            repeater_check:             m[0xd9] ? 'On' : 'Off',
-            repeater_check_interval:    (m[0xda] * 5 + 5) + 's',
-            repeater_check_reconnections: (m[0xdb] + 3),
+            roaming_zone:               m[0xdc] === 0xFF ? null : m[0xdc] + 1,
+            repeater_check:             m[0xdd] ? 'On' : 'Off',
+            repeater_check_interval:    (m[0xde] * 5 + 5) + 's',
+            repeater_check_reconnections: (m[0xdf] + 3),
             timed_roaming_start:        m[0xe0] ? 'Out Of Range' : 'Fixed Time',
             auto_roaming:               m[0xe7] ? 'On' : 'Off',
-            alert_out_of_range:         ['Off','Bell','Voice'][m[0xe8]] ?? m[0xe8],
-            out_of_range_reminder:      m[0xe9] + 1,
+            alert_out_of_range:         ['Off','Bell','Voice'][m[0xe5]] ?? m[0xe5],
+            out_of_range_reminder:      m[0xea] + 1,
         };
     }
 
@@ -1792,12 +1791,12 @@ class AnyToneProtocol {
         const u32le = (buf, off) => buf[off] | (buf[off+1]<<8) | (buf[off+2]<<16) | (buf[off+3]<<24);
 
         const QC_TYPE  = ['Off','DTMF','2Tone','5Tone'];
-        const HK_MODE  = ['Menu','Call'];
+        const HK_MODE  = ['Call','Menu'];   // qdmr HotKeyElement::Type: 0 = call, 1 = menu item
         const HK_MENU  = ['Off','SMS','New SMS','Hot Text','Received SMS','Send SMS',
                           'Contact List','Manual Dial','Call Log','Dialed Call',
                           'Received Call','Missed Call','Zone','Radio Set'];
         const HK_CALL_TYPE  = { 0x00: 'Analog', 0x01: 'Digital', 0xFF: 'Off' };
-        const HK_DIGI_TYPE  = { 0x00: 'Group Call', 0x03: 'Hot Text', 0x04: 'Call Tip', 0x05: 'State Information', 0xFF: 'Off' };
+        const HK_DIGI_TYPE  = { 0x00: 'Group Call', 0x01: 'Private Call', 0x02: 'All Call', 0x03: 'Hot Text', 0x04: 'Call Tip', 0x05: 'State Information', 0xFF: 'Off' };
         const HK_NAMES = ['Hot Key 1','Hot Key 2','Hot Key 3','Hot Key 4','Hot Key 5','Hot Key 6',
                           'Fun+0','Fun+1','Fun+2','Fun+3','Fun+4','Fun+5','Fun+6','Fun+7','Fun+8','Fun+9','Fun+*','Fun+#'];
 
@@ -1832,10 +1831,10 @@ class AnyToneProtocol {
             const callObj  = u32le(comboBuf, off + 4);
             const content  = comboBuf[off + 8];
 
-            if (mode === 0x00 && menu === 0x00 && callType === 0xFF) continue;
+            if (mode === 0x00 && callType === 0xFF) continue;   // an unused call entry
 
             const entry = { name: HK_NAMES[i], mode: HK_MODE[mode] ?? mode };
-            if (mode === 0x00) {
+            if (mode === 0x01) {
                 entry.menu = HK_MENU[menu] ?? menu;
             } else {
                 entry.call_type = HK_CALL_TYPE[callType] ?? callType;
@@ -1935,7 +1934,7 @@ class AnyToneProtocol {
         return {
             model:      this.radioInfo?.model    || 'AT-D878UV',
             firmware:   this.radioInfo?.firmware || 'unknown',
-            radio_type: str(0x10, 6),
+            radio_type: str(0x10, 7),   // "D878UV2" on a D878UVII; byte 0x17 is a flag
         };
     }
 

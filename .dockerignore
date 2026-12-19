@@ -7,7 +7,6 @@ __pycache__/
 
 # Backup and test HTML files
 frontend/index-*.html
-frontend/index-backup.html
 frontend/test-*.html
 frontend/debug-init.html
 frontend/LOGGING_README.md

@@ -29,8 +29,7 @@ We've completely redesigned the system to use **professional radio programming a
 - **Professional error handling** and logging
 
 ### **Frontend: JSON-Based Web Interface**
-- **Professional API client** (`js/anytone-api.js`)
-- **Radio Manager V2** (`js/radio-manager-v2.js`)
+- **Web Serial client** (`js/anytone-client-pure.js`) reads the radio directly in the browser
 - **Clean JSON data** processing (no binary parsing in JavaScript)
 - **Modern progress modals** with professional styling
 

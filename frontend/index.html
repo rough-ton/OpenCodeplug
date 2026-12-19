@@ -147,6 +147,11 @@
       <div class="aside-wrap">
         <div class="navi-wrap">
           <nav id="cps-nav" class="cps-nav" aria-label="Codeplug sections">
+          <div class="cps-nav-search" role="search">
+            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="cps-nav-filter" class="cps-nav-filter" autocomplete="off"
+                   placeholder="Filter settings (/)" aria-label="Filter settings" aria-controls="cps-nav">
+          </div>
           <a class="cps-nav-top" href="#dashboard" data-view="dashboard" onclick="loadView('dashboard'); return false">
             <i class="fas fa-gauge-high" aria-hidden="true"></i><span>Dashboard</span>
           </a>
@@ -213,6 +218,7 @@
               <li><a href="#gps-roaming" data-view="gps-roaming" onclick="loadView('gps-roaming'); return false"><span class="cps-nav-label">GPS Roaming</span><span class="cps-nav-count" data-count="gps-roaming"></span></a></li>
             </ul>
           </details>
+          <p id="cps-nav-empty" class="cps-nav-empty" role="status" hidden>No settings match.</p>
         </nav>
         </div>
       </div>

@@ -52,6 +52,7 @@ def main():
 
         print("Starting AT CPS Radio Server...")
         print("Server will be available at: http://localhost:5001")
+        print("Binds 127.0.0.1 by default; set FLASK_HOST=0.0.0.0 for LAN access (exposes the unauthenticated radio API)")
         print()
         print("Available serial ports:")
         ports = radio.get_available_ports()

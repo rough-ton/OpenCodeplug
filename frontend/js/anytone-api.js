@@ -6,7 +6,11 @@
 
 class AnyToneAPI {
     constructor() {
-        this.baseURL = 'http://localhost:5001/api';
+        // Same-origin when the backend serves the UI (works behind Docker's 5002:5001
+        // mapping). The separate legacy server on 8001 and file:// use the default.
+        const { origin, protocol, port } = window.location;
+        const backendServesUI = protocol.startsWith('http') && port !== '8001';
+        this.baseURL = (backendServesUI ? origin : 'http://localhost:5001') + '/api';
         this.connected = false;
         this.currentCodeplug = null;
     }

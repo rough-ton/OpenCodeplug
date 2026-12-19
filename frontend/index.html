@@ -146,195 +146,74 @@
   <aside id="aside" class="app-aside hidden-xs bg-dark">
       <div class="aside-wrap">
         <div class="navi-wrap">
-          <nav ui-nav="" class="navi clearfix">
-            <ul class="nav">
-              <li class="hidden-folded padder m-t m-b-sm text-muted text-xs">
-                <span>Navigation</span>
-              </li>
-              <li>
-                <a href="#" onclick="loadView('dashboard')" class="auto">
-                  <span class="font-bold">Dashboard</span>
-                </a>
-              </li>
-              <li class="line dk"></li>
+          <nav id="cps-nav" class="cps-nav" aria-label="Codeplug sections">
+          <a class="cps-nav-top" href="#dashboard" data-view="dashboard" onclick="loadView('dashboard'); return false">
+            <i class="fas fa-gauge-high" aria-hidden="true"></i><span>Dashboard</span>
+          </a>
 
-              <li class="hidden-folded padder m-t m-b-sm text-muted text-xs">
-                <span>Radio</span>
-              </li>
-              <li>
-                <a href="#" class="auto">
-                  <span class="pull-right text-muted">
-                    <i class="fas fa-fw fa-angle-right text"></i>
-                    <i class="fas fa-fw fa-angle-down text-active"></i>
-                  </span>
-                  <span>Common Settings</span>
-                </a>
-                <ul class="nav nav-sub dk">
-                  <li>
-                    <a href="#" onclick="loadView('channel'); return false">
-                      <span>Channel</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('zone'); return false">
-                      <span>Zone</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('scanlist'); return false">
-                      <span>Scan List</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('roaming-channel'); return false">
-                      <span>Roaming Channel</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('roaming-zone'); return false">
-                      <span>Roaming Zone</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('fm'); return false">
-                      <span>FM</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('auto-repeater-offset'); return false">
-                      <span>Auto Repeater Offset Frequencies</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('device-info'); return false">
-                      <span>Device Information</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('optional-settings'); return false">
-                      <span>Optional Settings</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('alarm-settings'); return false">
-                      <span>Alarm Settings</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('local-info'); return false">
-                      <span>Local Information</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('hot-key'); return false">
-                      <span>Hot Key</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('aprs'); return false">
-                      <span>APRS</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('gps-roaming'); return false">
-                      <span>GPS Roaming</span>
-                    </a>
-                  </li>
-                </ul>
-              </li>
-              <li>
-                <a href="#" class="auto">
-                  <span class="pull-right text-muted">
-                    <i class="fas fa-fw fa-angle-right text"></i>
-                    <i class="fas fa-fw fa-angle-down text-active"></i>
-                  </span>
-                  <span>Digital</span>
-                </a>
-                <ul class="nav nav-sub dk">
-                  <li class="nav-sub-header">
-                    <a href="#" onclick="loadView('master-id'); return false">
-                      <span>Master ID</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('radio-id-list'); return false">
-                      <span>Radio ID List</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('contacts'); return false">
-                      <span>Contact/Talk Group</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('prefab-sms'); return false">
-                      <span>Prefabricated SMS</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('rx-group-list'); return false">
-                      <span>Receive Group Call List</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('encryption'); return false">
-                      <span>Encryption Code</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('digital-contacts'); return false">
-                      <span>Digital Contact List</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('friends-list'); return false">
-                      <span>Friends List</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('talk-alias'); return false">
-                      <span>Talk Alias Settings</span>
-                    </a>
-                  </li>
-                </ul>
-              </li>
-
-              <li>
-                <a href="#" class="auto">
-                  <span class="pull-right text-muted">
-                    <i class="fas fa-fw fa-angle-right text"></i>
-                    <i class="fas fa-fw fa-angle-down text-active"></i>
-                  </span>
-                  <span>Analog</span>
-                </a>
-                <ul class="nav nav-sub dk">
-                  <li class="nav-sub-header">
-                    <a href="#" onclick="loadView('analog-contacts'); return false">
-                      <span>Analog Address Book</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('five-tone'); return false">
-                      <span>5Tone Setting</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('two-tone'); return false">
-                      <span>2Tone Setting</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#" onclick="loadView('dtmf'); return false">
-                      <span>DTMF Setting</span>
-                    </a>
-                  </li>
-                </ul>
-              </li>
-
-              <li class="line dk"></li>
-
+          <details class="cps-nav-group" data-group="channels" open>
+            <summary>
+              <i class="fas fa-list-ul cps-nav-icon" aria-hidden="true"></i><span>Channels &amp; Zones</span>
+              <i class="fas fa-chevron-down cps-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <ul class="cps-nav-list">
+              <li><a href="#channel" data-view="channel" onclick="loadView('channel'); return false"><span class="cps-nav-label">Channel</span><span class="cps-nav-count" data-count="channel"></span></a></li>
+              <li><a href="#zone" data-view="zone" onclick="loadView('zone'); return false"><span class="cps-nav-label">Zone</span><span class="cps-nav-count" data-count="zone"></span></a></li>
+              <li><a href="#scanlist" data-view="scanlist" onclick="loadView('scanlist'); return false"><span class="cps-nav-label">Scan List</span><span class="cps-nav-count" data-count="scanlist"></span></a></li>
+              <li><a href="#roaming-channel" data-view="roaming-channel" onclick="loadView('roaming-channel'); return false"><span class="cps-nav-label">Roaming Channel</span><span class="cps-nav-count" data-count="roaming-channel"></span></a></li>
+              <li><a href="#roaming-zone" data-view="roaming-zone" onclick="loadView('roaming-zone'); return false"><span class="cps-nav-label">Roaming Zone</span><span class="cps-nav-count" data-count="roaming-zone"></span></a></li>
+              <li><a href="#fm" data-view="fm" onclick="loadView('fm'); return false"><span class="cps-nav-label">FM</span><span class="cps-nav-count" data-count="fm"></span></a></li>
+              <li><a href="#auto-repeater-offset" data-view="auto-repeater-offset" onclick="loadView('auto-repeater-offset'); return false"><span class="cps-nav-label">Auto Repeater Offset Frequencies</span><span class="cps-nav-count" data-count="auto-repeater-offset"></span></a></li>
             </ul>
-          </nav>
+          </details>
+
+          <details class="cps-nav-group" data-group="digital">
+            <summary>
+              <i class="fas fa-tower-cell cps-nav-icon" aria-hidden="true"></i><span>Digital</span>
+              <i class="fas fa-chevron-down cps-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <ul class="cps-nav-list">
+              <li><a href="#master-id" data-view="master-id" onclick="loadView('master-id'); return false"><span class="cps-nav-label">Master ID</span><span class="cps-nav-count" data-count="master-id"></span></a></li>
+              <li><a href="#radio-id-list" data-view="radio-id-list" onclick="loadView('radio-id-list'); return false"><span class="cps-nav-label">Radio ID List</span><span class="cps-nav-count" data-count="radio-id-list"></span></a></li>
+              <li><a href="#contacts" data-view="contacts" onclick="loadView('contacts'); return false"><span class="cps-nav-label">Contact/Talk Group</span><span class="cps-nav-count" data-count="contacts"></span></a></li>
+              <li><a href="#digital-contacts" data-view="digital-contacts" onclick="loadView('digital-contacts'); return false"><span class="cps-nav-label">Digital Contact List</span><span class="cps-nav-count" data-count="digital-contacts"></span></a></li>
+              <li><a href="#rx-group-list" data-view="rx-group-list" onclick="loadView('rx-group-list'); return false"><span class="cps-nav-label">Receive Group Call List</span><span class="cps-nav-count" data-count="rx-group-list"></span></a></li>
+              <li><a href="#prefab-sms" data-view="prefab-sms" onclick="loadView('prefab-sms'); return false"><span class="cps-nav-label">Prefabricated SMS</span><span class="cps-nav-count" data-count="prefab-sms"></span></a></li>
+              <li><a href="#encryption" data-view="encryption" onclick="loadView('encryption'); return false"><span class="cps-nav-label">Encryption Code</span><span class="cps-nav-count" data-count="encryption"></span></a></li>
+              <li><a href="#friends-list" data-view="friends-list" onclick="loadView('friends-list'); return false"><span class="cps-nav-label">Friends List</span><span class="cps-nav-count" data-count="friends-list"></span></a></li>
+              <li><a href="#talk-alias" data-view="talk-alias" onclick="loadView('talk-alias'); return false"><span class="cps-nav-label">Talk Alias Settings</span><span class="cps-nav-count" data-count="talk-alias"></span></a></li>
+            </ul>
+          </details>
+
+          <details class="cps-nav-group" data-group="analog">
+            <summary>
+              <i class="fas fa-wave-square cps-nav-icon" aria-hidden="true"></i><span>Analog</span>
+              <i class="fas fa-chevron-down cps-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <ul class="cps-nav-list">
+              <li><a href="#analog-contacts" data-view="analog-contacts" onclick="loadView('analog-contacts'); return false"><span class="cps-nav-label">Analog Address Book</span><span class="cps-nav-count" data-count="analog-contacts"></span></a></li>
+              <li><a href="#five-tone" data-view="five-tone" onclick="loadView('five-tone'); return false"><span class="cps-nav-label">5Tone Setting</span><span class="cps-nav-count" data-count="five-tone"></span></a></li>
+              <li><a href="#two-tone" data-view="two-tone" onclick="loadView('two-tone'); return false"><span class="cps-nav-label">2Tone Setting</span><span class="cps-nav-count" data-count="two-tone"></span></a></li>
+              <li><a href="#dtmf" data-view="dtmf" onclick="loadView('dtmf'); return false"><span class="cps-nav-label">DTMF Setting</span><span class="cps-nav-count" data-count="dtmf"></span></a></li>
+            </ul>
+          </details>
+
+          <details class="cps-nav-group" data-group="radio">
+            <summary>
+              <i class="fas fa-sliders cps-nav-icon" aria-hidden="true"></i><span>Radio Settings</span>
+              <i class="fas fa-chevron-down cps-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <ul class="cps-nav-list">
+              <li><a href="#device-info" data-view="device-info" onclick="loadView('device-info'); return false"><span class="cps-nav-label">Device Information</span><span class="cps-nav-count" data-count="device-info"></span></a></li>
+              <li><a href="#optional-settings" data-view="optional-settings" onclick="loadView('optional-settings'); return false"><span class="cps-nav-label">Optional Settings</span><span class="cps-nav-count" data-count="optional-settings"></span></a></li>
+              <li><a href="#alarm-settings" data-view="alarm-settings" onclick="loadView('alarm-settings'); return false"><span class="cps-nav-label">Alarm Settings</span><span class="cps-nav-count" data-count="alarm-settings"></span></a></li>
+              <li><a href="#local-info" data-view="local-info" onclick="loadView('local-info'); return false"><span class="cps-nav-label">Local Information</span><span class="cps-nav-count" data-count="local-info"></span></a></li>
+              <li><a href="#hot-key" data-view="hot-key" onclick="loadView('hot-key'); return false"><span class="cps-nav-label">Hot Key</span><span class="cps-nav-count" data-count="hot-key"></span></a></li>
+              <li><a href="#aprs" data-view="aprs" onclick="loadView('aprs'); return false"><span class="cps-nav-label">APRS</span><span class="cps-nav-count" data-count="aprs"></span></a></li>
+              <li><a href="#gps-roaming" data-view="gps-roaming" onclick="loadView('gps-roaming'); return false"><span class="cps-nav-label">GPS Roaming</span><span class="cps-nav-count" data-count="gps-roaming"></span></a></li>
+            </ul>
+          </details>
+        </nav>
         </div>
       </div>
   </aside>
@@ -389,86 +268,12 @@
 <!-- Log Viewer -->
 <script src="./js/log-viewer.js"></script>
 
+<!-- Sidebar navigation -->
+<script src="./js/nav.js"></script>
+
 <!-- Simple Working JavaScript -->
 <script>
 console.log('🔧 AT CPS - JavaScript Loading');
-
-// Map every view to its parent section (index into the three .auto section links)
-var NAV_SECTIONS = {
-  'dashboard':0,
-  'channel':0,'zone':0,'scanlist':0,'roaming-channel':0,'roaming-zone':0,
-  'fm':0,'auto-repeater-offset':0,'device-info':0,'optional-settings':0,
-  'alarm-settings':0,'local-info':0,'hot-key':0,'aprs':0,'gps-roaming':0,
-  'master-id':1,'radio-id-list':1,'contacts':1,'prefab-sms':1,
-  'rx-group-list':1,'encryption':1,'digital-contacts':1,'friends-list':1,'talk-alias':1,
-  'analog-contacts':2,'five-tone':2,'two-tone':2,'dtmf':2
-};
-
-// Called only on initial page load — forces the correct section open without animation.
-// Sets all inline styles that jQuery's slideDown() would ultimately produce, because
-// app.min.css hides .nav-sub via height:0 + opacity:0 (not display:none).
-function expandNavSection(viewName) {
-  var sectionIdx = NAV_SECTIONS[viewName];
-  if (sectionIdx === undefined) return;
-  // Filter to only .auto links that have a nav-sub (excludes Dashboard)
-  var sectionLinks = Array.from(
-    document.querySelectorAll('aside .nav > li > a.auto')
-  ).filter(function(a) { return !!a.parentElement.querySelector('ul.nav-sub'); });
-  var sectionLink = sectionLinks[sectionIdx];
-  if (!sectionLink) return;
-  var sectionLi = sectionLink.parentElement;
-  if (sectionLi.classList.contains('active')) return;  // already open
-  sectionLi.classList.add('active');
-  var subNav = sectionLi.querySelector('ul.nav-sub');
-  if (subNav) {
-    subNav.style.display    = 'block';
-    subNav.style.height     = 'auto';
-    subNav.style.overflow   = 'auto';
-    subNav.style.opacity    = '1';
-    subNav.style.marginLeft = '0';
-  }
-}
-
-// Called on every loadView — highlights the active item in the sidebar.
-// Uses setTimeout(0) so it runs after app.min.js's jQuery click handler has finished,
-// avoiding a conflict where both try to toggle .active on the same element.
-function setNavActive(viewName) {
-  setTimeout(function() {
-    // Clear highlights on sub-items only — leave section open/closed state to jQuery
-    document.querySelectorAll('aside .nav-sub li').forEach(function(li) {
-      li.classList.remove('active');
-    });
-    document.querySelectorAll('aside .nav > li > a:not(.auto)').forEach(function(a) {
-      a.parentElement.classList.remove('active');
-    });
-
-    if (viewName === 'dashboard') {
-      var dash = document.querySelector("aside .nav > li > a[onclick*='dashboard']");
-      if (dash) dash.parentElement.classList.add('active');
-      // jQuery's accordion may have closed Common Settings — force it back open
-      var sectionLinks = Array.from(
-        document.querySelectorAll('aside .nav > li > a.auto')
-      ).filter(function(a) { return !!a.parentElement.querySelector('ul.nav-sub'); });
-      var csLi = sectionLinks[0] ? sectionLinks[0].parentElement : null;
-      if (csLi) {
-        csLi.classList.add('active');
-        var subNav = csLi.querySelector('ul.nav-sub');
-        if (subNav) {
-          subNav.style.display = 'block'; subNav.style.height = 'auto';
-          subNav.style.overflow = 'auto'; subNav.style.opacity = '1';
-          subNav.style.marginLeft = '0';
-        }
-      }
-      return;
-    }
-
-    document.querySelectorAll('aside .nav-sub li a').forEach(function(a) {
-      if ((a.getAttribute('onclick') || '').indexOf("'" + viewName + "'") !== -1) {
-        a.parentElement.classList.add('active');
-      }
-    });
-  }, 0);
-}
 
 function loadView(viewName) {
   console.log('✅ loadView called:', viewName);

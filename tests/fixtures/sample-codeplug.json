@@ -561,7 +561,8 @@
      8,
      9,
      10
-    ]
+    ],
+    "number": 1
    },
    {
     "name": "Zone 2",
@@ -576,7 +577,8 @@
      8,
      9,
      10
-    ]
+    ],
+    "number": 2
    },
    {
     "name": "Zone 3",
@@ -591,7 +593,8 @@
      8,
      9,
      10
-    ]
+    ],
+    "number": 3
    },
    {
     "name": "Zone 4",
@@ -606,7 +609,8 @@
      8,
      9,
      10
-    ]
+    ],
+    "number": 4
    },
    {
     "name": "Zone 5",
@@ -621,7 +625,8 @@
      8,
      9,
      10
-    ]
+    ],
+    "number": 5
    },
    {
     "name": "Zone 6",
@@ -636,18 +641,22 @@
      8,
      9,
      10
-    ]
+    ],
+    "number": 6
    }
   ],
   "scan_lists": [
    {
-    "name": "Scan 1"
+    "name": "Scan 1",
+    "number": 1
    },
    {
-    "name": "Scan 2"
+    "name": "Scan 2",
+    "number": 2
    },
    {
-    "name": "Scan 3"
+    "name": "Scan 3",
+    "number": 3
    }
   ],
   "device_information": {
@@ -663,117 +672,146 @@
   "contacts": [
    {
     "name": "Talk Group 1",
-    "dmr_id": 3101
+    "dmr_id": 3101,
+    "number": 1
    },
    {
     "name": "Talk Group 2",
-    "dmr_id": 3102
+    "dmr_id": 3102,
+    "number": 2
    },
    {
     "name": "Talk Group 3",
-    "dmr_id": 3103
+    "dmr_id": 3103,
+    "number": 3
    },
    {
     "name": "Talk Group 4",
-    "dmr_id": 3104
+    "dmr_id": 3104,
+    "number": 4
    },
    {
     "name": "Talk Group 5",
-    "dmr_id": 3105
+    "dmr_id": 3105,
+    "number": 5
    },
    {
     "name": "Talk Group 6",
-    "dmr_id": 3106
+    "dmr_id": 3106,
+    "number": 6
    },
    {
     "name": "Talk Group 7",
-    "dmr_id": 3107
+    "dmr_id": 3107,
+    "number": 7
    },
    {
     "name": "Talk Group 8",
-    "dmr_id": 3108
+    "dmr_id": 3108,
+    "number": 8
    },
    {
     "name": "Talk Group 9",
-    "dmr_id": 3109
+    "dmr_id": 3109,
+    "number": 9
    },
    {
     "name": "Talk Group 10",
-    "dmr_id": 3110
+    "dmr_id": 3110,
+    "number": 10
    },
    {
     "name": "Talk Group 11",
-    "dmr_id": 3111
+    "dmr_id": 3111,
+    "number": 11
    },
    {
     "name": "Talk Group 12",
-    "dmr_id": 3112
+    "dmr_id": 3112,
+    "number": 12
    },
    {
     "name": "Talk Group 13",
-    "dmr_id": 3113
+    "dmr_id": 3113,
+    "number": 13
    },
    {
     "name": "Talk Group 14",
-    "dmr_id": 3114
+    "dmr_id": 3114,
+    "number": 14
    },
    {
     "name": "Talk Group 15",
-    "dmr_id": 3115
+    "dmr_id": 3115,
+    "number": 15
    },
    {
     "name": "Talk Group 16",
-    "dmr_id": 3116
+    "dmr_id": 3116,
+    "number": 16
    },
    {
     "name": "Talk Group 17",
-    "dmr_id": 3117
+    "dmr_id": 3117,
+    "number": 17
    },
    {
     "name": "Talk Group 18",
-    "dmr_id": 3118
+    "dmr_id": 3118,
+    "number": 18
    },
    {
     "name": "Talk Group 19",
-    "dmr_id": 3119
+    "dmr_id": 3119,
+    "number": 19
    },
    {
     "name": "Talk Group 20",
-    "dmr_id": 3120
+    "dmr_id": 3120,
+    "number": 20
    },
    {
     "name": "Talk Group 21",
-    "dmr_id": 3121
+    "dmr_id": 3121,
+    "number": 21
    },
    {
     "name": "Talk Group 22",
-    "dmr_id": 3122
+    "dmr_id": 3122,
+    "number": 22
    },
    {
     "name": "Talk Group 23",
-    "dmr_id": 3123
+    "dmr_id": 3123,
+    "number": 23
    },
    {
     "name": "Talk Group 24",
-    "dmr_id": 3124
+    "dmr_id": 3124,
+    "number": 24
    },
    {
     "name": "Talk Group 25",
-    "dmr_id": 3125
+    "dmr_id": 3125,
+    "number": 25
    }
   ],
   "rx_group_list": [
    {
-    "name": "RX Group 1"
+    "name": "RX Group 1",
+    "number": 1
    },
    {
-    "name": "RX Group 2"
+    "name": "RX Group 2",
+    "number": 2
    },
    {
-    "name": "RX Group 3"
+    "name": "RX Group 3",
+    "number": 3
    },
    {
-    "name": "RX Group 4"
+    "name": "RX Group 4",
+    "number": 4
    }
   ],
   "radio_id_list": [

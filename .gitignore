@@ -25,10 +25,6 @@ codeplugs/
 .DS_Store
 
 # Backup and scratch HTML files
-frontend/index-backup.html
-frontend/index-broken.html
-frontend/index-clean.html
-frontend/index-fixed.html
 frontend/test-*.html
 frontend/debug-init.html
 

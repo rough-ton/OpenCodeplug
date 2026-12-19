@@ -649,7 +649,6 @@ class AnyToneProtocol {
         }
     }
 
-    /** Read totalBytes starting at startAddr in 128-byte blocks. */
     /**
      * Read totalBytes from startAddr. With upTo, read only the first upTo bytes and leave the
      * rest zero: for tables where the used-entry bitmap shows the tail is empty, so the buffer
@@ -1415,20 +1414,20 @@ class AnyToneProtocol {
         return list;
     }
 
-    // Talk Groups / Contacts: fixed 100-byte records at 0x02680000
-    // Layout per memory map reverse engineering:
-    //   +0      CT   call type (0=Private, 1=Group, 2=All)
-    //   +1..16  NA   name (16 bytes ASCII, null-terminated)
-    //   +17..20 ID   DMR ID (4 bytes BCD)
-    //   +21     CA   call alert (bits 0-3: 0=None,1=Ring,2=Online Alert; bits 4-7: friend flag)
-    //   +22..99      reserved/padding
-    // usedBuf: inverted bitmap at 0x02640000 (0 = in use, 1 = free)
     /** Number of leading bits that can be in use: highest set bit index + 1 (0 if none). */
     _highestUsedBit(bitmap, bits) {
         for (let i = bits - 1; i >= 0; i--) if (bitmap[i >> 3] & (1 << (i & 7))) return i + 1;
         return 0;
     }
 
+    // Talk Groups / Contacts: fixed 100-byte records at 0x02680000
+    // Layout per qdmr ContactElement (confirmed on a D878UVII, firmware V101):
+    //   +0x00      CT   call type (0=Private, 1=Group, 2=All)
+    //   +0x01..    NA   name (16 bytes ASCII, null-terminated)
+    //   +0x23..26  ID   DMR ID (4 bytes BCD, big-endian)
+    //   +0x27      CA   call alert (bits 0-3: 0=None,1=Ring,2=Online Alert; bits 4-7: friend flag)
+    //   remaining bytes reserved/padding
+    // usedBuf: inverted bitmap at 0x02640000 (0 = in use, 1 = free)
     _parseTalkGroups(usedBuf, buf) {
         const CALL_TYPE  = ['Private Call', 'Group Call', 'All Call'];
         const CALL_ALERT = ['None', 'Ring', 'Online Alert'];

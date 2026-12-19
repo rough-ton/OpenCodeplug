@@ -1,10 +1,6 @@
 name: Build & Deploy
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       force:
@@ -17,7 +13,7 @@ env:
   IMAGE: opencodeplug
 
 permissions:
-  contents: write   # needed to push the version-bump commit back to main
+  contents: read
 
 jobs:
   build-and-deploy:
@@ -37,25 +33,7 @@ jobs:
           echo "short_sha=$SHORT" >> "$GITHUB_OUTPUT"
 
       # ------------------------------------------------------------------
-      # 1. Bump patch version (main builds only)
-      #    Reads version.js, increments patch, writes it back in-place.
-      #    The updated file is picked up by the Docker build below.
-      # ------------------------------------------------------------------
-      - name: Bump patch version
-        id: version
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          CURRENT=$(sed -n "s/.*APP_VERSION = '\(v[^']*\)'.*/\1/p" frontend/js/version.js)
-          MAJOR=$(echo "$CURRENT" | cut -d. -f1 | tr -d 'v')
-          MINOR=$(echo "$CURRENT" | cut -d. -f2)
-          PATCH=$(echo "$CURRENT" | cut -d. -f3)
-          NEW="v${MAJOR}.${MINOR}.$((PATCH + 1))"
-          sed -i "s/APP_VERSION = '${CURRENT}'/APP_VERSION = '${NEW}'/" frontend/js/version.js
-          echo "new_version=${NEW}" >> "$GITHUB_OUTPUT"
-          echo "Bumped ${CURRENT} → ${NEW}"
-
-      # ------------------------------------------------------------------
-      # 2. Build
+      # 1. Build
       # ------------------------------------------------------------------
       - name: Build image
         run: |
@@ -69,7 +47,7 @@ jobs:
             .
 
       # ------------------------------------------------------------------
-      # 3. Push to local registry (main only)
+      # 2. Push to local registry (main only)
       # ------------------------------------------------------------------
       - name: Push image
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -78,7 +56,7 @@ jobs:
           docker push ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.meta.outputs.short_sha }}
 
       # ------------------------------------------------------------------
-      # 4. Deploy
+      # 3. Deploy
       # ------------------------------------------------------------------
       - name: Deploy
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -98,26 +76,13 @@ jobs:
           [ "$status" = "running" ] || exit 1
 
       # ------------------------------------------------------------------
-      # 5. Commit bumped version.js back to main
-      #    [skip ci] prevents this commit from triggering another run.
-      # ------------------------------------------------------------------
-      - name: Commit version bump
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add frontend/js/version.js
-          git diff --staged --quiet || git commit -m "chore: bump to ${{ steps.version.outputs.new_version }} [skip ci]"
-          git push
-
-      # ------------------------------------------------------------------
-      # 6. Notifications
+      # 4. Notifications
       # ------------------------------------------------------------------
       - name: Notify Discord - success
         if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           SHA="${{ steps.meta.outputs.short_sha }}"
-          VER="${{ steps.version.outputs.new_version }}"
+          VER=$(sed -n "s/.*APP_VERSION = '\(v[^']*\)'.*/\1/p" frontend/js/version.js)
           curl -fsSL -X POST "${{ secrets.DISCORD_WEBHOOK_URL }}" \
             -H "Content-Type: application/json" \
             -d "{
@@ -153,7 +118,7 @@ jobs:
             }"
 
       # ------------------------------------------------------------------
-      # 7. Cleanup — keep last 3 versioned tags
+      # 5. Cleanup — keep last 3 versioned tags
       # ------------------------------------------------------------------
       - name: Cleanup old images
         if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

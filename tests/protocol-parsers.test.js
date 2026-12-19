@@ -210,6 +210,183 @@ test('channel: mixed mode channels are labelled as such', () => {
     assert.deepStrictEqual([0, 1, 2, 3].map(m => channel({ mode: m }).channel_type), ['A-Analog', 'D-Digital', 'A+D', 'D+A']);
 });
 
+// ── Analog address book (qdmr DTMFContactElement, 24 byte records) ───────────
+
+function addressBookRecord(digits, name) {
+    const r = new Uint8Array(24).fill(0xff);
+    r.fill(0, 0, 8);
+    const tab = '0123456789ABCD*#';
+    [...digits].forEach((c, i) => { r[i >> 1] |= (i % 2 === 0) ? tab.indexOf(c) << 4 : tab.indexOf(c); });
+    r[7] = digits.length;
+    r.fill(0, 8, 24);
+    [...name].forEach((c, i) => { r[8 + i] = c.charCodeAt(0); });
+    return r;
+}
+function addressBook(records) {
+    const buf = new Uint8Array(128 * 24).fill(0xff);
+    records.forEach((r, i) => buf.set(r, i * 24));
+    return plain(protocol._parseAnalogAddressBook(buf));
+}
+
+test('address book: digits at 0x00, digit count at 0x07 and the name at 0x08', () => {
+    assert.deepStrictEqual(addressBook([addressBookRecord('12345', 'Contact1')]),
+        [{ number: 1, phone_number: '12345', name: 'Contact1' }]);
+});
+
+test('address book: DTMF digits include A to D, star and hash', () => {
+    assert.strictEqual(addressBook([addressBookRecord('9A*#BCD0', 'Tones')])[0].phone_number, '9A*#BCD0');
+});
+
+test('address book: blank and half erased records are skipped, and numbers keep their slot', () => {
+    const blank = new Uint8Array(24).fill(0xff);
+    const half = new Uint8Array(24).fill(0xff); half.fill(0, 0, 8);   // as read from a real radio: zero digits, no name
+    const list = addressBook([blank, half, addressBookRecord('7', 'Third')]);
+    assert.deepStrictEqual(list, [{ number: 3, phone_number: '7', name: 'Third' }]);
+});
+
+// ── FM broadcast channels (100 x 4 bytes, BCD in 100 Hz units, plus used and scan bitmaps) ──
+
+test('FM: frequencies are 4 byte BCD in 100 Hz units', () => {
+    const buf = new Uint8Array(400).fill(0xff);
+    buf.set([0x00, 0x92, 0x90, 0x00], 0);    // 92.90 MHz
+    buf.set([0x01, 0x00, 0x30, 0x00], 4);    // 100.30 MHz
+    buf.set([0x00, 0x87, 0x50, 0x00], 8);    // 87.50 MHz
+    const used = new Uint8Array(16); used[0] = 0b00000111;
+    const scan = new Uint8Array(16); scan[0] = 0b00000101;
+    assert.deepStrictEqual(plain(protocol._parseFM(buf, used, scan)).channels, [
+        { number: 1, frequency: '92.90 MHz', scan: true },
+        { number: 2, frequency: '100.30 MHz', scan: false },
+        { number: 3, frequency: '87.50 MHz', scan: true },
+    ]);
+});
+
+// ── 2-Tone general settings (qdmr TwoToneSettingsElement: 0x09 first tone ... 0x0e sidetone) ──
+
+test('2-Tone general: tone, long tone and gap durations are in 100 ms units at 0x09 to 0x0c', () => {
+    const g = new Uint8Array(16);
+    g.set([5, 5, 10, 3, 10, 1], 9);   // first, second, long, gap, auto reset, sidetone
+    const r = plain(protocol._parseTwoTone(new Uint8Array(384).fill(0xff), new Uint8Array(4), new Uint8Array(768).fill(0xff), new Uint8Array(4), g)).general;
+    assert.strictEqual(r.tone1_duration_s, '0.5');
+    assert.strictEqual(r.tone2_duration_s, '0.5');
+    assert.strictEqual(r.long_tone_duration_s, '1.0');
+    assert.strictEqual(r.gap_time_ms, 300);
+    assert.strictEqual(r.side_tone, 'On');
+    assert.strictEqual(plain(protocol._parseTwoTone(new Uint8Array(384).fill(0xff), new Uint8Array(4), new Uint8Array(768).fill(0xff), new Uint8Array(4), new Uint8Array(16))).general.side_tone, 'Off');
+});
+
+// ── General settings (0x02500000 and 0x02501400) at qdmr's offsets ──────────
+
+// [buffer, offset, raw bytes, field, expected]. The offsets are qdmr's GeneralSettingsElement /
+// ExtendedSettingsElement; on a D878UVII the auto repeater ranges at 0xc4 and 0x24 (136, 174, 400
+// and 500 MHz) confirm that layout.
+const u32 = (v) => [v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, (v >>> 24) & 0xff];
+const settingsCases = [
+    ['m', 0x22, [1], 'record_function', 'On'],
+    ['m', 0x23, [2], 'dtmf_tx_time', '200ms'],
+    ['m', 0x26, [3], 'display_brightness', 4],
+    ['m', 0x27, [2], 'backlight_duration', '10s'],
+    ['m', 0x28, [1], 'gps', 'On'],
+    ['m', 0x29, [1], 'sms_alert', 'Ring'],
+    ['m', 0x2b, [1], 'fm_monitor', 'On'],
+    ['m', 0x2c, [1], 'main_channel', 'B'],
+    ['m', 0x2d, [1], 'sub_channel_mode', 'On'],
+    ['m', 0x2e, [2], 'tbst', '1750Hz'],
+    ['m', 0x2f, [1], 'call_alert', 'Ring'],
+    ['m', 0x3e, [1], 'remote_monitor', 'On'],
+    ['m', 0x57, [1], 'enhance_sound', 'On'],
+    ['m', 0x58, u32(40000000), 'vfo_scan_start_uhf', '400.0000 MHz'],
+    ['m', 0x5c, u32(47000000), 'vfo_scan_end_uhf', '470.0000 MHz'],
+    ['m', 0x6e, [1], 'call_maintained', 'On'],
+    ['m', 0x6f, [3], 'priority_zone_a', 3],
+    ['m', 0xd4, [1], 'auto_repeater_b', 'Positive'],
+    ['m', 0xd7, [1], 'default_startup_ch', 'On'],
+    ['m', 0xd8, [4], 'startup_zone_a', 5],
+    ['m', 0xd9, [6], 'startup_zone_b', 7],
+    ['x', 0x35, [1], 'gps_mode', 'BDS'],
+    ['x', 0x36, [3], 'ste_time', '30ms'],
+];
+for (const [buf, off, bytes, field, expected] of settingsCases) {
+    test(`settings: ${field} is read from ${buf === 'm' ? '0x0250' : '0x0250 14'}${off.toString(16).padStart(2, '0')}`, () => {
+        const m = new Uint8Array(240), x = new Uint8Array(256);
+        (buf === 'm' ? m : x).set(bytes, off);
+        assert.deepStrictEqual(plain(protocol._parseSettings(m, x))[field], expected);
+    });
+}
+
+test('GPS roaming: fields are at qdmr offsets 0xdc to 0xdf, 0xe5 and 0xea', () => {
+    const m = new Uint8Array(240);
+    m[0xdc] = 2; m[0xdd] = 1; m[0xde] = 3; m[0xdf] = 2; m[0xe5] = 2; m[0xea] = 4;
+    assert.deepStrictEqual(plain(protocol._parseGPSRoaming(m)), {
+        roaming_zone: 3, repeater_check: 'On', repeater_check_interval: '20s', repeater_check_reconnections: 5,
+        timed_roaming_start: 'Fixed Time', auto_roaming: 'Off', alert_out_of_range: 'Voice', out_of_range_reminder: 5,
+    });
+});
+
+// ── APRS settings (0x02501000, qdmr D878UV APRSSettingsElement) ─────────────
+
+test('APRS: callsigns, path, symbol, power and report options are at qdmr offsets', () => {
+    const b = new Uint8Array(256);
+    const put = (off, s) => [...s].forEach((c, i) => { b[off + i] = c.charCodeAt(0); });
+    b.set([0x14, 0x43, 0x90, 0x00], 0xac);                    // 144.390 MHz
+    b[0x05] = 30; b[0x06] = 1; b[0x0a] = 120; b[0x0b] = 4;
+    b[0x0d] = 1; b[0x0e] = 39; b[0x0f] = 45; b[0x10] = 30; b[0x11] = 0;
+    b[0x12] = 104; b[0x13] = 59; b[0x14] = 5; b[0x15] = 1;
+    put(0x16, 'APAT81'); b[0x1c] = 0;
+    put(0x1d, 'KF0TST'); b[0x23] = 7;
+    put(0x24, 'WIDE1-1,WIDE2-2');
+    b[0x39] = 0x2f; b[0x3a] = 0x26; b[0x3b] = 3; b[0x3c] = 60;
+    b[0xa6] = 0xa0; b[0xa7] = 0x14;                           // 5280 ft
+    b[0xa8] = 0b00100101; b[0xa9] = 1;
+    b.set([0x00, 0x31, 0x09, 0x99], 0x50); b.fill(1, 0x70, 0x78);   // one talk group, the other seven slots empty
+    const d = plain(protocol._parseAPRS(b, new Uint8Array(64), new Uint8Array(48), new Uint8Array(256))).digital;
+    assert.strictEqual(d.tx_frequency, '144.39000 MHz');
+    assert.strictEqual(d.tx_delay, '600ms');
+    assert.strictEqual(d.send_sub_tone, 'CTCSS');
+    assert.strictEqual(d.manual_tx_interval, '120s');
+    assert.strictEqual(d.auto_tx_interval, '120s');
+    assert.strictEqual(d.fixed_beacon, 'On');
+    assert.strictEqual(d.latitude, "39°45.30'N");
+    assert.strictEqual(d.longitude, "104°59.05'W");
+    assert.strictEqual(d.dest_callsign, 'APAT81');
+    assert.strictEqual(d.dest_ssid, 0);
+    assert.strictEqual(d.your_callsign, 'KF0TST');
+    assert.strictEqual(d.ssid, 7);
+    assert.strictEqual(d.signal_path, 'WIDE1-1,WIDE2-2');
+    assert.strictEqual(d.symbol_table, '/');
+    assert.strictEqual(d.map_icon, '&');
+    assert.strictEqual(d.tx_power, 'Turbo');
+    assert.strictEqual(d.prewave_time, '600ms');
+    assert.strictEqual(d.altitude_ft, 5280);
+    assert.deepStrictEqual(d.other_options, ['Position', 'Object', 'WX Report', 'Other']);
+    assert.deepStrictEqual(d.tg_list, [{ tg: '310999', call_type: 'Group Call', slot: 'Channel Slot' }]);
+});
+
+// ── Hot keys (qdmr HotKeyElement: 0x00 type 0 = call, 1 = menu; 0x01 menu item; 0x02 call type) ──
+
+function hotKeyCombos(records) {
+    const buf = new Uint8Array(18 * 48);
+    records.forEach((r, i) => buf.set(r, i * 48));
+    return plain(protocol._parseHotKey(new Uint8Array(16), new Uint8Array(1024), new Uint8Array(4), buf)).hot_keys;
+}
+const hk = (bytes) => { const r = new Uint8Array(48).fill(0); r.set(bytes, 0); return r; };
+
+test('hot keys: type 1 is a menu item, using the SMS menu numbering', () => {
+    const keys = hotKeyCombos([hk([1, 1, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]), hk([1, 4, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]), hk([1, 7, 0, 0xff])]);
+    assert.deepStrictEqual(keys.slice(0, 3).map(k => [k.name, k.mode, k.menu]),
+        [['Hot Key 1', 'Menu', 'SMS'], ['Hot Key 2', 'Menu', 'Received SMS'], ['Hot Key 3', 'Menu', 'Manual Dial']]);
+});
+
+test('hot keys: type 0 is a call, with its call type and object', () => {
+    const k = hotKeyCombos([hk([0, 0, 1, 0, 4, 0, 0, 0, 0xff])])[0];   // digital group call to contact index 4
+    assert.deepStrictEqual([k.mode, k.call_type, k.digital_call_type, k.call_object], ['Call', 'Digital', 'Group Call', 5]);
+});
+
+test('device info: the radio type keeps all of "D878UV2"', () => {
+    const buf = new Uint8Array(256).fill(0xff);
+    [...'D878UV2'].forEach((c, i) => { buf[0x10 + i] = c.charCodeAt(0); }); buf[0x17] = 1;
+    assert.strictEqual(plain(protocol._parseDeviceInfo(buf)).radio_type, 'D878UV2');
+});
+
 // ── Contact ID table ─────────────────────────────────────────────────────────
 
 // qdmr ContactMapElement: +0 (BCD ID << 1 | group) little-endian, +4 contact index little-endian.

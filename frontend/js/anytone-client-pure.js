@@ -1012,7 +1012,9 @@ class AnyToneProtocol {
             if (!(usedBuf[byte] & (1 << bit))) continue;
             const off = i * 4;
             // 4-byte BCD, 100 Hz units: 0x00 0x92 0x90 0x00 is 929000 x 100 Hz = 92.90 MHz
-            const freq = (this._bcdToMHz(buf, off) * 10).toFixed(2);   // _bcdToMHz assumes 10 Hz units
+            let hz100 = 0;
+            for (let k = 0; k < 4; k++) hz100 = hz100 * 100 + ((buf[off + k] >> 4) & 0xF) * 10 + (buf[off + k] & 0xF);
+            const freq = (hz100 / 10000).toFixed(2);
             const scan = !!(scanBuf[byte] & (1 << bit));
             channels.push({ number: i + 1, frequency: freq + ' MHz', scan });
         }
@@ -1760,8 +1762,6 @@ class AnyToneProtocol {
     //   0xe5  alert when out of range, 0xea out of range reminder count
     //   0xe0  TC  Timed roaming start condition: 0=Fixed Time, 1=Out Of Range
     //   0xe7  AR  Auto roaming: 0=Off, 1=On
-    //   0xe8  OO  Alert out of range: 0=Off, 1=Bell, 2=Voice  (mapped from AC/OO layout)
-    //   0xe9  RR  Repeater out-of-range reminder time (0→1..9→10)
     _parseGPSRoaming(m) {
         return {
             roaming_zone:               m[0xdc] === 0xFF ? null : m[0xdc] + 1,
@@ -1831,7 +1831,7 @@ class AnyToneProtocol {
             const callObj  = u32le(comboBuf, off + 4);
             const content  = comboBuf[off + 8];
 
-            if (mode === 0x00 && callType === 0xFF) continue;   // an unused call entry
+            if (mode === 0xFF || (mode === 0x00 && callType === 0xFF)) continue;   // erased, or an unused call entry
 
             const entry = { name: HK_NAMES[i], mode: HK_MODE[mode] ?? mode };
             if (mode === 0x01) {
@@ -1927,7 +1927,7 @@ class AnyToneProtocol {
     _parseDeviceInfo(buf) {
         const str = (off, len) => {
             let s = '';
-            for (let i = off; i < off + len && buf[i] !== 0x00 && buf[i] !== 0xFF; i++)
+            for (let i = off; i < off + len && buf[i] >= 0x20 && buf[i] !== 0xFF; i++)
                 s += String.fromCharCode(buf[i]);
             return s.trim();
         };

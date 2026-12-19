@@ -80,6 +80,47 @@ test('ARC4: an erased (all 0xFF) area with an empty bitmap gives no keys', () =>
     assert.deepStrictEqual(plain(protocol._parseARC4Encryption(new Uint8Array(32), keys)), []);
 });
 
+// ── Contact ID table ─────────────────────────────────────────────────────────
+
+// qdmr ContactMapElement: +0 (BCD ID << 1 | group) little-endian, +4 contact index little-endian.
+function contactIdEntries(entries) {
+    const buf = new Uint8Array(entries.length * 8).fill(0xff);
+    const view = new DataView(buf.buffer);
+    entries.forEach((e, i) => {
+        if (e === null) return;                                    // leave the entry erased
+        const bcd = parseInt(String(e.id).padStart(8, '0'), 16);   // decimal digits as hex digits
+        view.setUint32(i * 8, ((bcd << 1) | (e.group ? 1 : 0)) >>> 0, true);
+        view.setUint32(i * 8 + 4, e.index, true);
+    });
+    return buf;
+}
+
+test('contact ID table: decodes the BCD ID, the group flag and the index', () => {
+    const buf = contactIdEntries([
+        { id: 3123456, group: false, index: 0 },
+        { id: 91, group: true, index: 5 },
+        { id: 16777215, group: false, index: 9999 },
+    ]);
+    assert.deepStrictEqual(plain(protocol._parseContactIdTable(buf)), [
+        { id: '3123456', group: false, index: 0 },
+        { id: '91', group: true, index: 5 },
+        { id: '16777215', group: false, index: 9999 },
+    ]);
+});
+
+test('contact ID table: skips erased entries and entries that are not BCD', () => {
+    const buf = contactIdEntries([null, { id: 100, group: false, index: 1 }, null]);
+    new DataView(buf.buffer).setUint32(16, 0x0000001e, true);      // third entry: nibble 0xF, not BCD
+    new DataView(buf.buffer).setUint32(20, 2, true);
+    assert.deepStrictEqual(plain(protocol._parseContactIdTable(buf)), [{ id: '100', group: false, index: 1 }]);
+});
+
+test('contact ID table: zero-filled padding is not an entry', () => {
+    const buf = new Uint8Array(24);
+    buf.set(contactIdEntries([{ id: 100, group: false, index: 1 }]), 0);
+    assert.deepStrictEqual(plain(protocol._parseContactIdTable(buf)), [{ id: '100', group: false, index: 1 }]);
+});
+
 // ── Primary radio ID ─────────────────────────────────────────────────────────
 
 // qdmr PrimaryRadioIdElement: +0 ID as 8 packed BCD digits (big endian), +4 enabled, +5 name.
@@ -181,11 +222,11 @@ test('5-Tone standards follow the qdmr order', () => {
 
 // ── Whole read, with the serial layer replaced ───────────────────────────────
 
-async function readWith(readRegion) {
+async function readWith(readRegion, model = 'ID878UV') {
     sandbox.window.stateManager = { setActiveCodeplug: async () => {} };
     const p = vm.runInContext('new AnyToneProtocol()', sandbox);
     p.connected = true;
-    p.radioInfo = { model: 'AT-D878UV', firmware: 'V100' };
+    p.radioInfo = { model, firmware: 'V100' };   // the identify response gives 'ID878UV' or 'ID878UV2'
     p._readRegion = readRegion;
     return plain(await p.readCodeplug());
 }
@@ -255,6 +296,55 @@ const asyncTests = [
         });
         assert.strictEqual(cp.digital.master_id.dmr_id, '3222222');
         assert.strictEqual(cp.digital.master_id.number, 3);
+    }],
+    ['readCodeplug: the contact ID table is read at the address for the radio model, sized by the contacts in use', async () => {
+        const inUse = (n) => { const b = new Uint8Array(1250).fill(0xff); for (let i = 0; i < n; i++) b[i >> 3] &= ~(1 << (i & 7)); return b; };
+        for (const [model, addr] of [['ID878UV', 0x04340000], ['ID878UV2', 0x04800000]]) {
+            const seen = [];
+            await readWith(async (a, size) => {
+                seen.push([a, size]);
+                return a === 0x02640000 ? inUse(3) : new Uint8Array(size);
+            }, model);
+            const read = seen.find(([a]) => a === addr);
+            assert.ok(read, model + ': table read at ' + addr.toString(16));
+            assert.strictEqual(read[1], 32, model + ': 3 contacts + 1 entry = 4 entries of 8 bytes');
+            const other = model === 'ID878UV' ? 0x04800000 : 0x04340000;
+            assert.ok(!seen.some(([a]) => a === other), model + ': the other model\'s address is not read');
+        }
+    }],
+    ['readCodeplug: the contact ID table comes through into the codeplug', async () => {
+        const cp = await readWith(async (a, size) => {
+            if (a === 0x02640000) { const b = new Uint8Array(size).fill(0xff); b[0] = 0b11111100; return b; }   // contacts 0 and 1
+            if (a === 0x04340000) return contactIdEntries([{ id: 3100, group: true, index: 0 }, { id: 3101, group: false, index: 1 }, null]);
+            return new Uint8Array(size);
+        });
+        assert.deepStrictEqual(cp.digital.contact_id_table, [
+            { id: '3100', group: true, index: 0 }, { id: '3101', group: false, index: 1 }]);
+    }],
+    ['readCodeplug: no contacts means an empty table and no read', async () => {
+        const seen = [];
+        const cp = await readWith(async (a, size) => {
+            seen.push(a);
+            return a === 0x02640000 ? new Uint8Array(size).fill(0xff) : new Uint8Array(size);
+        });
+        assert.deepStrictEqual(cp.digital.contact_id_table, []);
+        assert.ok(!seen.includes(0x04340000));
+    }],
+    ['readCodeplug: an unrecognised model skips the table with a warning', async () => {
+        const seen = [];
+        const cp = await readWith(async (a, size) => { seen.push(a); return new Uint8Array(size); }, 'AT-D878UV');
+        assert.strictEqual(cp.digital.contact_id_table, null);
+        assert.ok(!seen.includes(0x04340000) && !seen.includes(0x04800000));
+        assert.ok(cp.metadata.warnings.some((w) => /contact ID table was not read: radio model "AT-D878UV" is not recognised/.test(w)));
+    }],
+    ['readCodeplug: a failed contact ID table read leaves the rest of the codeplug and adds a warning', async () => {
+        const cp = await readWith(async (a, size) => {
+            if (a === 0x04340000) throw new Error('Read timeout at 0x04340000 after 5 attempts');
+            return new Uint8Array(size);
+        });
+        assert.strictEqual(cp.digital.contact_id_table, null);
+        assert.ok(cp.metadata.warnings.some((w) => /The contact ID table was not read: Read timeout/.test(w)));
+        assert.ok(cp.metadata.radio_model);
     }],
     ['readCodeplug: a failed primary radio ID read falls back to the list and adds a warning', async () => {
         const cp = await readWith(async (addr, size) => {

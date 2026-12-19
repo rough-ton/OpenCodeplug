@@ -135,6 +135,10 @@ class AnyToneProtocol {
         this.CHANNEL_SECTION_SIZE  = 8192;  // bytes per section (128 channels × 64 bytes)
         this.CHANNEL_LAST_SIZE     = 2176;  // last section is smaller (34 channels)
         this.CHANNEL_RECORD        = 64;
+
+        // Contact ID table (qdmr AnytoneCodeplug::ContactMapElement). Its address depends on the
+        // model in the identify response: "ID878UV" is a D878UV, "ID878UV2" a D878UVII.
+        this.CONTACT_ID_TABLE = { ID878UV: 0x04340000, ID878UV2: 0x04800000 };
         this.MAX_CHANNELS          = 4000;
 
         // CTCSS tone table — index 1 = 67.0 Hz … (anytone-flash-tools at_d878uv.py)
@@ -346,6 +350,26 @@ class AnyToneProtocol {
             const tgBuf       = await this._readRegion(0x02680000, 10000 * 100);
             const { contacts, friends_list, digital_contacts } = this._parseTalkGroups(tgUsedBuf, tgBuf);
 
+            // Contact ID table: maps each contact's DMR ID to its index; the radio uses it to look
+            // up callers. It is derived from the contact list, so it adds no settings, but it shows
+            // whether the radio's lookup agrees with the list. Null means it was not read.
+            const contactIdAddr = this.CONTACT_ID_TABLE[this.radioInfo?.model];
+            let contact_id_table = null;
+            if (contactIdAddr === undefined) {
+                warnings.push(`The contact ID table was not read: radio model "${this.radioInfo?.model || 'unknown'}" is not recognised`);
+            } else {
+                let usedContacts = 0;
+                for (let i = 0; i < 10000; i++) if (!(tgUsedBuf[i >> 3] & (1 << (i & 7)))) usedContacts++;   // 0 = in use
+                if (usedContacts === 0) {
+                    contact_id_table = [];
+                } else {
+                    // one entry per contact plus one, 8 bytes each, rounded up to 16 as qdmr allocates it
+                    const bytes = Math.ceil(8 * (usedContacts + 1) / 16) * 16;
+                    const idTableBuf = await this._readOptionalRegion(contactIdAddr, bytes, 'The contact ID table was not read', warnings);
+                    if (idTableBuf) contact_id_table = this._parseContactIdTable(idTableBuf);
+                }
+            }
+
             // Prefabricated SMS: used-list at 0x01640000 (100×16 bytes), texts at non-contiguous banks
             const smsUsedBuf  = await this._readRegion(0x01640000, 100 * 16);
             const smsBanks    = [
@@ -463,7 +487,8 @@ class AnyToneProtocol {
                     arc4_encryption,
                     digital_contacts,
                     friends_list,
-                    talk_alias_settings
+                    talk_alias_settings,
+                    contact_id_table
                 },
                 analog: {
                     analog_address_book,
@@ -1499,6 +1524,25 @@ class AnyToneProtocol {
                 key += buf[off + j].toString(16).padStart(2,'0');
             }
             list.push({ number: i + 1, encryption_id: ei, key: key.toUpperCase().slice(0, lk * 2) });
+        }
+        return list;
+    }
+
+    // Contact ID table: 8-byte entries (qdmr AnytoneCodeplug::ContactMapElement). +0 is a 32-bit
+    // little-endian value: the DMR ID as 8 BCD digits shifted left one bit, with the group-call
+    // flag in bit 0. +4 is the contact index, 32-bit little-endian. 0xFFFFFFFF in either field
+    // marks an empty entry.
+    _parseContactIdTable(buf) {
+        const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+        const list = [];
+        for (let off = 0; off + 8 <= buf.length; off += 8) {
+            const raw = view.getUint32(off, true);
+            const index = view.getUint32(off + 4, true);
+            if (raw === 0xFFFFFFFF || index === 0xFFFFFFFF) continue;
+        if (raw === 0) continue;   // DMR ID 0 is not valid: zero-filled padding, not an entry
+            const digits = (raw >>> 1).toString(16).padStart(8, '0');
+            if (!/^[0-9]{8}$/.test(digits)) continue;   // not BCD
+            list.push({ id: String(parseInt(digits, 10)), group: (raw & 1) === 1, index });
         }
         return list;
     }

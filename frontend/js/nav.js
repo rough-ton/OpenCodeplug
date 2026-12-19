@@ -7,6 +7,7 @@
  *   - setNavActive(view) marks the current link with aria-current="page"
  *   - item counts show how many records the loaded codeplug has
  *   - which groups are open is remembered between visits
+ *   - the filter box narrows the list by label; "/" focuses it, Enter opens the first match
  */
 (function () {
   'use strict';
@@ -73,8 +74,7 @@
     var link = linkFor(view);
     var group = link && link.closest('details.cps-nav-group');
     if (group && !group.open) {
-      // Opened for the current page, not by the user, so do not remember it.
-      group.setAttribute('data-auto', '');
+      // Opened for the current page, not by the user, so it is not saved.
       group.open = true;
     }
   };
@@ -100,18 +100,113 @@
     });
   }
 
+  // ── Filter box ───────────────────────────────────────────────
+  var savedOpen = null;  // open groups before filtering started
+
+  function openGroups() {
+    return Array.prototype.map.call(
+      nav().querySelectorAll('details.cps-nav-group[open]'),
+      function (d) { return d.getAttribute('data-group'); });
+  }
+
+  function applyFilter(raw) {
+    var root = nav();
+    var q = raw.trim().toLowerCase();
+    var anyVisible = false;
+    if (q && savedOpen === null) savedOpen = openGroups();
+
+    var top = root.querySelector('.cps-nav-top');
+    var topMatch = !q || 'dashboard'.indexOf(q) !== -1;
+    top.hidden = !topMatch;
+    if (topMatch) anyVisible = true;
+
+    root.querySelectorAll('details.cps-nav-group').forEach(function (group) {
+      var title = group.querySelector('summary > span').textContent.toLowerCase();
+      var groupMatch = !!q && title.indexOf(q) !== -1;
+      var shown = 0;
+      group.querySelectorAll('.cps-nav-list li').forEach(function (li) {
+        var label = li.querySelector('.cps-nav-label').textContent.toLowerCase();
+        var match = !q || groupMatch || label.indexOf(q) !== -1;
+        li.hidden = !match;
+        if (match) shown++;
+      });
+      group.hidden = shown === 0;
+      if (q && shown) group.open = true;
+      if (shown) anyVisible = true;
+    });
+
+    document.getElementById('cps-nav-empty').hidden = anyVisible;
+
+    if (!q && savedOpen !== null) {
+      root.querySelectorAll('details.cps-nav-group').forEach(function (group) {
+        group.open = savedOpen.indexOf(group.getAttribute('data-group')) !== -1;
+      });
+      savedOpen = null;
+      var current = root.querySelector('[aria-current]');
+      var currentGroup = current && current.closest('details.cps-nav-group');
+      if (currentGroup) currentGroup.open = true;
+    }
+  }
+
+  function firstVisibleLink() {
+    var links = nav().querySelectorAll('[data-view]');
+    for (var i = 0; i < links.length; i++) {
+      if (!links[i].closest('[hidden]')) return links[i];
+    }
+    return null;
+  }
+
+  function initFilter(root) {
+    var input = document.getElementById('cps-nav-filter');
+    if (!input) return;
+
+    input.addEventListener('input', function () { applyFilter(input.value); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (input.value) {
+          input.value = '';
+          applyFilter('');
+        } else {
+          input.blur();
+        }
+      } else if (e.key === 'Enter') {
+        var link = firstVisibleLink();
+        if (link && input.value.trim()) {
+          var view = link.getAttribute('data-view');
+          input.value = '';
+          applyFilter('');
+          if (typeof window.loadView === 'function') window.loadView(view);
+        }
+      } else if (e.key === 'ArrowDown') {
+        var next = firstVisibleLink();
+        if (next) {
+          e.preventDefault();
+          next.focus();
+        }
+      }
+    });
+
+    // "/" focuses the filter from anywhere that is not a text field.
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      if (getComputedStyle(input).visibility === 'hidden' || !input.offsetParent) return;
+      e.preventDefault();
+      input.focus();
+      input.select();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var root = nav();
     if (!root) return;
     restoreOpen();
-    root.addEventListener('toggle', function (e) {
-      var group = e.target;
-      if (group.hasAttribute && group.hasAttribute('data-auto')) {
-        group.removeAttribute('data-auto');
-        return;
-      }
-      saveOpen();
-    }, true);
+    // Save open groups only when the user toggles one (click or Enter/Space on a summary).
+    root.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('summary')) setTimeout(saveOpen, 0);
+    });
+    initFilter(root);
     document.addEventListener('stateManager:activeCodeplugChanged', function (e) {
       updateCounts(e.detail && e.detail.data && e.detail.data.codeplug);
     });

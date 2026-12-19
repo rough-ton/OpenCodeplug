@@ -1,8 +1,7 @@
 # Fixtures
 
 `sample-codeplug.json` is a made-up codeplug (fictional names and DMR ID) for checking the UI without a radio.
-Load it in the browser console on a running app with:
+It is not served by the app. To load it, open the app, open the browser console, paste the file's JSON as `cp`,
+then run:
 
-    fetch('/path/to/sample-codeplug.json').then(r => r.json()).then(cp => stateManager.setActiveCodeplug(cp, 'radio'))
-
-Or paste the JSON inline, as the Playwright checks do.
+    stateManager.setActiveCodeplug(cp, 'radio')

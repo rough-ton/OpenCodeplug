@@ -80,6 +80,136 @@ test('ARC4: an erased (all 0xFF) area with an empty bitmap gives no keys', () =>
     assert.deepStrictEqual(plain(protocol._parseARC4Encryption(new Uint8Array(32), keys)), []);
 });
 
+// ── Channel records (qdmr ChannelElement layout, checked against raw bytes from a D878UVII) ──
+
+function bcd8(n) { const s = String(n).padStart(8, '0'); const b = []; for (let i = 0; i < 8; i += 2) b.push((parseInt(s[i], 16) << 4) | parseInt(s[i + 1], 16)); return b; }
+
+/** A 64-byte channel record with the fields at qdmr's offsets. */
+function channelRecord(o = {}) {
+    const r = new Uint8Array(64);
+    r.set(bcd8(o.rx ?? 14600000), 0);                       // x 10 Hz: 146.000 MHz
+    r.set(bcd8(o.txOffset ?? 0), 4);
+    r[0x08] = (o.mode ?? 0) | ((o.power ?? 0) << 2) | ((o.wide ? 1 : 0) << 4) | ((o.repeater ?? 0) << 6);
+    r[0x09] = (o.rxSig ?? 0) | ((o.txSig ?? 0) << 2);
+    r[0x0a] = o.txTone ?? 0; r[0x0b] = o.rxTone ?? 0;
+    r[0x0c] = (o.txDcs ?? 0) & 0xff; r[0x0d] = (o.txDcs ?? 0) >> 8;
+    r[0x0e] = (o.rxDcs ?? 0) & 0xff; r[0x0f] = (o.rxDcs ?? 0) >> 8;
+    new DataView(r.buffer).setUint32(0x14, (o.contact ?? 0) >>> 0, true);          // uint32 LE
+    r[0x18] = o.radioId ?? 0;
+    r[0x19] = (o.pttId ?? 0) | ((o.squelch ?? 0) << 4);
+    r[0x1a] = (o.admit ?? 0) | ((o.optSig ?? 0) << 4);
+    r[0x1b] = o.scanList ?? 0xff; r[0x1c] = o.groupList ?? 0xff;
+    r[0x1d] = o.twoTone ?? 0; r[0x1e] = o.fiveTone ?? 0; r[0x1f] = o.dtmf ?? 0;
+    r[0x20] = o.colorCode ?? 1;
+    r[0x21] = (o.ts2 ? 1 : 0) | ((o.smsConfirm ? 1 : 0) << 1) | ((o.adaptive ? 1 : 0) << 4) | ((o.rxAprs ? 1 : 0) << 5) | ((o.loneWorker ? 1 : 0) << 7);
+    r[0x22] = o.aesKey ?? 0;
+    [...(o.name ?? 'TEST')].forEach((c, i) => { r[0x23 + i] = c.charCodeAt(0); });
+    r[0x34] = o.flags34 ?? 0;
+    r[0x35] = o.aprsType ?? 0; r[0x36] = o.fmAprsPtt ?? 0; r[0x37] = o.dmrAprsPtt ?? 0; r[0x38] = o.dmrAprsSystem ?? 0;
+    r[0x39] = o.correction ?? 0; r[0x3a] = o.dmrKey ?? 0; r[0x3b] = o.flags3b ?? 0; r[0x3c] = o.aprsFreq ?? 0; r[0x3d] = o.arc4Key ?? 0;
+    return r;
+}
+const channel = (o) => plain(protocol._parseChannelRecord(channelRecord(o), 7));
+
+test('channel: scan list, group list and the tone and DTMF IDs are at 0x1b to 0x1f', () => {
+    const c = channel({ scanList: 16, groupList: 0, twoTone: 4, fiveTone: 2, dtmf: 3 });
+    assert.strictEqual(c.scan_list, 17);
+    assert.strictEqual(c.digital.receive_group_list, 1);
+    assert.strictEqual(c.analog.two_tone_id, 5);
+    assert.strictEqual(c.analog.five_tone_id, 3);
+    assert.strictEqual(c.analog.dtmf_id, 4);
+    assert.strictEqual(channel({ scanList: 0xff }).scan_list, null);
+});
+
+test('channel: contact index is 32 bits and the radio ID index is at 0x18', () => {
+    const c = channel({ mode: 1, contact: 300, radioId: 2 });
+    assert.strictEqual(c.digital.contact, 301);
+    assert.strictEqual(channel({ mode: 1, contact: 70000 }).digital.contact, 70001);   // needs bytes 0x16 and 0x17
+    assert.strictEqual(channel({ mode: 1, contact: 0xFFFFFFFF }).digital.contact, null);
+    assert.strictEqual(c.digital.radio_id, 3);
+});
+
+test('channel: colour code is one value used for both receive and transmit', () => {
+    const c = channel({ mode: 1, colorCode: 7 });
+    assert.strictEqual(c.digital.rx_color_code, 7);
+    assert.strictEqual(c.digital.tx_color_code, 7);
+});
+
+test('channel: squelch mode, PTT ID, busy lock and optional signalling', () => {
+    const c = channel({ squelch: 1, pttId: 3, admit: 1, optSig: 2 });
+    assert.strictEqual(c.analog.squelch_mode, 'CTCSS/DCS');
+    assert.strictEqual(c.analog.ptt_id, 'Both');
+    assert.strictEqual(c.busy_lock, 'Repeater');
+    assert.strictEqual(c.analog.optional_signal, '2Tone');
+    assert.strictEqual(channel({}).analog.squelch_mode, 'Carrier');
+});
+
+test('channel: time slot, SMS confirmation, TDMA adaption, lone worker and RX APRS', () => {
+    const c = channel({ mode: 1, ts2: true, smsConfirm: true, adaptive: true, loneWorker: true, rxAprs: true });
+    assert.strictEqual(c.digital.slot, 2);
+    assert.strictEqual(c.digital.sms_confirmation, true);
+    assert.strictEqual(c.digital.slot_suit, true);
+    assert.strictEqual(c.work_alone, true);
+    assert.strictEqual(c.aprs_rx, true);
+    assert.strictEqual(channel({ mode: 1 }).digital.slot, 1);
+});
+
+test('channel: roaming exclusion, data ACK and auto scan come from 0x34 as qdmr has them', () => {
+    const c = channel({ flags34: 0b00000100 });
+    assert.strictEqual(c.exclude_from_roaming, true);
+    assert.strictEqual(c.data_ack_disable, false);
+    assert.strictEqual(channel({ flags34: 0b00001000 }).data_ack_disable, true);
+    assert.strictEqual(channel({ flags34: 0b00010000 }).auto_scan, true);
+});
+
+test('channel: DMR mode bit 1 of 0x34 set means simplex', () => {
+    assert.strictEqual(channel({ mode: 1, flags34: 0b00000010 }).dmr_mode, 'Simplex');
+    assert.strictEqual(channel({ mode: 1, flags34: 0 }).dmr_mode, 'Repeater');
+});
+
+test('channel: APRS settings are at 0x35 to 0x39 and the frequency correction is signed', () => {
+    const c = channel({ aprsType: 1, fmAprsPtt: 1, dmrAprsPtt: 1, dmrAprsSystem: 3, correction: 0xfe });
+    assert.strictEqual(c.aprs_report_type, 'Analog');
+    assert.strictEqual(c.analog_aprs_ptt_mode, 'BOT');
+    assert.strictEqual(c.digital_aprs_ptt_mode, 'On');
+    assert.strictEqual(c.digital_aprs_report_channel, 3);
+    assert.strictEqual(c.correct_frequency, -20);
+    assert.strictEqual(channel({ aprsType: 2 }).aprs_report_type, 'Digital');
+    assert.strictEqual(channel({}).aprs_report_type, 'Off');
+});
+
+test('channel: encryption keys come from 0x22 (AES) and 0x3d (ARC4)', () => {
+    const c = channel({ mode: 1, aesKey: 2, flags3b: 0 });
+    assert.strictEqual(c.digital.aes_digital_encryption, 2);
+    const d = channel({ mode: 1, arc4Key: 5, flags3b: 0b00100000 });
+    assert.strictEqual(d.digital.arc4_encryption_code, 5);
+    assert.strictEqual(d.digital.extend_encryption, 'ARC4');
+    assert.strictEqual(channel({ mode: 1 }).digital.digital_encryption, 'Off');
+});
+
+test('channel: DCS codes are octal, with 512 added for inverted', () => {
+    const c = channel({ rxSig: 2, txSig: 2, rxDcs: 19, txDcs: 19 + 512 });   // binary 19 = octal 23
+    assert.strictEqual(c.analog.ctcss_dcs_decode.dcs, 'D023N');
+    assert.strictEqual(c.analog.ctcss_dcs_encode.dcs, 'D023I');
+});
+
+test('channel: the 62.5 Hz CTCSS tone at index 0 is not read as no tone', () => {
+    const c = channel({ rxSig: 1, rxTone: 0, txSig: 1, txTone: 9 });
+    assert.strictEqual(c.analog.ctcss_dcs_decode.tone, '62.5');
+    assert.strictEqual(c.analog.ctcss_dcs_encode.tone, '88.5');
+    assert.strictEqual(channel({}).analog.ctcss_dcs_decode.tone, 'None');
+});
+
+test('channel: transmit frequency follows the repeater mode bits', () => {
+    assert.strictEqual(channel({ rx: 14600000, txOffset: 60000, repeater: 2 }).tx_frequency, '145.40000');   // negative
+    assert.strictEqual(channel({ rx: 14600000, txOffset: 60000, repeater: 1 }).tx_frequency, '146.60000');   // positive
+    assert.strictEqual(channel({ rx: 14600000, txOffset: 60000, repeater: 0 }).tx_frequency, '146.00000');   // simplex
+});
+
+test('channel: mixed mode channels are labelled as such', () => {
+    assert.deepStrictEqual([0, 1, 2, 3].map(m => channel({ mode: m }).channel_type), ['A-Analog', 'D-Digital', 'A+D', 'D+A']);
+});
+
 // ── Contact ID table ─────────────────────────────────────────────────────────
 
 // qdmr ContactMapElement: +0 (BCD ID << 1 | group) little-endian, +4 contact index little-endian.

@@ -236,6 +236,7 @@
 
   function load(cp) {
     if (!cp) return;
+    if (!document.getElementById('db-empty')) return;  // view was replaced
 
     document.getElementById('db-empty').style.display   = 'none';
     document.getElementById('db-content').style.display = '';

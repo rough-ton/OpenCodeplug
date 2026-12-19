@@ -9,6 +9,7 @@ from flask_cors import CORS
 import serial
 import serial.tools.list_ports
 import json
+import os
 import threading
 import time
 
@@ -193,4 +194,4 @@ def send_command():
 if __name__ == '__main__':
     print("Starting Radio Serial Server...")
     print(f"Available ports: {radio.get_available_ports()}")
-    app.run(host='127.0.0.1', port=5001, debug=False)
+    app.run(host=os.environ.get('FLASK_HOST', '127.0.0.1'), port=5001, debug=False)

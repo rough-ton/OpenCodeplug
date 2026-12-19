@@ -160,7 +160,7 @@ class AnyToneProtocol {
 
         // CTCSS tone table — index 1 = 67.0 Hz … (anytone-flash-tools at_d878uv.py)
         this.CTCSS = [
-            null,
+            62.5,
             67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5,
             91.5, 94.8, 97.4,100.0,103.5,107.2,110.9,114.8,
            118.8,123.0,127.3,131.8,136.5,141.3,146.2,151.4,
@@ -2001,76 +2001,42 @@ class AnyToneProtocol {
     /**
      * Parse one 64-byte channel record.
      *
-     * Layout (anytone-flash-tools at_d878uv.py):
-     *   0-3   RX frequency    BCD, 10 Hz units
-     *   4-7   TX frequency    BCD, 10 Hz units (absolute, not offset)
-     *   8     flags           bits: SS?BPPTT  (sign/bandwidth/power/type)
-     *   9     squelch config  bits: TCPREEDDi (encode/decode type)
-     *  10     CTCSS tx index  1=67.0…38=250.3, 0=off
-     *  11     CTCSS rx index
-     *  12-13  DCS tx
-     *  14-15  DCS rx
-     *  16-17  custom CTCSS
-     *  18     contact index
-     *  19     radio ID index
-     *  20     squelch mode
-     *  21     optional signal
-     *  22     scan list
-     *  23     rx group
-     *  24-26  2-tone/5-tone/DTMF IDs
-     *  27     color code (DMR)
-     *  28     slot / work-alone flags
-     *  29     AES encryption
-     *  30-34  reserved / padding (confirmed zero in real radio data)
-     *  35-50  channel name (16 bytes ASCII, null-terminated)
-     *  51-63  extension flags / APRS / reserved
+     * Layout per qdmr's AnytoneCodeplug::ChannelElement and the D878UV overrides, checked
+     * against raw bytes from a D878UVII (V101):
+     *   0x00-03  RX frequency   BCD, 10 Hz units
+     *   0x04-07  TX offset      BCD, 10 Hz units
+     *   0x08     bits 1-0 mode, 3-2 power, 4 bandwidth, 7-6 repeater mode (0 simplex, 1 +, 2 -)
+     *   0x09     bits 1-0 RX signalling, 3-2 TX signalling, 4 reverse, 5 RX only, 6 call confirm, 7 talk around
+     *   0x0a-0b  CTCSS TX / RX tone index (0 = 62.5 Hz, 1 = 67.0 ...)
+     *   0x0c-0f  DCS TX / RX (binary, 512 added when inverted)
+     *   0x10-11  custom CTCSS, 0.1 Hz units
+     *   0x14-17  contact index (uint32 LE)
+     *   0x18     radio ID index
+     *   0x19     bits 1-0 PTT ID, 6-4 squelch mode
+     *   0x1a     bits 1-0 admit criterion / busy lock, 5-4 optional signal
+     *   0x1b     scan list     0x1c RX group list
+     *   0x1d     2-Tone ID     0x1e 5-Tone ID     0x1f DTMF ID
+     *   0x20     colour code (one value)
+     *   0x21     bit 0 time slot, 1 SMS confirm, 4 TDMA adaption, 5 RX APRS, 7 lone worker
+     *   0x22     AES key index (0 = none)
+     *   0x23-32  name (16 bytes ASCII)
+     *   0x34     bit 0 ranging, 1 DMR simplex, 2 exclude from roaming, 3 data ACK off, 4 auto scan
+     *   0x35     APRS type  0x36 FM APRS PTT  0x37 DMR APRS PTT  0x38 DMR APRS system
+     *   0x39     frequency correction (int8, 10 Hz units)
+     *   0x3a     basic DMR key   0x3b flags   0x3c APRS frequency index   0x3d ARC4 key index
      */
     _parseChannelRecord(d, num) {
-        // Full 64-byte layout per at-d878uv_memory.md raw hex dumps:
-        // 00-03 RF  RX frequency BCD
-        // 04-07 TO  TX offset BCD (absolute)
-        // 08    MM  SS?BPPTT  sign/bandwidth/power/type
-        // 09    CT  TCPREEDD  talk_around/call_confirm/ptt_prohibit/reverse/encode/decode
-        // 10    CE  CTCSS encode tone index
-        // 11    CD  CTCSS decode tone index
-        // 12-13 DE  DCS encode  (LE 16-bit, bit15=inverted)
-        // 14-15 DD  DCS decode
-        // 16-17 CC  custom CTCSS (LE, 0.1 Hz units)
-        // 18-19 (reserved/padding)
-        // 20    CI  contact index (0-based, 0xFF=none)
-        // 21    (reserved)
-        // 22    RI  radio ID index (0-based)
-        // 23    SQ  ???S??PI  squelch_mode/ptt_id
-        // 24    BL  ??OO??BB  optional_signal/busy_lock
-        // 25    SL  scan list index (0-based, 0xFF=none)
-        // 26    RG  RX group list index (0-based, 0xFF=none)
-        // 27    2T  2-Tone ID (0-based)
-        // 28    5T  5-Tone ID (0-based)
-        // 29    DT  DTMF ID (0-based)
-        // 32    CL  color code (lower nibble=TX CC, upper=RX CC)
-        // 33    WW  W??A?DCS  work_alone/tdma_adapt/dmr_dbl_slot/sms_confirm/slot
-        // 34    AK  AES digital encryption index (0=off)
-        // 35-50 CN  channel name (16 bytes ASCII)
-        // 51    EX  ?????ESR  exclude_roaming/dmr_mode/ranging
-        // 52    AR  ??????AA  aprs_report_type
-        // 53    AP  analog APRS PTT mode
-        // 54    DP  digital APRS PTT mode
-        // 55    DR  digital APRS report channel (0=off)
-        // 56    CO  freq correction (signed byte, ×10 Hz)
-        // 57    EN  digital encryption index (0xFF=none)
-        // 58    KK  ?????SRM  sms_forbid/random_key/multiple_key
-        // 59    auto_scan / ana_aprs_mute / data_ack_disable flags
         try {
             const rxMHz = this._bcdToMHz(d, 0);
 
             const b8      = d[8];
-            const txSign  = (b8 & 0x80) ? -1 : 1;
+            const repeaterMode = (b8 >> 6) & 0x03;   // 0 simplex, 1 positive offset, 2 negative offset
             const bw      = (b8 & 0x10) ? '25K' : '12.5K';
             const power   = ['Low','Mid','High','Turbo'][(b8 >> 2) & 0x03] || 'High';
             const typeIdx =  b8 & 0x03;
 
             const txOffsetMHz = this._bcdToMHz(d, 4);
-            const txMHz = txOffsetMHz === 0 ? rxMHz : rxMHz + txSign * txOffsetMHz;
+            const txMHz = repeaterMode === 0 ? rxMHz : rxMHz + (repeaterMode === 1 ? 1 : -1) * txOffsetMHz;
 
             // Byte 9: TCPREEDD
             const b9         = d[9];
@@ -2084,48 +2050,52 @@ class AnyToneProtocol {
             const ctcss_tx  = this._ctcssName(d[10], encodeType);
             const ctcss_rx  = this._ctcssName(d[11], decodeType);
 
-            // DCS codes: 10-bit value, bit 15 set = inverted (I), else normal (N)
+            // DCS codes (qdmr): a binary value whose octal digits are the code, 512 added when inverted
             const dcsEnc = d[12] | (d[13] << 8);
             const dcsDec = d[14] | (d[15] << 8);
             const dcsStr = (v) => {
                 if (v === 0xFFFF || v === 0x0000) return null;
-                const code = v & 0x1FF;
-                const inv  = (v & 0x8000) ? 'I' : 'N';
-                return `D${code.toString().padStart(3,'0')}${inv}`;
+                const inv  = v >= 512;
+                const code = (inv ? v - 512 : v).toString(8).padStart(3, '0');
+                return `D${code}${inv ? 'I' : 'N'}`;
             };
 
             const customCtcssRaw = d[16] | (d[17] << 8);
             const custom_ctcss = customCtcssRaw && customCtcssRaw !== 0xFFFF
                 ? (customCtcssRaw / 10).toFixed(1) : null;
 
-            const contact  = d[20] === 0xFF ? null : d[20] + 1;
-            const radio_id = d[22] === 0xFF ? null : d[22] + 1;
+            // Offsets from here follow qdmr's AnytoneCodeplug::ChannelElement and D878UV overrides.
+            // The reverse-engineered upstream notes place bytes 18 to 31 and everything after the
+            // name too early, and a scan list check on a real D878UVII showed qdmr is right.
+            // 0x14-0x17 contact index (uint32 LE), 0x18 radio ID index
+            const contactIdx = (d[20] | (d[21] << 8) | (d[22] << 16) | (d[23] << 24)) >>> 0;
+            const contact  = contactIdx === 0xFFFFFFFF ? null : contactIdx + 1;
+            const radio_id = d[24] === 0xFF ? null : d[24] + 1;
 
-            // Byte 23: squelch mode (bit 3), PTT ID (bits 1-0)
-            const squelch_mode = (d[23] & 0x08) ? 'CTCSS/DCS' : 'Carrier';
-            const ptt_id       = ['Off','BOT','EOT','Both'][d[23] & 0x03];
+            // 0x19: PTT ID (bits 1-0), squelch mode (bits 6-4)
+            const squelch_mode = ['Carrier','CTCSS/DCS','Optional signal','CTCSS/DCS and optional signal',
+                                  'CTCSS/DCS or optional signal'][(d[25] >> 4) & 0x07] || 'Carrier';
+            const ptt_id       = ['Off','BOT','EOT','Both'][d[25] & 0x03];
 
-            // Byte 24: optional signal (bits 3-2), busy lock (bits 1-0)
-            const optional_signal = ['Off','DTMF','2Tone','5Tone'][(d[24] >> 2) & 0x03];
-            const busy_lock       = ['Off','Repeater','Busy','Off'][d[24] & 0x03];
+            // 0x1a: admit criterion / busy lock (bits 1-0), optional signal (bits 5-4)
+            const optional_signal = ['Off','DTMF','2Tone','5Tone'][(d[26] >> 4) & 0x03];
+            const busy_lock       = ['Off','Repeater','Busy','Off'][d[26] & 0x03];
 
-            if (num === 1) {
-                const hex = Array.from(d.slice(18, 36)).map(x => x.toString(16).padStart(2,'0')).join(' ');
-                console.log('[ch1 debug] bytes 18-35:', hex);
-            }
-            const scan_list        = d[25] === 0xFF ? null : d[25] + 1;
-            const receive_group_list = d[26] === 0xFF ? null : d[26] + 1;
+            const scan_list        = d[27] === 0xFF ? null : d[27] + 1;
+            const receive_group_list = d[28] === 0xFF ? null : d[28] + 1;
 
-            const two_tone_id  = d[27] === 0xFF ? null : d[27] + 1;
-            const five_tone_id = d[28] === 0xFF ? null : d[28] + 1;
-            const dtmf_id      = d[29] === 0xFF ? null : d[29] + 1;
+            const two_tone_id  = d[29] === 0xFF ? null : d[29] + 1;
+            const five_tone_id = d[30] === 0xFF ? null : d[30] + 1;
+            const dtmf_id      = d[31] === 0xFF ? null : d[31] + 1;
 
+            // 0x20: colour code, one value for both receive and transmit
             const rx_color_code = d[32] & 0x0F;
-            const tx_color_code = (d[32] >> 4) & 0x0F;
+            const tx_color_code = d[32] & 0x0F;
 
-            // Byte 33: W??A?DCS — work_alone / slot_suit(TDMA) / dmr_dbl / sms_confirm / slot
+            // 0x21: time slot (bit 0), SMS confirm (1), TDMA adaption (4), RX APRS (5), lone worker (7)
             const b33 = d[33];
             const work_alone       = !!(b33 & 0x80);
+            const aprs_rx          = !!(b33 & 0x20);
             const slot_suit        = !!(b33 & 0x10);   // TDMA Adaption
             const sms_confirmation = !!(b33 & 0x02);
             const slot             = (b33 & 0x01) ? 2 : 1;
@@ -2138,51 +2108,57 @@ class AnyToneProtocol {
                 name += String.fromCharCode(d[i]);
             name = name.trim();
 
-            // Byte 51: EX — ?????ESR (exclude_roaming / dmr_mode / ranging)
-            const b51 = d[51] ?? 0;
-            const exclude_from_roaming = !!(b51 & 0x04);
-            const dmr_mode             = (b51 & 0x02) ? 'Simplex' : 'Repeater';
-            const ranging              = !!(b51 & 0x01);
+            // 0x34: ranging (bit 0), DMR mode (bit 1), exclude from roaming (bit 2),
+            // data ACK disabled (bit 3), auto scan (bit 4)
+            const b52 = d[52] ?? 0;
+            const ranging              = !!(b52 & 0x01);
+            // Set on the simplex channels of a D878UVII (rx equal to tx, named "... Simplex"), clear on the
+            // channels with a transmit offset
+            const dmr_mode             = (b52 & 0x02) ? 'Simplex' : 'Repeater';
+            const exclude_from_roaming = !!(b52 & 0x04);
+            const data_ack_disable     = !!(b52 & 0x08);
+            const auto_scan            = !!(b52 & 0x10);
 
-            const aprs_report_type     = ['Off','Analog','Digital'][(d[52] ?? 0) & 0x03] || 'Off';
-            const analog_aprs_ptt_mode = ['Off','BOT','EOT'][d[53] ?? 0] || 'Off';
-            const digital_aprs_ptt_mode= (d[54] ?? 0) ? 'On' : 'Off';
-            const digital_aprs_report_channel = (d[55] ?? 0) === 0 ? null : d[55];
+            // 0x35 APRS type, 0x36 FM APRS PTT, 0x37 DMR APRS PTT, 0x38 DMR APRS system, 0x39 correction
+            const aprs_report_type     = ['Off','Analog','Digital'][(d[53] ?? 0) & 0x03] || 'Off';
+            const analog_aprs_ptt_mode = ['Off','BOT','EOT'][d[54] ?? 0] || 'Off';
+            const digital_aprs_ptt_mode= (d[55] ?? 0) ? 'On' : 'Off';
+            const digital_aprs_report_channel = (d[56] ?? 0) === 0 ? null : d[56];
 
-            // Byte 56: signed freq correction, ×10 Hz
-            const co = d[56] ?? 0;
+            // Byte 0x39: signed freq correction, x10 Hz
+            const co = d[57] ?? 0;
             const correct_frequency = co > 127 ? (co - 256) * 10 : co * 10;
 
-            // Byte 57: EN — Digital Encryption key index (0xFF = none)
-            const enByte = d[57] ?? 0xFF;
-            const digital_encryption  = enByte === 0xFF ? 'Off' : 'On';
-            const arc4_encryption_code = enByte === 0xFF ? null : enByte + 1;
+            // 0x3a basic DMR encryption key (0 or 0xFF = none), 0x3d ARC4 key slot (0 = none)
+            const basicKey = d[58] ?? 0;
+            const arc4Raw  = d[61] ?? 0;
+            const arc4_encryption_code = arc4Raw === 0 ? null : arc4Raw;
+            const basic_encryption     = basicKey !== 0 && basicKey !== 0xFF;
+            const digital_encryption   = (aes_key !== null || arc4_encryption_code !== null || basic_encryption) ? 'On' : 'Off';
 
-            const b58 = d[58] ?? 0;
-            const sms_forbid   = !!(b58 & 0x04);
-            const random_key   = !!(b58 & 0x02);
-            const multiple_key = !!(b58 & 0x01);
-
-            // Byte 59: secondary flags (auto_scan / ana_aprs_mute / data_ack_disable / aprs_rx / send_talker_alias)
+            // 0x3b: mute FM APRS (bit 3), talker alias (bit 4); SMS forbid, random key and multiple key
+            // (bits 2-0) are from the upstream notes, shifted one byte to match
             const b59 = d[59] ?? 0;
+            const sms_forbid        = !!(b59 & 0x04);
+            const random_key        = !!(b59 & 0x02);
+            const multiple_key      = !!(b59 & 0x01);
+            const ana_aprs_mute     = !!(b59 & 0x08);
             const send_talker_alias = !!(b59 & 0x10);
-            const aprs_rx           = !!(b59 & 0x08);
-            const auto_scan         = !!(b59 & 0x04);
-            const ana_aprs_mute     = !!(b59 & 0x02);
-            const data_ack_disable  = !!(b59 & 0x01);
 
-            // Byte 60: Analog APRS report frequency index (0 = off, 1-based)
+            // 0x3c: analog APRS report frequency index (0 = off)
             const aarf = d[60] ?? 0;
             const analog_aprs_report_freq = aarf === 0 || aarf === 0xFF ? null : aarf;
 
-            // Bytes 61-62: R5Tone BOT/EOT indices (5-tone encode list, 1-based)
-            const r5b = d[61] ?? 0xFF;
-            const r5e = d[62] ?? 0xFF;
+            // 0x3e-0x3f: R5Tone BOT/EOT indices (5-tone encode list, 1-based)
+            const r5b = d[62] ?? 0xFF;
+            const r5e = d[63] ?? 0xFF;
             const r5tone_bot = r5b === 0xFF ? null : r5b + 1;
             const r5tone_eot = r5e === 0xFF ? null : r5e + 1;
 
             // Extend encryption: AES if an AES key is configured, Basic if only arc4
-            const extend_encryption = aes_key !== null ? 'AES' : (arc4_encryption_code !== null ? 'Basic' : 'Off');
+            const extend_encryption = aes_key !== null ? 'AES'
+                : arc4_encryption_code !== null ? 'ARC4'
+                : basic_encryption ? 'Basic' : 'Off';
             const aes_digital_encryption = aes_key;
 
             return {
@@ -2274,7 +2250,7 @@ class AnyToneProtocol {
     }
 
     _ctcssName(index, squelchType) {
-        if (squelchType === 0 || index === 0) return 'None';
+        if (squelchType === 0) return 'None';
         if (squelchType === 2) return 'DCS';
         const freq = this.CTCSS[index];
         return freq != null ? freq.toFixed(1) : 'None';

@@ -288,6 +288,38 @@
 <script>
 console.log('🔧 AT CPS - JavaScript Loading');
 
+// Views listen for codeplug changes on document, and nothing removed that listener when you
+// left the view, so every visited view kept rendering into DOM that no longer existed.
+// Track the listeners a view's scripts add and remove them before the next view loads.
+var viewListeners = [];
+
+function removeViewListeners() {
+  viewListeners.forEach(function (l) { document.removeEventListener(l.type, l.fn); });
+  viewListeners = [];
+}
+
+function runViewScripts(container) {
+  document.addEventListener = function (type, fn, opts) {
+    if (type === 'stateManager:activeCodeplugChanged') viewListeners.push({ type: type, fn: fn });
+    return EventTarget.prototype.addEventListener.call(document, type, fn, opts);
+  };
+  try {
+    // innerHTML does not execute <script> tags, so run each one manually
+    container.querySelectorAll('script').forEach(function (s) {
+      if (s.src) {
+        var el = document.createElement('script');
+        el.src = s.src;
+        document.body.appendChild(el);
+      } else {
+        try { (window.execScript || function (c) { window.eval.call(window, c); })(s.textContent); }
+        catch (e) { console.error('View script error:', e); }
+      }
+    });
+  } finally {
+    delete document.addEventListener;
+  }
+}
+
 function loadView(viewName) {
   console.log('✅ loadView called:', viewName);
   window.location.hash = viewName;
@@ -299,6 +331,8 @@ function loadView(viewName) {
     console.error('❌ main-content div not found');
     return;
   }
+
+  removeViewListeners();
 
   // Show skeleton loading placeholder
   contentDiv.innerHTML = '<div class="cps-view-skeleton wrapper-md" aria-busy="true" aria-label="Loading">'
@@ -364,17 +398,7 @@ function loadView(viewName) {
     .then(html => {
       console.log('✅ HTML loaded, length:', html.length);
       contentDiv.innerHTML = html;
-      // innerHTML does not execute <script> tags — run each one manually
-      contentDiv.querySelectorAll('script').forEach(function(s) {
-        if (s.src) {
-          var el = document.createElement('script');
-          el.src = s.src;
-          document.body.appendChild(el);
-        } else {
-          try { (window.execScript || function(c){ window.eval.call(window,c); })(s.textContent); }
-          catch(e) { console.error('View script error:', e); }
-        }
-      });
+      runViewScripts(contentDiv);
     })
     .catch(error => {
       console.error('❌ Load error:', error);

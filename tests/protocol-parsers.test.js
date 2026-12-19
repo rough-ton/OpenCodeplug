@@ -428,8 +428,11 @@ test('auto reset: a D878UVII and current firmware use whole seconds', () => {
     assert.deepStrictEqual(autoResetOf(undefined), ['10', '10', '10']);
 });
 
-test('auto reset: D878UV firmware before V1.24 used 0.1 s steps', () => {
-    assert.deepStrictEqual(autoResetOf({ model: 'ID878UV', firmware: 'V121' }), ['1.0', '1.0', '1.0']);
+test('auto reset: D878UV firmware before V1.24 used 0.1 s steps, however the version is written', () => {
+    for (const fw of ['V121', 'V1.21', ' V121 ', 'v121']) {
+        assert.deepStrictEqual(autoResetOf({ model: 'ID878UV', firmware: fw }), ['1.0', '1.0', '1.0'], fw);
+    }
+    assert.deepStrictEqual(autoResetOf({ model: 'ID878UV', firmware: 'V1.24' }), ['10', '10', '10']);
 });
 
 // ── GNSS mode (qdmr ExtendedSettingsElement::GNSS) ───────────────────────────
@@ -463,6 +466,16 @@ test('basic encryption: 32 two byte keys, 0xffff and 0 mean not set', () => {
     b.set([0x00, 0x00], 6);          // slot 4: not set
     b.set([0xab, 0xcd], 62);         // slot 32
     assert.deepStrictEqual(plain(protocol._parseBasicEncryption(b)), [{ number: 3, key: '1234' }, { number: 32, key: 'ABCD' }]);
+});
+
+test('readCodeplug: a failed basic key read leaves the rest of the codeplug and adds a warning', async () => {
+    const cp = await readWith(async (a, size) => {
+        if (a === 0x024c1700) throw new Error('Read timeout at 0x024c1700 after 5 attempts');
+        return new Uint8Array(size);
+    });
+    assert.deepStrictEqual(cp.digital.encryption, []);
+    assert.ok(cp.metadata.warnings.some(w => /basic encryption keys were not read: Read timeout/.test(w)));
+    assert.ok(cp.metadata.radio_model);
 });
 
 test('readCodeplug: basic keys are read at 0x024c1700 and enhanced keys stay at 0x024c1800', async () => {
@@ -588,9 +601,8 @@ const parseGeneral = (block) => protocol._parseFiveTone(
     new Uint8Array(100 * 32), new Uint8Array(16), new Uint8Array(16 * 32), block).general;
 
 test('5-Tone general settings: decodes the upstream hex dump as that document describes it', () => {
-    protocol.radioInfo = { model: 'ID878UV', firmware: 'V119' };   // the dump predates the 1 s auto reset unit
-    const g = parseGeneral(fiveToneBlock(upstreamDump));
-    protocol.radioInfo = undefined;
+    // the dump predates the 1 s auto reset unit
+    const g = withRadio({ model: 'ID878UV', firmware: 'V119' }, () => parseGeneral(fiveToneBlock(upstreamDump)));
     assert.strictEqual(g.decode_response, 'Beep Tone & Respond');   // DR 0x02
     assert.strictEqual(g.decode_standard, 'ZVEI1');                 // DS 0x00
     assert.strictEqual(g.decode_id_length, 5);                      // LI

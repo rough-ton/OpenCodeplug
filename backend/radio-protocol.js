@@ -1,12 +1,12 @@
 /**
  * AnyTone Radio Communication Protocol
- * Based on reverse engineering from anytone-flash-tools
+ * Protocol facts as documented by anytone-flash-tools
  * Handles low-level communication with AnyTone radios
  */
 
 class AnyToneProtocol {
     constructor() {
-        // Protocol constants based on anytone-flash-tools
+        // Protocol constants as documented by anytone-flash-tools
         // AnyTone programming sequence is more complex than just "PROG"
         this.MAGIC_HELLO = new Uint8Array([0x50, 0x52, 0x4F, 0x47]); // "PROG"
         this.MAGIC_ACK = 0x06;
@@ -143,7 +143,7 @@ class AnyToneProtocol {
         }
 
         const sequences = [
-            // Real anytone-flash-tools sequences for AT-D878UV
+            // Sequences for AT-D878UV as documented by anytone-flash-tools
             { name: 'AT-D878UV: Programming mode entry', data: [0x50, 0x52, 0x4F, 0x47, 0x52, 0x41, 0x4D] },
             { name: 'AT-D878UV: Alternative handshake', data: [0x02, 0x50, 0x52, 0x4F, 0x47, 0x52, 0x41, 0x4D] },
             { name: 'AT-D878UV: Version request', data: [0x02] },

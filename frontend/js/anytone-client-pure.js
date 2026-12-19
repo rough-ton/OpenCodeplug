@@ -1,6 +1,6 @@
 /**
  * AnyTone AT-D878UV Radio Protocol
- * Protocol derived from anytone-flash-tools (github.com/reald/anytone-flash-tools)
+ * Protocol facts (handshake, memory layout) as documented by anytone-flash-tools (github.com/reald/anytone-flash-tools)
  *
  * Serial: 921600 baud, 8N1
  * Handshake:
@@ -117,7 +117,7 @@ class AnyToneProtocol {
         this.connected = false;
         this.radioInfo = null;
 
-        // Protocol constants (anytone-flash-tools)
+        // Protocol constants (as documented by anytone-flash-tools)
         this.CMD_IDENT   = new Uint8Array([0x02]);
         this.CMD_PROGRAM = new Uint8Array([0x50,0x52,0x4F,0x47,0x52,0x41,0x4D]); // "PROGRAM"
         this.CMD_END     = new Uint8Array([0x45,0x4E,0x44]);                      // "END"
@@ -135,7 +135,7 @@ class AnyToneProtocol {
         this.CMD_READ    = 0x52; // 'R'
         this.ACK         = 0x06;
 
-        // AT-D878UV memory map (anytone-flash-tools at_d878uv_mem.py)
+        // AT-D878UV memory map (addresses as documented in anytone-flash-tools at_d878uv_mem.py)
         // Channel sections are NOT contiguous — each 8KB block is separated by a
         // 248KB gap. Stride between section start addresses is 0x40000.
         // Section 31 (last) is only 2176 bytes (34 channels), rest are 8192 (128 channels).
@@ -158,7 +158,7 @@ class AnyToneProtocol {
         this.CONTACT_ID_TABLE = { ID878UV: 0x04340000, ID878UV2: 0x04800000 };
         this.MAX_CHANNELS          = 4000;
 
-        // CTCSS tone table — index 1 = 67.0 Hz … (anytone-flash-tools at_d878uv.py)
+        // CTCSS tone table (the standard tone list), index 1 = 67.0 Hz …
         this.CTCSS = [
             62.5,
             67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5,
@@ -639,7 +639,7 @@ class AnyToneProtocol {
 
     // ── Private: handshake ────────────────────────────────────────────────────
 
-    // Sequence per anytone-flash-tools:
+    // Sequence as documented by anytone-flash-tools:
     //   Send "PROGRAM"  →  "QX\x06"  (radio shows "PC Mode" on screen)
     //   Send 0x02       →  ident response
     async _enterProgrammingMode() {
@@ -720,7 +720,7 @@ class AnyToneProtocol {
         const raw = Array.from(resp).map(b => b.toString(16).padStart(2,'0')).join(' ');
         console.log('Radio ident raw:', raw);
 
-        // Layout per at_serial.py (anytone-flash-tools):
+        // Layout as documented by anytone-flash-tools (at_serial.py):
         //   resp[0:8]  = device name  e.g. "ID878UV2"  (null-padded)
         //   resp[8]    = band byte    e.g. 0x0e        (skip)
         //   resp[9:14] = firmware     e.g. "V101\0"

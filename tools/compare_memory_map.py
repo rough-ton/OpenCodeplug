@@ -11,6 +11,9 @@ overriding some addresses. This script rebuilds that effective address map, pars
   * qdmr regions the app never reads,
   * the only differences between qdmr's D878UV and D878UVII maps.
 
+This script checks where each region starts. The layout inside each record is checked by
+tools/compare_record_layouts.py.
+
 Standard library only. It needs the four qdmr headers, which it downloads from GitHub at a pinned
 tag (default v0.15.1) or reads from --qdmr-dir. Regions are compared against one model's map
 (--model, default D878UV).

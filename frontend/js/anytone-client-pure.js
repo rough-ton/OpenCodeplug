@@ -352,12 +352,17 @@ class AnyToneProtocol {
             // in-use bitmap right after them at 0x025c1c00. Firmware without ARC4 may not answer
             // for this area, which must not fail the whole read, so an error here gives no keys.
             let arc4_encryption = [];
+            const warnings = [];
             try {
                 const arc4Buf     = await this._readRegion(0x025c0c00, 255 * 16);
                 const arc4UsedBuf = await this._readRegion(0x025c1c00, 32);
                 arc4_encryption = this._parseARC4Encryption(arc4UsedBuf, arc4Buf);
             } catch (err) {
                 console.warn('ARC4 keys not read:', err.message);
+                warnings.push('ARC4 keys were not read: ' + err.message);
+                // Drop any late reply so it cannot be taken for the answer to the next read.
+                this._buf?.drain();
+                await new Promise(r => setTimeout(r, 300));
             }
 
             // AES Encryption: 255 entries × 64 bytes at 0x024c4000
@@ -418,7 +423,8 @@ class AnyToneProtocol {
                 metadata: {
                     radio_model:    this.radioInfo?.model    || 'AT-D878UV',
                     firmware:       this.radioInfo?.firmware || 'unknown',
-                    read_timestamp: new Date().toISOString()
+                    read_timestamp: new Date().toISOString(),
+                    ...(warnings.length ? { warnings } : {})
                 },
                 common_settings: {
                     channels,
@@ -1146,13 +1152,15 @@ class AnyToneProtocol {
     }
 
     // 5-Tone: encode list (0x024c0000, 100×32), used bitmap (0x024c0c80, 16 bytes),
-    //         info IDs (0x024c0d00, 16×32 bytes), general settings (0x024c1020, 112 bytes)
+    //         info IDs (0x024c0d00, 16×32 bytes), general settings (0x024c1000, 0x80 bytes)
     // Encode record layout: ES(1) + LI(1) + TI(1) + EI(20 BCD) + NA(7 ASCII) + padding
     // Info ID record layout: FO(1) + DR(1) + LI(1) + II(12) + FN(7 ASCII) + padding (32 bytes)
-    // General settings layout (relative to 0x024c1020):
-    //   0x00 DR DS LI DT SI(7)
-    //   0x0a TL PI AR DF SS ?? SC ST
-    //   0x12 DT FD PT
+    // General settings layout, offsets from 0x024c1000 (qdmr anytone_5tonesettings.txt and the
+    // hex dump in anytone-flash-tools). The parser reads genBuf from +0x20:
+    //   0x20 unused
+    //   0x21 DR DS LI DT SI(7 bytes, BCD, up to 14 digits)
+    //   0x2c TL PI AR DF SS ?? SC ST
+    //   0x34 DT FD PT
     _parseFiveTone(encBuf, usedBuf, infoBuf, genBuf) {
         const STANDARDS = ['ZVEI1','ZVEI2','ZVEI3','PZVEI','DZVEI','PDZVEI','CCIR1','CCIR2','PCCIR','EEA','EuroSignal','NATEL','MODAT','CCITT','EIA'];  // qdmr FiveToneIDElement::Standard
         const DEC_RESP  = ['None','Beep Tone','Beep Tone & Respond'];
@@ -1469,11 +1477,10 @@ class AnyToneProtocol {
         return list;
     }
 
-    // ARC4 / Basic Privacy: 16 entries × 36 bytes at 0x024c1500
-    // Layout: KE(2 hex key) + NA(32 ASCII name) + padding(2)
     // ARC4 key slots: bit i of the bitmap (least significant bit first) marks slot i in use. A slot
     // is 16 bytes: [id + 1][5-byte key][unused]; id byte 0 means empty. Layout from qdmr
-    // D878UVCodeplug::ARC4EncryptionKeyElement. The radio stores no name for these keys.
+    // D878UVCodeplug::ARC4EncryptionKeyElement. The radio stores no name for these keys, and
+    // qdmr numbers them by slot, so `number` is the slot position (1-based).
     _parseARC4Encryption(usedBuf, keyBuf) {
         const list = [];
         for (let i = 0; i < 255; i++) {
@@ -1482,7 +1489,7 @@ class AnyToneProtocol {
             if (keyBuf[off] === 0x00) continue;
             let key = '';
             for (let j = 1; j <= 5; j++) key += keyBuf[off + j].toString(16).padStart(2, '0');
-            list.push({ number: keyBuf[off], key: key.toUpperCase(), name: null });
+            list.push({ number: i + 1, key: key.toUpperCase(), name: null });
         }
         return list;
     }
@@ -2171,6 +2178,11 @@ window.readFromRadio = async function () {
 
         modal.classList.add('is-done');
         setStatus(100, `Read complete: ${codeplug.common_settings.channels.length} channels.`);
+        const warnings = codeplug.metadata.warnings;
+        if (warnings && warnings.length && el('rrm-warn')) {
+            el('rrm-warn').textContent = warnings.join(' ');
+            el('rrm-warn').hidden = false;
+        }
 
     } catch (err) {
         console.error('Radio read error:', err);
@@ -2213,6 +2225,8 @@ function _radioReadModalHTML() {
         <div><dt>Progress</dt><dd id="rrm-pct">0%</dd></div>
         <div><dt>Channels</dt><dd id="rrm-channels">0</dd></div>
       </dl>
+
+      <p id="rrm-warn" class="cps-modal-help" role="status" hidden></p>
 
       <p id="rrm-help" class="cps-modal-help" hidden>
         Check that the radio is switched on and the USB cable is connected, then close this

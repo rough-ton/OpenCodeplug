@@ -62,6 +62,11 @@ test('ARC4: reads keys for slots marked in use, least significant bit first', ()
     ]);
 });
 
+test('ARC4: the number is the slot position, not the stored id byte', () => {
+    const { keys, used } = arc4Fixture([{ slot: 2, record: [0x07, 1, 2, 3, 4, 5] }]);
+    assert.strictEqual(plain(protocol._parseARC4Encryption(used, keys))[0].number, 3);
+});
+
 test('ARC4: skips slots not in the bitmap and in-use slots with id byte 0', () => {
     const { keys, used } = arc4Fixture([
         { slot: 3, record: [0x04, 1, 2, 3, 4, 5], inBitmap: false },
@@ -165,6 +170,8 @@ const asyncTests = [
         });
         assert.deepStrictEqual(cp.digital.arc4_encryption, []);
         assert.ok(cp.metadata.radio_model);
+        assert.strictEqual(cp.metadata.warnings.length, 1);
+        assert.ok(/ARC4 keys were not read: Read timeout/.test(cp.metadata.warnings[0]));
     }],
     ['readCodeplug: ARC4 keys come through into the codeplug', async () => {
         const cp = await readWith(async (addr, size) => {
@@ -174,6 +181,7 @@ const asyncTests = [
             return buf;
         });
         assert.deepStrictEqual(cp.digital.arc4_encryption, [{ number: 2, key: '0102030405', name: null }]);
+        assert.strictEqual(cp.metadata.warnings, undefined, 'no warning when the read worked');
     }],
 ];
 

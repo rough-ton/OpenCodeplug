@@ -94,7 +94,7 @@ function channelRecord(o = {}) {
     r[0x0a] = o.txTone ?? 0; r[0x0b] = o.rxTone ?? 0;
     r[0x0c] = (o.txDcs ?? 0) & 0xff; r[0x0d] = (o.txDcs ?? 0) >> 8;
     r[0x0e] = (o.rxDcs ?? 0) & 0xff; r[0x0f] = (o.rxDcs ?? 0) >> 8;
-    r[0x14] = (o.contact ?? 0) & 0xff; r[0x15] = ((o.contact ?? 0) >> 8) & 0xff;       // uint32 LE
+    new DataView(r.buffer).setUint32(0x14, (o.contact ?? 0) >>> 0, true);          // uint32 LE
     r[0x18] = o.radioId ?? 0;
     r[0x19] = (o.pttId ?? 0) | ((o.squelch ?? 0) << 4);
     r[0x1a] = (o.admit ?? 0) | ((o.optSig ?? 0) << 4);
@@ -124,6 +124,8 @@ test('channel: scan list, group list and the tone and DTMF IDs are at 0x1b to 0x
 test('channel: contact index is 32 bits and the radio ID index is at 0x18', () => {
     const c = channel({ mode: 1, contact: 300, radioId: 2 });
     assert.strictEqual(c.digital.contact, 301);
+    assert.strictEqual(channel({ mode: 1, contact: 70000 }).digital.contact, 70001);   // needs bytes 0x16 and 0x17
+    assert.strictEqual(channel({ mode: 1, contact: 0xFFFFFFFF }).digital.contact, null);
     assert.strictEqual(c.digital.radio_id, 3);
 });
 

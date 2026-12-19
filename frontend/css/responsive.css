@@ -1,0 +1,127 @@
+/* ================================================================
+   AT CPS - responsive.css
+   Loads after improvements.css. Below 992px the sidebar becomes a
+   slide-in drawer, the content uses the full width, wide tables scroll
+   inside their card and two-pane views stack.
+   ================================================================ */
+
+.cps-nav-toggle,
+.cps-nav-backdrop { display: none; }
+
+/* ── Tablet and below (< 992px) ───────────────────────────────── */
+@media (max-width: 991px) {
+  /* Drawer toggle in the header (the template's own xs-only button does nothing here). */
+  .navbar-header > button.visible-xs[ui-toggle-class="off-screen"] { display: none !important; }
+  .cps-nav-toggle {
+    display: block;
+    float: right;
+    width: 48px;
+    height: 50px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-text-active);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .cps-nav-toggle:hover { background: var(--sidebar-hover-bg); }
+
+  /* Sidebar becomes an off-canvas drawer. */
+  .app-aside,
+  .app-aside.hidden-xs,
+  .app-aside-folded .app-aside {
+    display: block !important;
+    position: fixed !important;
+    top: 50px;
+    bottom: 0;
+    left: 0;
+    width: 280px !important;
+    max-width: 85vw;
+    overflow-y: auto !important;
+    z-index: 1040;
+    visibility: hidden !important;
+    transform: translateX(-100%);
+    transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear 0.2s;
+  }
+  .app-aside .aside-wrap,
+  .app-aside-fixed .aside-wrap,
+  .app-aside-fixed .aside-wrap .navi-wrap,
+  .app-aside-fixed .aside-wrap .navi-wrap > * { width: 100% !important; }
+  .cps-nav-open .app-aside,
+  .cps-nav-open .app-aside-folded .app-aside {
+    visibility: visible !important;
+    transform: none;
+    transition-delay: 0s;
+  }
+  /* Keep the page behind the drawer from scrolling. */
+  body.cps-nav-open { overflow: hidden; }
+  .cps-nav-open .cps-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 50px 0 0 0;
+    z-index: 1030;
+    background: rgba(15, 20, 30, 0.5);
+  }
+
+  /* Content and footer use the full width. */
+  .app-content,
+  .app-footer,
+  .app-aside-folded .app-content,
+  .app-aside-folded .app-footer { margin-left: 0 !important; }
+
+  /* The desktop hide-sidebar toggle has no meaning here. */
+  .navbar-collapse .navbar-nav > a[ui-toggle-class="app-aside-folded"],
+  .navbar-collapse > .nav.navbar-nav.hidden-xs { display: none !important; }
+
+  /* Wide data tables scroll inside whatever holds them, and keep normal table layout. */
+  #main-content :has(> .table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Two-pane list and detail views (zone, scan list, roaming zone, RX groups) stack. */
+  #main-content .row.m-n[style*="display:flex"],
+  #main-content .row.m-n[style*="display: flex"] { flex-wrap: wrap; min-height: 0 !important; }
+  #main-content .row.m-n[style*="display:flex"] > [class*="col-md-"],
+  #main-content .row.m-n[style*="display: flex"] > [class*="col-md-"] { flex: 0 0 100%; max-width: 100%; }
+  #main-content .row.m-n[style*="display:flex"] > [style*="border-right"],
+  #main-content .row.m-n[style*="display: flex"] > [style*="border-right"] {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--color-surface-border) !important;
+  }
+}
+
+/* ── Tablet (768-991px): header keeps the menu bar beside the brand ── */
+@media (min-width: 768px) and (max-width: 991px) {
+  .navbar-header,
+  .app-aside-folded .navbar-header { width: 200px !important; }
+  .navbar-collapse,
+  .app-aside-folded .navbar-collapse { margin-left: 200px !important; }
+  /* File, Model and Help are hidden-sm in the template; there is room for them with the drawer. */
+  .navbar-collapse .navbar-nav.hidden-sm { display: block !important; }
+}
+
+/* ── Phone (< 768px) ──────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .navbar-header,
+  .app-aside-folded .navbar-header { width: 100% !important; }
+  .navbar-collapse,
+  .app-aside-folded .navbar-collapse { margin-left: 0 !important; }
+  /* Header action buttons wrap instead of overflowing. */
+  .navbar-collapse .navbar-right { margin: 0 8px !important; display: flex; flex-wrap: wrap; gap: 4px; }
+  .navbar-collapse .navbar-right > li { padding: 4px 0 !important; }
+
+  /* 15px matches the negative margin of Bootstrap rows, so nothing pokes past the edge. */
+  .wrapper-md { padding: 15px; }
+  .app-content-body { padding-left: 0; padding-right: 0; }
+
+  /* Page header: title above, search full width. */
+  #main-content .text-right { text-align: left !important; padding-top: 8px !important; }
+  .form-control.cps-search { width: 100%; }
+
+  .cps-onboard { margin: 24px auto; }
+  .cps-readout { flex-direction: column; }
+}
+
+@media (max-width: 991px) and (prefers-reduced-motion: reduce) {
+  .app-aside,
+  .app-aside.hidden-xs,
+  .app-aside-folded .app-aside { transition: none; }
+}

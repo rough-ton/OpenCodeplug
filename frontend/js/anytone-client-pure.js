@@ -21,7 +21,7 @@ class SerialBuffer {
         this._buf    = [];   // queue of Uint8Array chunks
         this._total  = 0;
         this._waiter = null; // { resolve, reject, needed }
-        this._pump(readableStream.getReader());
+        this._pumpDone = this._pump(readableStream.getReader());
     }
 
     async _pump(reader) {
@@ -39,6 +39,8 @@ class SerialBuffer {
                 }
             }
         } catch (_) { /* port closed */ }
+        // port.close() fails while the readable is locked, so give the lock back when the reader ends
+        try { reader.releaseLock(); } catch (_) { /* already released */ }
         // Reject any pending waiter
         if (this._waiter) {
             this._waiter.reject(new Error('Serial port closed'));
@@ -98,7 +100,11 @@ class SerialBuffer {
         this._total = 0;
     }
 
-    cancel() { this._reader?.cancel(); }
+    /** Stop reading and wait until the reader has released the stream, so the port can be closed. */
+    async cancel() {
+        await this._reader?.cancel().catch(() => {});
+        await this._pumpDone;
+    }
 }
 
 // ─── Protocol class ───────────────────────────────────────────────────────────
@@ -115,6 +121,17 @@ class AnyToneProtocol {
         this.CMD_IDENT   = new Uint8Array([0x02]);
         this.CMD_PROGRAM = new Uint8Array([0x50,0x52,0x4F,0x47,0x52,0x41,0x4D]); // "PROGRAM"
         this.CMD_END     = new Uint8Array([0x45,0x4E,0x44]);                      // "END"
+
+        // True while the radio is in PC mode. A read leaves it there, and closing the port does
+        // not change that: only END (endSession) or the radio restarting or being unplugged does.
+        // It is kept in sessionStorage so a page reload does not lose track of it.
+        this._radioPort  = null;   // the port the radio was read on
+        this.sessionOpen = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('cps.radioSession') === '1';
+        navigator.serial?.addEventListener?.('disconnect', (e) => {
+            const gone = e?.target ?? e?.port;
+            if (this._radioPort && gone && gone !== this._radioPort) return;   // some other serial device
+            this._setSession(false);
+        });
         this.CMD_READ    = 0x52; // 'R'
         this.ACK         = 0x06;
 
@@ -162,6 +179,7 @@ class AnyToneProtocol {
 
         onStatus?.(1, 'Requesting serial port…');
         this._port = await navigator.serial.requestPort();
+        this._radioPort = this._port;
 
         // If radioSerial.js already has this port open, close it first
         if (window.radioSerial?.isConnected) {
@@ -205,6 +223,7 @@ class AnyToneProtocol {
 
         onStatus?.(6, 'Entering programming mode…');
         await this._enterProgrammingMode();
+        this._setSession(true);
 
         onStatus?.(8, 'Identifying radio…');
         this.radioInfo = await this._identify();
@@ -216,25 +235,87 @@ class AnyToneProtocol {
         return this.radioInfo;
     }
 
+    _setSession(open) {
+        if (this.sessionOpen === open) return;
+        this.sessionOpen = open;
+        if (typeof sessionStorage !== 'undefined') {
+            if (open) sessionStorage.setItem('cps.radioSession', '1'); else sessionStorage.removeItem('cps.radioSession');
+        }
+        if (typeof CustomEvent === 'function' && typeof window.dispatchEvent === 'function')
+            window.dispatchEvent(new CustomEvent('cps:radio-session', { detail: { open } }));
+    }
+
+    /**
+     * Take the radio out of PC mode (END), which restarts it. The port is closed after a read,
+     * so reopen the one the radio was read on. Returns false if no session was open. If END
+     * cannot be sent this throws and the session stays open, so the user can try again.
+     */
+    async endSession() {
+        if (!this.sessionOpen) return false;
+        if (!this._buf) await this._reopenRadioPort();
+        await this.disconnect({ exitProgramming: true });
+        this._setSession(false);
+        return true;
+    }
+
+    /** Reopen the radio's port and check that the device answers as a radio in PC mode. */
+    async _reopenRadioPort() {
+        const ports = await navigator.serial.getPorts();
+        const port = this._radioPort || (ports.length === 1 ? ports[0] : await navigator.serial.requestPort());
+        try {
+            await port.open({ baudRate: 921600, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 4096 });
+            this._port   = port;
+            this._buf    = new SerialBuffer(port.readable);
+            this._writer = port.writable.getWriter();
+            await new Promise(r => setTimeout(r, 100));
+            this._buf.drain();
+            // Only send END to something that answers ident like a radio in PC mode
+            await this._write(this.CMD_IDENT);
+            try {
+                await this._buf.readUntil(this.ACK, 700);
+            } catch (_) {
+                this._setSession(false);   // nothing in PC mode on this port, so there is nothing to end
+                throw new Error('The radio did not answer, so it is not in PC mode. If it still shows PC Mode, reconnect the USB cable.');
+            }
+            this._buf.drain();
+        } catch (err) {
+            if (!this._port) { try { await port.close(); } catch (_) {} }   // opened, but setup did not finish
+            await this._closePort();
+            throw err;
+        }
+    }
+
+    /** Release the reader, the writer and the port, in the order the browser needs. */
+    async _closePort() {
+        try {
+            await this._buf?.cancel();
+            this._writer?.releaseLock();
+            await this._port?.close();
+        } catch (err) {
+            console.warn('Closing the serial port failed:', err.message);
+        }
+        this._buf = this._writer = this._port = null;
+    }
+
     /**
      * Close the port. The radio is left in PC mode unless exitProgramming is true: END makes
      * the radio restart, and the manufacturer's CPS does not send it after a read. Pass true
-     * when the radio should restart, as it must after a write.
+     * when the radio should restart, as it must after a write. If END cannot be sent the port
+     * is still closed, and the error is thrown afterwards.
      */
     async disconnect({ exitProgramming = false } = {}) {
         this.connected = false;
-        try {
-            if (exitProgramming && this._writer && this._buf) {
+        let endError = null;
+        if (exitProgramming && this._writer && this._buf) {
+            try {
                 await this._write(this.CMD_END);
-                await this._buf.readUntil(this.ACK, 500).catch(() => {});
+                await this._buf.readUntil(this.ACK, 500).catch(() => {});   // the radio may restart before it answers
+            } catch (err) {
+                endError = err;
             }
-        } catch (_) {}
-        try {
-            this._buf?.cancel();
-            this._writer?.releaseLock();
-            await this._port?.close();
-        } catch (_) {}
-        this._buf = this._writer = this._port = null;
+        }
+        await this._closePort();
+        if (endError) throw endError;
     }
 
     // ── Public: read full codeplug ────────────────────────────────────────────
@@ -527,11 +608,28 @@ class AnyToneProtocol {
             await window.stateManager.setActiveCodeplug(codeplug, 'radio');
 
             onProgress?.(100, `Complete — ${channels.length} channels read successfully`, channels.length);
+            await this._showPcMode();
             return codeplug;
 
         } finally {
             // No END here. The manufacturer's CPS leaves the session open after a read, and END
             // makes the radio restart. Leaving PC mode is the caller's choice: disconnect({ exitProgramming: true }).
+        }
+    }
+
+    /**
+     * Reads leave the radio's screen on "PC READ". Sending PROGRAM again, which the radio
+     * accepts while in PC mode, brings it back to "PC Mode" (confirmed on a D878UVII, V101).
+     * Cosmetic, so a failure here never fails the read.
+     */
+    async _showPcMode() {
+        if (!this._writer || !this._buf) return;
+        try {
+            this._buf.drain();
+            await this._write(this.CMD_PROGRAM);
+            await this._buf.readExact(3, 1000);
+        } catch (err) {
+            console.warn('Could not return the radio screen to PC Mode:', err.message);
         }
     }
 
@@ -546,7 +644,8 @@ class AnyToneProtocol {
         // A read leaves the radio in PC mode, as the manufacturer's CPS does: the session stays
         // open until it is closed or written to, and only exiting (END) restarts the radio. So
         // first ask whether a session is already open. A radio in PC mode answers the ident
-        // request, and then PROGRAM must not be sent (it would be ignored). END is never sent here.
+        // request, and then there is no need to send PROGRAM (the radio accepts it, but it would only
+        // change its screen). END is never sent here.
         try {
             await this._write(this.CMD_IDENT);
             await this._buf.readUntil(this.ACK, 700);
@@ -2197,6 +2296,20 @@ const anytoneProtocol = new AnyToneProtocol();
 window.anytoneProtocol = anytoneProtocol;
 
 // ─── UI entry point ───────────────────────────────────────────────────────────
+
+/** Disconnect button: take the radio out of PC mode. The radio restarts. */
+window.disconnectRadio = async function () {
+    const toast = (kind, title, msg) => {
+        if (typeof window.cpsToast === 'function') cpsToast(kind, title, msg); else alert(title + '\n\n' + msg);
+    };
+    try {
+        if (await anytoneProtocol.endSession())
+            toast('success', 'Radio disconnected', 'The radio left PC mode and is restarting.');
+    } catch (err) {
+        console.error('Radio disconnect error:', err);
+        toast('danger', 'Could not disconnect the radio', err.message);
+    }
+};
 
 /**
  * Called by Program → Read From Radio.

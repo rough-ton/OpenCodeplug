@@ -21,7 +21,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'any
 const sandbox = {
     window: {}, navigator: {}, console: { log() {}, warn: console.warn, error: console.error },
     document: { addEventListener() {}, getElementById() { return null; } },
-    setTimeout, clearTimeout, TextDecoder, Uint8Array,
+    setTimeout, clearTimeout, TextDecoder, Uint8Array, ReadableStream,
 };
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox, { filename: 'anytone-client-pure.js' });
@@ -232,6 +232,18 @@ async function readWith(readRegion, model = 'ID878UV') {
 }
 const blank = async (addr, size) => new Uint8Array(size);
 
+// A fake serial port that answers every write with an ACK, like a radio in PC mode
+function fakeRadioPort(log = { writes: [], opened: 0, closed: 0 }) {
+    let ctrl;
+    return {
+        log,
+        open: async () => { log.opened++; },
+        close: async () => { log.closed++; },
+        readable: new ReadableStream({ start(c) { ctrl = c; } }),
+        writable: { getWriter: () => ({ write: async (d) => { log.writes.push(Array.from(d)); ctrl.enqueue(new Uint8Array([0x06])); }, releaseLock() {} }) },
+    };
+}
+
 const asyncTests = [
     ['readCodeplug: reads the ARC4 key area and bitmap, and 0x80 bytes of 5-Tone settings', async () => {
         const seen = [];
@@ -400,16 +412,163 @@ const asyncTests = [
         assert.ok(cp.metadata.warnings.some((w) => /The contact ID table was not read: Read timeout/.test(w)));
         assert.ok(cp.metadata.radio_model);
     }],
-    ['readCodeplug: never sends END', async () => {
-        const sandboxWrites = [];
+    ['SerialBuffer.cancel releases the stream lock, so the port can be closed', async () => {
+        const stream = new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1])); } });
+        const buf = vm.runInContext('SerialBuffer', sandbox);
+        const b = new buf(stream);
+        assert.strictEqual(stream.locked, true);
+        await b.cancel();
+        assert.strictEqual(stream.locked, false, 'port.close() fails while the readable is locked');
+    }],
+    ['disconnect: closes the port and does not swallow a close failure silently', async () => {
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        let closed = 0;
+        p._writer = { releaseLock() {} };
+        p._buf = { cancel: async () => {} };
+        p._port = { close: async () => { closed++; } };
+        await p.disconnect();
+        assert.strictEqual(closed, 1);
+        assert.strictEqual(p._port, null);
+    }],
+    ['endSession: reopens the granted port, sends END, closes it and ends the session', async () => {
+        const events = [];
+        const port = fakeRadioPort();
+        sandbox.navigator = { serial: { getPorts: async () => [port], requestPort: async () => { throw new Error('should not ask'); } } };
+        sandbox.window.dispatchEvent = (e) => events.push(e.detail.open);
+        sandbox.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o.detail; } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p._setSession(true);                                   // as after a read: port closed, radio still in PC mode
+        assert.strictEqual(p.sessionOpen, true);
+        assert.strictEqual(await p.endSession(), true);
+        assert.deepStrictEqual(port.log.writes, [[0x02], [0x45, 0x4e, 0x44]]);   // ident to check it is the radio, then END
+        assert.strictEqual(port.log.opened, 1); assert.strictEqual(port.log.closed, 1);
+        assert.strictEqual(p.sessionOpen, false);
+        assert.deepStrictEqual(events, [true, false]);
+        delete sandbox.window.dispatchEvent; delete sandbox.CustomEvent; sandbox.navigator = {};
+    }],
+    ['endSession: if END cannot be written the session stays open and the error is reported', async () => {
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        let closed = 0;
+        p._setSession(true);
+        p._writer = { releaseLock() {} };
+        p._buf = { readUntil: async () => new Uint8Array([0x06]), cancel: async () => {}, drain() {} };
+        p._port = { close: async () => { closed++; } };
+        p._write = async () => { throw new Error('device lost'); };
+        await assert.rejects(() => p.endSession(), /device lost/);
+        assert.strictEqual(p.sessionOpen, true, 'the user can retry');
+        assert.strictEqual(closed, 1, 'the port is still closed');
+    }],
+    ['endSession: reopens the port used for the read, not whichever one is granted', async () => {
+        const radio = fakeRadioPort(), other = fakeRadioPort();
+        sandbox.navigator = { serial: { getPorts: async () => [other, radio] } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p._radioPort = radio; p._setSession(true);
+        await p.endSession();
+        assert.strictEqual(radio.log.opened, 1);
+        assert.strictEqual(other.log.opened, 0);
+        sandbox.navigator = {};
+    }],
+    ['endSession: a device that does not answer ident gets no END, and the session is cleared', async () => {
+        const writes = []; let closed = 0;
+        const port = { open: async () => {}, close: async () => { closed++; },
+            readable: new ReadableStream({ start() {} }),   // never answers
+            writable: { getWriter: () => ({ write: async (d) => { writes.push(Array.from(d)); }, releaseLock() {} }) } };
+        sandbox.navigator = { serial: { getPorts: async () => [port] } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p._setSession(true);
+        await assert.rejects(() => p.endSession(), /did not answer/);
+        assert.deepStrictEqual(writes, [[0x02]], 'no END');
+        assert.strictEqual(closed, 1);
+        assert.strictEqual(p.sessionOpen, false);
+        assert.strictEqual(p._port, null);
+        sandbox.navigator = {};
+    }],
+    ['endSession: a failure while reopening closes the port and leaves nothing half set up', async () => {
+        let closed = 0;
+        const port = { open: async () => {}, close: async () => { closed++; }, readable: new ReadableStream({ start() {} }),
+            writable: { getWriter: () => { throw new Error('locked'); } } };
+        sandbox.navigator = { serial: { getPorts: async () => [port] } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p._setSession(true);
+        await assert.rejects(() => p.endSession(), /locked/);
+        assert.strictEqual(closed, 1);
+        assert.strictEqual(p._port, null); assert.strictEqual(p._buf, null);
+        assert.strictEqual(p.sessionOpen, true);
+        sandbox.navigator = {};
+    }],
+    ['session: an unrelated serial device disconnecting does not end it', async () => {
+        let handler;
+        sandbox.navigator = { serial: { addEventListener: (n, h) => { if (n === 'disconnect') handler = h; } } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        const radio = {}, other = {};
+        p._radioPort = radio; p._setSession(true);
+        handler({ target: other });
+        assert.strictEqual(p.sessionOpen, true);
+        handler({ target: radio });
+        assert.strictEqual(p.sessionOpen, false);
+        sandbox.navigator = {};
+    }],
+    ['session: it survives a page reload (kept in sessionStorage)', async () => {
+        const store = {};
+        sandbox.sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } };
+        const a = vm.runInContext('new AnyToneProtocol()', sandbox);
+        assert.strictEqual(a.sessionOpen, false);
+        a._setSession(true);
+        assert.strictEqual(vm.runInContext('new AnyToneProtocol()', sandbox).sessionOpen, true);
+        a._setSession(false);
+        assert.strictEqual(vm.runInContext('new AnyToneProtocol()', sandbox).sessionOpen, false);
+        delete sandbox.sessionStorage;
+    }],
+    ['readCodeplug: PROGRAM is not sent after a failed read', async () => {
+        const writes = [];
+        sandbox.window.stateManager = { setActiveCodeplug: async () => {} };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p.connected = true; p.radioInfo = { model: 'ID878UV2', firmware: 'V101' };
+        p._readRegion = async () => { throw new Error('timeout'); };
+        p._writer = {}; p._write = async (d) => { writes.push(d); };
+        p._buf = { readExact: async () => new Uint8Array([0x51, 0x58, 0x06]), drain() {} };
+        await assert.rejects(() => p.readCodeplug());
+        assert.deepStrictEqual(writes, []);
+    }],
+    ['endSession: does nothing when no session is open', async () => {
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        let touched = false;
+        sandbox.navigator = { serial: { getPorts: async () => { touched = true; return []; } } };
+        assert.strictEqual(await p.endSession(), false);
+        assert.strictEqual(touched, false);
+        sandbox.navigator = {};
+    }],
+    ['endSession: if the radio is unplugged the session is marked ended by the serial disconnect event', async () => {
+        let handler;
+        sandbox.navigator = { serial: { addEventListener: (n, h) => { if (n === 'disconnect') handler = h; } } };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p._setSession(true);
+        handler();
+        assert.strictEqual(p.sessionOpen, false);
+        sandbox.navigator = {};
+    }],
+    ['readCodeplug: ends with PROGRAM so the radio shows PC Mode again, and never sends END', async () => {
+        const writes = [];
         sandbox.window.stateManager = { setActiveCodeplug: async () => {} };
         const p = vm.runInContext('new AnyToneProtocol()', sandbox);
         p.connected = true; p.radioInfo = { model: 'ID878UV2', firmware: 'V101' };
         p._readRegion = async (a, s) => new Uint8Array(s);
-        p._write = async (d) => { sandboxWrites.push(Array.from(d)); };
-        p._buf = { readUntil: async () => new Uint8Array([0x06]), drain() {} };
+        p._writer = {};
+        p._write = async (d) => { writes.push(String.fromCharCode(...d)); };
+        p._buf = { readExact: async () => new Uint8Array([0x51, 0x58, 0x06]), drain() {} };
         await p.readCodeplug();
-        assert.deepStrictEqual(sandboxWrites, [], 'a read sends nothing outside _readRegion');
+        assert.deepStrictEqual(writes, ['PROGRAM']);
+    }],
+    ['readCodeplug: a radio that does not answer the final PROGRAM does not fail the read', async () => {
+        sandbox.window.stateManager = { setActiveCodeplug: async () => {} };
+        const p = vm.runInContext('new AnyToneProtocol()', sandbox);
+        p.connected = true; p.radioInfo = { model: 'ID878UV2', firmware: 'V101' };
+        p._readRegion = async (a, s) => new Uint8Array(s);
+        p._writer = {};
+        p._write = async () => {};
+        p._buf = { readExact: async () => { throw new Error('timeout'); }, drain() {} };
+        const cp = await p.readCodeplug();
+        assert.ok(cp.metadata);
     }],
     ['connect: a radio already in PC mode is reused, with no PROGRAM and no END', async () => {
         const p = vm.runInContext('new AnyToneProtocol()', sandbox);

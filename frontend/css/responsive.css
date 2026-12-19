@@ -121,3 +121,9 @@
   .cps-onboard { margin: 24px auto; }
   .cps-readout { flex-direction: column; }
 }
+
+@media (max-width: 991px) and (prefers-reduced-motion: reduce) {
+  .app-aside,
+  .app-aside.hidden-xs,
+  .app-aside-folded .app-aside { transition: none; }
+}

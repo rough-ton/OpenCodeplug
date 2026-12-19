@@ -488,8 +488,9 @@ td, th, .form-control, .badge, .db-stat-num, .db-stat-lbl, .cps-num {
 }
 .btn-primary[disabled], .btn-success[disabled] { opacity: 0.55; }
 
-/* Text links in content area (3a7bd5 on white is 4.2:1) */
-.app-content a:not(.btn) { color: var(--color-primary-action); }
+/* Text links in content area (3a7bd5 on white is 4.2:1). :where() keeps specificity
+   equal to a bare `a`, so single-class colours like .text-danger still win. */
+:where(.app-content) a:not(:where(.btn)) { color: var(--color-primary-action); }
 
 /* Active top-level sidebar item */
 aside .nav > li.active > a { color: #fff !important; }
@@ -639,7 +640,7 @@ html[data-theme="dark"] .cps-banner-warning {
   color: #f1e3b0;
 }
 html[data-theme="dark"] .cps-banner-warning > i { color: #e0b84a; }
-html[data-theme="dark"] .app-content a:not(.btn) { color: #7db3f0; }
+:where(html[data-theme="dark"] .app-content) a:not(:where(.btn)) { color: #7db3f0; }
 html[data-theme="dark"] .btn-default {
   background-color: var(--color-surface-light) !important;
   border-color: var(--color-surface-border) !important;

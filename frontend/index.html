@@ -347,8 +347,8 @@
       <div id="serial-unsupported" class="cps-banner cps-banner-warning" role="alert" hidden>
         <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
         <div>
-          <strong>This browser can't connect to a radio.</strong>
-          Reading and writing need Web Serial. Open this page in Chrome, Edge or Opera on a desktop computer.
+          <strong data-serial-title>This browser can't connect to a radio.</strong>
+          <span data-serial-msg>Reading and writing need Web Serial. Open this page in Chrome, Edge or Opera on a desktop computer.</span>
         </div>
       </div>
       <!-- Dynamic content loads here -->
@@ -566,13 +566,22 @@ function loadView(viewName) {
     });
 }
 
+// ── Web Serial availability ────────────────────────────────────
+// navigator.serial is missing in non-Chromium browsers and on insecure origins.
+(function () {
+  if ('serial' in navigator) return;
+  var banner = document.getElementById('serial-unsupported');
+  if (!banner) return;
+  if (!window.isSecureContext) {
+    banner.querySelector('[data-serial-title]').textContent = "This page can't connect to a radio.";
+    banner.querySelector('[data-serial-msg]').textContent =
+      'Web Serial only works on HTTPS or localhost. Open this page from https:// or http://localhost.';
+  }
+  banner.hidden = false;
+})();
+
 // ── Toast Notification System ──────────────────────────────────
 // Uses DOM construction (never innerHTML) to prevent XSS from codeplug data
-if (!('serial' in navigator)) {
-  var _serialBanner = document.getElementById('serial-unsupported');
-  if (_serialBanner) _serialBanner.hidden = false;
-}
-
 window.cpsToast = function(type, title, msg, duration) {
   var autoDismiss = duration !== undefined ? duration : (type === 'danger' ? 0 : 5000);
   var icons = { success: 'fa-check-circle', danger: 'fa-times-circle',

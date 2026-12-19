@@ -817,7 +817,8 @@
   "radio_id_list": [
    {
     "dmr_id": 1234567,
-    "name": "Sample Operator"
+    "name": "Sample Operator",
+    "number": 1
    }
   ]
  },

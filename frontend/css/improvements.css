@@ -141,6 +141,32 @@ th[data-sort]:focus-visible {
 .cps-nav-group:not([open]) .cps-nav-chevron { transform: rotate(-90deg); }
 .cps-nav-group { border-top: 1px solid var(--sidebar-divider); }
 .cps-nav-top { margin-bottom: 8px; }
+
+/* Filter box */
+.cps-nav-search { position: relative; padding: 4px 12px 12px; }
+.cps-nav-search > i {
+  position: absolute;
+  left: 24px;
+  top: 14px;
+  font-size: 13px;
+  color: var(--sidebar-text-muted);
+  pointer-events: none;
+}
+.cps-nav-filter {
+  width: 100%;
+  padding: 7px 10px 7px 32px;
+  font-size: 14px;
+  color: var(--sidebar-text-active);
+  background: var(--sidebar-hover-bg);
+  border: 1px solid var(--sidebar-divider);
+  border-radius: var(--radius-md);
+}
+.cps-nav-filter::placeholder { color: var(--sidebar-text-muted); opacity: 1; }
+.cps-nav-filter:focus { border-color: var(--sidebar-active-border); }
+.cps-nav-filter::-webkit-search-cancel-button { filter: invert(1); opacity: 0.7; cursor: pointer; }
+.cps-nav-empty { margin: 0; padding: 12px 16px; color: var(--sidebar-text-muted); }
+/* 16px stops iOS Safari from zooming the page when the box takes focus. */
+@media (max-width: 991px) { .cps-nav-filter { font-size: 16px; } }
 .cps-nav-list { list-style: none; margin: 0; padding: 0 0 8px; }
 .cps-nav-list a {
   display: flex;

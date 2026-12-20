@@ -450,6 +450,44 @@ th[data-sort]:hover {
   letter-spacing: 0.3px;
 }
 
+/* Channel values: one size for every column, in the table and in the edit forms.
+   The monospace face has a taller x-height, so match it to the sans text by x-height too. */
+#channels-table td,
+#channels-table .form-control,
+#ch-edit-form .form-control,
+#channels-table .cps-mono,
+#ch-edit-form .cps-mono {
+  font-size: 13px;
+  font-size-adjust: 0.48;
+}
+
+/* Channel table: fixed column widths and one cell padding, so spacing is even and every
+   control has room for its text. The wrapper scrolls sideways on narrow screens. */
+#channels-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1240px;
+}
+#channels-table > thead > tr > th,
+#channels-table > tbody > tr > td {
+  padding: 6px 8px;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#channels-table .form-control { padding-left: 8px; padding-right: 8px; }
+#channels-table select.form-control { padding-right: 4px; }
+#channels-table th:nth-child(1) { width: 56px; }
+#channels-table th:nth-child(2) { width: 180px; }
+#channels-table th:nth-child(3),
+#channels-table th:nth-child(4) { width: 120px; }
+#channels-table th:nth-child(5) { width: 130px; }
+#channels-table th:nth-child(6) { width: 100px; }
+#channels-table th:nth-child(7),
+#channels-table th:nth-child(8) { width: 190px; }
+#channels-table th:nth-child(9) { width: 170px; }
+
 /* ── 12. Version Badge Tooltip ───────────────────────────────── */
 .cps-version-badge {
   cursor: default;

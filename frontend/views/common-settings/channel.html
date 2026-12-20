@@ -23,15 +23,15 @@
         <table class="table table-striped table-hover table-condensed m-n" id="channels-table">
           <thead>
             <tr>
-              <th style="width:56px;">#</th>
+              <th>#</th>
               <th>Name</th>
               <th>RX Freq</th>
               <th>TX Freq</th>
-              <th style="width:90px;">Type</th>
-              <th style="width:72px;">Power</th>
+              <th>Type</th>
+              <th>Power</th>
               <th>CTCSS/DCS Decode</th>
               <th>CTCSS/DCS Encode</th>
-              <th id="channel-actions-th" style="width:150px; display:none;"></th>
+              <th id="channel-actions-th" style="display:none;"></th>
             </tr>
           </thead>
           <tbody id="channel-table-body">
@@ -499,9 +499,9 @@
     var mode = t.mode || 'Off';
     var base = 'data-idx="' + idx + '" data-path="' + path + '" ' + (extraAttrs === undefined ? NO_OPEN : extraAttrs);
     return '<div style="display:flex; gap:4px;">'
-      + '<select class="form-control input-sm" style="width:84px;" data-part="mode" aria-label="mode" ' + base + '>'
+      + '<select class="form-control input-sm" style="width:84px; flex:none;" data-part="mode" aria-label="mode" ' + base + '>'
       + TONE_MODES.map(function (m) { return '<option' + (m === mode ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>'
-      + '<input type="text" class="form-control input-sm cps-mono" style="width:90px;" data-part="text" aria-label="tone" '
+      + '<input type="text" class="form-control input-sm cps-mono" style="flex:1; min-width:0;" data-part="text" aria-label="tone" '
       + base + (mode === 'Off' ? ' disabled' : '') + ' value="' + esc(CF.toneText(t)) + '"></div>';
   }
 

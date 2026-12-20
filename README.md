@@ -16,7 +16,7 @@ OpenCodeplug is free, open source software for reading the codeplug (the full co
 
 ## Features
 
-- Complete codeplug read: channels, digital contacts (up to 10,000), zones, scan lists and general settings
+- Complete codeplug read: channels, digital contacts, zones, scan lists and general settings
 - Structured JSON output, saved automatically with a timestamp
 - Web interface with live progress, automatic serial port detection and session logging
 - Load and save codeplug JSON files
@@ -117,9 +117,11 @@ Issues and pull requests are welcome. Please:
 
 ## Support the project
 
-OpenCodeplug is built and maintained in spare time. If it is useful to you, you can support it on Ko-fi:
-<a href="https://ko-fi.com/mikeroughton"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" height="36" alt="Support me on Ko-fi"></a>
+OpenCodeplug is built and maintained in my spare time using my own money and resources. If this solution is useful to you, please support it by giving it a Star above and buy me a coffee on Ko-fi:
 
+<p>
+  <a href="https://ko-fi.com/mikeroughton"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" height="36" alt="Support me on Ko-fi"></a>
+</p>
 ## Licence and credits
 
 OpenCodeplug is licensed under the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE). Third-party sources, their licences and how this project uses them are listed in [NOTICE.md](NOTICE.md).

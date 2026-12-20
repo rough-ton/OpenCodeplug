@@ -133,14 +133,22 @@
                 delete state.errors[errKey];
                 input.style.borderColor = '';
                 input.title = '';
+                input.removeAttribute('aria-invalid');
                 applyValue(def, record, r.value);
             } else {
                 state.errors[errKey] = r.error;
                 input.style.borderColor = '#d9534f';
                 input.title = r.error;
+                input.setAttribute('aria-invalid', 'true');
             }
             updateButtons();
         });
+        /* a redraw (page, filter, move) rebuilds the input, so show a pending error again */
+        if (state.errors[errKey]) {
+            input.style.borderColor = '#d9534f';
+            input.title = state.errors[errKey];
+            input.setAttribute('aria-invalid', 'true');
+        }
         return input;
     }
 

@@ -85,6 +85,14 @@ class RadioSerial {
             return true;
         } catch (error) {
             console.error('Failed to connect to radio:', error);
+            /* free the port so a retry does not fail with "already open" */
+            try {
+                if (this.reader) { this.reader.releaseLock(); }
+                if (this.writer) { this.writer.releaseLock(); }
+                await this.port.close();
+            } catch (closeError) { /* the port may never have opened */ }
+            this.reader = null;
+            this.writer = null;
             this.isConnected = false;
             this.updateConnectionStatus(false);
             throw error;
@@ -330,6 +338,7 @@ class RadioSerial {
      * Attempt to auto-reconnect to previously used radio
      */
     async attemptAutoReconnect() {
+        if (this.isConnected) return true; /* the user connected first, keep that port */
         if (!this.isSupported) {
             return false;
         }
@@ -769,7 +778,7 @@ document.addEventListener('DOMContentLoaded', function() {
     setTimeout(async () => {
         const autoConnected = await radioSerial.attemptAutoReconnect();
 
-        if (!autoConnected) {
+        if (!autoConnected && !radioSerial.isConnected) {
             // No auto-reconnect, set to disconnected state
             radioSerial.updateConnectionStatus(false);
         }

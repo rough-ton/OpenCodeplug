@@ -348,8 +348,23 @@ function runViewScripts(container) {
   }
 }
 
+var viewLoadSeq = 0;
+var currentViewName = null;
+
+function showViewMessage(container, cls, text) {
+  var wrap = document.createElement('div');
+  wrap.className = 'wrapper-md text-center ' + cls;
+  var p = document.createElement('p');
+  p.textContent = text;
+  wrap.appendChild(p);
+  container.textContent = '';
+  container.appendChild(wrap);
+}
+
 function loadView(viewName) {
   if (window.editUi && !window.editUi.confirmLeave()) return;
+  currentViewName = viewName;
+  const loadId = ++viewLoadSeq;
   console.log('✅ loadView called:', viewName);
   window.location.hash = viewName;
   expandNavSection(viewName);
@@ -411,7 +426,7 @@ function loadView(viewName) {
 
   const filePath = viewPaths[viewName];
   if (!filePath) {
-    contentDiv.innerHTML = '<div class="wrapper-md text-center text-danger"><p>View not found: ' + viewName + '</p></div>';
+    showViewMessage(contentDiv, 'text-danger', 'View not found: ' + viewName);
     return;
   }
 
@@ -425,6 +440,7 @@ function loadView(viewName) {
       return response.text();
     })
     .then(html => {
+      if (loadId !== viewLoadSeq) return; // a newer view was requested while this one loaded
       console.log('✅ HTML loaded, length:', html.length);
       contentDiv.innerHTML = html;
       runViewScripts(contentDiv);
@@ -433,9 +449,18 @@ function loadView(viewName) {
     })
     .catch(error => {
       console.error('❌ Load error:', error);
-      contentDiv.innerHTML = '<div class="wrapper-md text-center text-warning"><p>Failed to load ' + viewName + ': ' + error.message + '</p></div>';
+      if (loadId !== viewLoadSeq) return;
+      showViewMessage(contentDiv, 'text-warning', 'Failed to load ' + viewName + ': ' + error.message);
     });
 }
+
+// Back and Forward change the hash without calling loadView, so load the view and keep the unsaved-edits guard.
+window.addEventListener('hashchange', function () {
+  var wanted = window.location.hash.slice(1);
+  if (!wanted || wanted === currentViewName) return;
+  loadView(wanted);
+  if (currentViewName !== wanted && currentViewName) window.location.hash = currentViewName; // user kept their edits
+});
 
 // ── Web Serial availability ────────────────────────────────────
 // navigator.serial is missing in non-Chromium browsers and on insecure origins.

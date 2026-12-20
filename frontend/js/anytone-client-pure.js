@@ -2397,8 +2397,16 @@ window.readFromRadio = async function () {
         setChannels(codeplug.common_settings.channels.length);
 
         // Push data into the app state so views can use it
+        let storeError = null;
+        window.lastRadioRead = codeplug; // keep the read even if the app state refuses it
         if (window.stateManager) {
-            await window.stateManager.setActiveCodeplug(codeplug, 'radio');
+            try {
+                await window.stateManager.setActiveCodeplug(codeplug, 'radio');
+            } catch (e) {
+                storeError = e;
+                console.error('Radio read worked but the app state refused it:', e);
+                if (window.sessionLogger) sessionLogger.error('Could not store radio read', { error: e.message });
+            }
         }
 
         if (window.sessionLogger) {
@@ -2410,8 +2418,9 @@ window.readFromRadio = async function () {
 
         modal.classList.add('is-done');
         setStatus(100, `Read complete: ${codeplug.common_settings.channels.length} channels.`);
-        const warnings = codeplug.metadata.warnings;
-        if (warnings && warnings.length && el('rrm-warn')) {
+        const warnings = (codeplug.metadata.warnings || []).slice();
+        if (storeError) warnings.push('The read worked, but the codeplug could not be loaded into the app: ' + storeError.message + '. The data is still in memory as window.lastRadioRead until you reload.');
+        if (warnings.length && el('rrm-warn')) {
             el('rrm-warn').textContent = warnings.join(' ');
             el('rrm-warn').hidden = false;
         }

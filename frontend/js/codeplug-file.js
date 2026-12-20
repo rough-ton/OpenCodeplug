@@ -25,6 +25,19 @@
     }
 
     /** Returns { version, codeplug }. Version 0 means a plain codeplug with no wrapper. */
+    var SECTIONS = ['metadata', 'common_settings', 'digital', 'analog', 'other'];
+
+    /** Sections that are present must be plain objects, so views do not throw on bad files. */
+    function checkShape(cp) {
+        SECTIONS.forEach(function (k) {
+            var v = cp[k];
+            if (v !== undefined && (v === null || typeof v !== 'object' || Array.isArray(v))) {
+                throw new Error('File has an invalid "' + k + '" section');
+            }
+        });
+        return cp;
+    }
+
     function parse(text) {
         var data;
         try { data = JSON.parse(text); } catch (e) { throw new Error('File is not valid JSON'); }
@@ -32,7 +45,7 @@
             throw new Error('File is not an OpenCodeplug file');
         }
         if (data.format === undefined) {
-            if (data.common_settings || data.metadata) return { version: 0, codeplug: data };
+            if (data.common_settings || data.metadata) return { version: 0, codeplug: checkShape(data) };
             throw new Error('File is not an OpenCodeplug file');
         }
         if (data.format !== FORMAT_NAME) throw new Error('File is not an OpenCodeplug file');
@@ -43,7 +56,7 @@
             throw new Error('File was saved by a newer version of OpenCodeplug (format ' + data.version + ')');
         }
         if (!data.codeplug || typeof data.codeplug !== 'object') throw new Error('File has no codeplug');
-        return { version: data.version, codeplug: data.codeplug };
+        return { version: data.version, codeplug: checkShape(data.codeplug) };
     }
 
     function suggestFilename(codeplug, dateStr) {

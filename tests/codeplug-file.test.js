@@ -160,3 +160,12 @@ test('editing a draft copy and applying it round trips through a file', () => {
 });
 
 console.log(passed + ' passed');
+
+(function () {
+    const assert = require('assert');
+    const cf = require('../frontend/js/codeplug-file.js');
+    assert.throws(() => cf.parse(JSON.stringify({ common_settings: [] })), /invalid "common_settings"/);
+    assert.throws(() => cf.parse(JSON.stringify({ format: 'opencodeplug', version: 1, codeplug: { digital: 5 } })), /invalid "digital"/);
+    assert.strictEqual(cf.parse(JSON.stringify({ metadata: {} })).version, 0);
+    console.log('ok - parse rejects sections that are not objects');
+})();

@@ -82,6 +82,7 @@ class AnyToneRadio:
     def connect(self, port_name, baudrate=9600):
         """Connect to AnyTone radio"""
         try:
+            self._disconnect()  # close any port from an earlier connect
             logger.info(f"Connecting to {port_name} at {baudrate} baud")
 
             self.serial_port = serial.Serial(
@@ -303,7 +304,7 @@ class AnyToneRadio:
         try:
             # Channel name (16 bytes)
             name_bytes = data[0:16]
-            name = name_bytes.decode('ascii').rstrip('\x00')
+            name = name_bytes.decode('ascii', errors='replace').rstrip('\x00')
 
             if not name:
                 return None
@@ -381,7 +382,8 @@ def get_radio_ports():
         ports = radio.find_radio_ports()
         return jsonify({'ports': ports})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/radio/connect', methods=['POST'])
 def connect_radio():
@@ -397,7 +399,8 @@ def connect_radio():
             return jsonify({'error': 'Failed to connect to radio'}), 400
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/radio/disconnect', methods=['POST'])
 def disconnect_radio():
@@ -406,7 +409,8 @@ def disconnect_radio():
         radio._disconnect()
         return jsonify({'success': True, 'message': 'Disconnected from radio'})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/radio/status', methods=['GET'])
 def radio_status():
@@ -418,35 +422,14 @@ def radio_status():
 
 @app.route('/api/radio/read', methods=['POST'])
 def read_codeplug():
-    """Read complete codeplug from radio"""
-    try:
-        if not radio.connected:
-            return jsonify({'error': 'Radio not connected'}), 400
+    """Not implemented. The web interface reads the radio in the browser over Web Serial.
 
-        # Read complete codeplug
-        codeplug_data = radio.read_complete_codeplug()
-
-        # Save to file for later use
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f'codeplug_AT-D878UV_{timestamp}.json'
-        filepath = os.path.join('codeplugs', filename)
-
-        os.makedirs('codeplugs', exist_ok=True)
-        with open(filepath, 'w') as f:
-            json.dump(codeplug_data, f, indent=2)
-
-        logger.info(f"Codeplug saved to {filepath}")
-
-        return jsonify({
-            'success': True,
-            'codeplug': codeplug_data,
-            'filename': filename
-        })
-
-    except Exception as e:
-        logger.error(f"Codeplug read failed: {e}")
-        return jsonify({'error': str(e)}), 500
-
+    The old Python read produced made up records, so it is switched off instead of saving
+    files that look like a real codeplug.
+    """
+    return jsonify({
+        'error': 'Reading through the Python server is not implemented. Use Read From Radio in the web interface.'
+    }), 501
 
 @app.route('/api/codeplugs', methods=['GET'])
 def list_codeplugs():
@@ -471,7 +454,8 @@ def list_codeplugs():
         return jsonify({'codeplugs': files})
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/codeplugs/<filename>', methods=['GET'])
 def get_codeplug(filename):

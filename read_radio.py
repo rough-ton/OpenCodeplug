@@ -162,6 +162,8 @@ def handshake(ser: serial.Serial) -> str:
         if b[0] == 0x06:
             break
         radio_id_bytes += b
+        if len(radio_id_bytes) > 256:
+            raise RuntimeError("Radio ID reply is too long, check the cable and port")
 
     radio_id = radio_id_bytes.decode("ascii", errors="replace").strip("\x00")
     log.info(f"Radio identified as: {radio_id!r}")

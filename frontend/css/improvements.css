@@ -856,3 +856,6 @@ html[data-theme="dark"] .label.label-default {
   background-color: var(--color-surface-border);
   color: var(--color-text-primary);
 }
+
+/* Brand emblem in the header */
+.cps-brand-emblem { height: 32px; width: auto; vertical-align: middle; }

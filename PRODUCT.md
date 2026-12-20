@@ -36,7 +36,7 @@ It runs in the browser with no install. It talks to the radio over Web Serial, s
 
 ## Brand Commitments
 
-- Name: "OpenCodeplug". Existing assets: `frontend/img/logo.png` and `frontend/img/ham-radio-96.png`.
+- Name: "OpenCodeplug". Brand assets: `assets/opencodeplug-brand-assets/` (served copies in `frontend/img/`).
 - Binding constraint volunteered by the user: keep the current brand blue (`#3a7bd5`) and sidebar slate (`#2e3344`) as the starting palette, with a light default and the existing dark mode.
 
 ## Evidence on Hand

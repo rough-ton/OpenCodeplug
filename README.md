@@ -57,7 +57,7 @@ Open http://localhost:5001, then:
 3. Watch the progress modal, then browse the codeplug.
 4. Click "Disconnect Radio" when done.
 
-A read leaves the radio in PC Mode. It restarts after a write or after Disconnect Radio.
+A read leaves the radio in PC Mode.
 
 Run with Docker:
 

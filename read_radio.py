@@ -48,7 +48,7 @@ ANYTONE_VIDS = {
 # If parsed data looks wrong, the start addresses are the first thing to adjust.
 
 MEMORY_REGIONS = {
-    "channels": {"start": 0x000000, "length": 0x07D000},  # 4000 channels × 64 B
+    "channels": {"start": 0x000000, "length": 0x03E800},  # 4000 channels × 64 B
     "zones":    {"start": 0x0F6000, "length": 0x003D00},
     "contacts": {"start": 0x140000, "length": 0x060000},  # 10000 contacts × 36 B
     "settings": {"start": 0x022000, "length": 0x001000},
@@ -211,13 +211,14 @@ def read_block(ser: serial.Serial, address: int, length: int = READ_CHUNK) -> by
         )
 
     # Verify checksum (sum of data bytes mod 256)
-    if checksum_byte:
-        expected_cs = sum(data) & 0xFF
-        if checksum_byte[0] != expected_cs:
-            log.warning(
-                f"Checksum mismatch at 0x{address:06X}: "
-                f"expected 0x{expected_cs:02X}, got 0x{checksum_byte[0]:02X}"
-            )
+    if not checksum_byte:
+        raise RuntimeError(f"Missing checksum byte at 0x{address:06X}")
+    expected_cs = sum(data) & 0xFF
+    if checksum_byte[0] != expected_cs:
+        raise RuntimeError(
+            f"Checksum mismatch at 0x{address:06X}: "
+            f"expected 0x{expected_cs:02X}, got 0x{checksum_byte[0]:02X}"
+        )
 
     return bytes(data)
 

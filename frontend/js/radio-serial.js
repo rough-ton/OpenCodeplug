@@ -793,11 +793,10 @@ window.addEventListener('radioDataReceived', function(event) {
 });
 
 // Cleanup on page unload
-window.addEventListener('beforeunload', function(event) {
-    if (radioSerial.isConnected) {
-        // Attempt graceful disconnect (won't show alerts during unload)
-        radioSerial.disconnect().catch(console.error);
-    }
+// disconnect() is async and cannot finish during unload, so do not start it.
+// The browser releases the serial port when the page goes away.
+window.addEventListener('beforeunload', function() {
+    radioSerial.isReading = false;
 });
 
 // Debug function for developers

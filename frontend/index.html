@@ -320,10 +320,14 @@ console.log('🔧 OpenCodeplug - JavaScript Loading');
 // left the view, so every visited view kept rendering into DOM that no longer existed.
 // Track the listeners a view's scripts add and remove them before the next view loads.
 var viewListeners = [];
+var viewScriptEls = [];
 
 function removeViewListeners() {
   viewListeners.forEach(function (l) { document.removeEventListener(l.type, l.fn); });
   viewListeners = [];
+  // External view scripts are appended to <body>; drop them so they do not pile up
+  viewScriptEls.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+  viewScriptEls = [];
 }
 
 function runViewScripts(container) {
@@ -337,6 +341,7 @@ function runViewScripts(container) {
       if (s.src) {
         var el = document.createElement('script');
         el.src = s.src;
+        viewScriptEls.push(el);
         document.body.appendChild(el);
       } else {
         try { (window.execScript || function (c) { window.eval.call(window, c); })(s.textContent); }

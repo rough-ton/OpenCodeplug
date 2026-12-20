@@ -1,0 +1,37 @@
+name: Tests
+
+# Runs the JavaScript and Python tests on every pull request and push to main.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: JavaScript tests
+        run: |
+          for f in tests/*.test.js; do
+            echo "== $f"
+            node "$f"
+          done
+
+      - name: Python tests
+        run: python3 -m unittest tests/test_record_layouts.py -v

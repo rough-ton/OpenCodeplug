@@ -84,6 +84,8 @@ class AppVersusQdmrTests(unittest.TestCase):
         try:
             cls.layouts = crl.element_layouts(DEFAULT_REF, os.environ.get("QDMR_DIR"))
         except CompareError as err:
+            if os.environ.get("REQUIRE_QDMR"):
+                raise
             raise unittest.SkipTest("qdmr headers not available: %s" % err)
 
     def mismatches(self, path):

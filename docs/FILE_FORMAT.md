@@ -8,7 +8,7 @@ Files saved with **File > Save to File** are UTF-8 JSON. Use the extension `.ope
   "version": 1,
   "savedAt": "2026-12-20T10:00:00.000Z",
   "savedBy": "OpenCodeplug",
-  "codeplug": { "metadata": {}, "common_settings": {}, "digital": {}, "analog": {} }
+  "codeplug": { "metadata": {}, "common_settings": {}, "digital": {}, "analog": {}, "other": {} }
 }
 ```
 

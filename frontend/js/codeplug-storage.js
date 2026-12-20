@@ -488,6 +488,7 @@ class CodeplugStorage {
             const reader = stream.readable.getReader();
 
             const written = writer.write(new TextEncoder().encode(jsonString)).then(() => writer.close());
+            written.catch(() => {}); // a stream error surfaces from the read loop below
 
             const chunks = [];
             let result;
@@ -526,6 +527,7 @@ class CodeplugStorage {
             const reader = stream.readable.getReader();
 
             const written = writer.write(compressedData).then(() => writer.close());
+            written.catch(() => {}); // a stream error surfaces from the read loop below
 
             const chunks = [];
             let result;

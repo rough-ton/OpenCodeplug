@@ -290,6 +290,7 @@
 <script src="./js/codeplug-file.js"></script>
 <script src="./js/view-schemas.js"></script>
 <script src="./js/reference-fixer.js"></script>
+<script src="./js/edit-ui.js"></script>
 <script src="./js/view-editor.js"></script>
 
 <!-- Client-Side Radio System -->
@@ -340,7 +341,7 @@ function runViewScripts(container) {
 }
 
 function loadView(viewName) {
-  if (window.viewEditor && window.viewEditor.isEditing() && !window.viewEditor.confirmLeave()) return;
+  if (window.editUi && !window.editUi.confirmLeave()) return;
   console.log('✅ loadView called:', viewName);
   window.location.hash = viewName;
   expandNavSection(viewName);

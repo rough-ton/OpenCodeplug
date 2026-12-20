@@ -216,17 +216,17 @@ class LogViewer {
                 return Object.entries(data)
                     .map(([key, value]) => {
                         if (typeof value === 'object') {
-                            return `${key}: ${JSON.stringify(value)}`;
+                            return this.escapeHtml(`${key}: ${JSON.stringify(value)}`);
                         }
-                        return `${key}: ${value}`;
+                        return this.escapeHtml(`${key}: ${value}`);
                     })
                     .join(' | ');
             } catch (e) {
-                return JSON.stringify(data);
+                return this.escapeHtml(JSON.stringify(data));
             }
         }
 
-        return String(data);
+        return this.escapeHtml(String(data));
     }
 
     /**

@@ -42,7 +42,7 @@ class AnyToneRadio:
         self.MEMORY_MAP = {
             'channels': {
                 'start': 0x000000,
-                'size': 256 * 1024,  # 256KB channel memory
+                'size': 4000 * 64,  # 4000 channels x 64 B
                 'channel_size': 64,
                 'max_channels': 4000
             },

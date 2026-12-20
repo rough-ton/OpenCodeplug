@@ -43,3 +43,7 @@ Files saved with **File > Save to File** are UTF-8 JSON. Use the extension `.ope
 Invalid values are marked in the table and are not stored.
 
 Writing a codeplug back to the radio is not part of this format work.
+
+## Editing other views
+
+Every view except Channels and Dashboard uses a generic editor driven by `frontend/js/view-schemas.js`. Each view lists its sections, the codeplug path of each section and the fields that can change. The Edit button on a view opens a form on a copy of the data. Save writes the copy into the open codeplug, Cancel drops it. Rows cannot be added or removed, and record numbers cannot be changed. Edits are held in memory and reach disk only through File > Save to File. To make another field editable, add it to the schema and keep `tests/view-schemas.test.js` green.

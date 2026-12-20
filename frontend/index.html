@@ -288,6 +288,8 @@
 <script src="./js/codeplug-storage.js"></script>
 <script src="./js/state-manager.js"></script>
 <script src="./js/codeplug-file.js"></script>
+<script src="./js/view-schemas.js"></script>
+<script src="./js/view-editor.js"></script>
 
 <!-- Client-Side Radio System -->
 <script src="./js/radio-serial.js"></script>
@@ -337,6 +339,7 @@ function runViewScripts(container) {
 }
 
 function loadView(viewName) {
+  if (window.viewEditor && window.viewEditor.isEditing() && !window.viewEditor.confirmLeave()) return;
   console.log('✅ loadView called:', viewName);
   window.location.hash = viewName;
   expandNavSection(viewName);
@@ -415,6 +418,7 @@ function loadView(viewName) {
       console.log('✅ HTML loaded, length:', html.length);
       contentDiv.innerHTML = html;
       runViewScripts(contentDiv);
+      if (window.viewEditor) window.viewEditor.attach(viewName, contentDiv);
     })
     .catch(error => {
       console.error('❌ Load error:', error);

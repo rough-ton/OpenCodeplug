@@ -2,7 +2,7 @@
  * Generic editor for the views listed in view-schemas.js.
  * attach(viewName, container) adds an Edit button to a loaded view. Editing works on a
  * copy of each section; Save writes the copy into the codeplug, Cancel drops it.
- * Rows can be added and deleted in lists that are not fixed, and slot numbers are renumbered 1..n.
+ * Rows can be added, deleted and moved up or down in lists that are not fixed, and slot numbers are renumbered 1..n.
  * Record numbers cannot be typed over.
  */
 (function (root) {
@@ -221,6 +221,15 @@
                 });
                 if (canEditRows) {
                     var tdDel = el('td');
+                    tdDel.style.whiteSpace = 'nowrap';
+                    [['\u2191', -1, 'Move up'], ['\u2193', 1, 'Move down']].forEach(function (m) {
+                        var mv = el('button', 'btn btn-default btn-xs m-r-xs', m[0]);
+                        mv.type = 'button';
+                        mv.title = m[2];
+                        mv.setAttribute('aria-label', m[2]);
+                        mv.addEventListener('click', function () { moveRow(rec, m[1]); });
+                        tdDel.appendChild(mv);
+                    });
                     var del = el('button', 'btn btn-default btn-xs', 'Delete');
                     del.type = 'button';
                     del.addEventListener('click', function () { removeRow(rec); });
@@ -240,6 +249,18 @@
                 add.disabled = !!max && rows.length >= max;
                 add.title = add.disabled ? 'This list holds at most ' + max + ' rows' : '';
             }
+        }
+
+        function moveRow(rec, dir) {
+            var from = rows.indexOf(rec), to = from + dir;
+            /* with a filter on, swap with the next matching row */
+            while (to >= 0 && to < rows.length && !matches(rows[to])) to += dir;
+            if (from === -1 || to < 0 || to >= rows.length) return;
+            rows.splice(from, 1);
+            rows.splice(to, 0, rec);
+            renumber(sec.section, rows);
+            draw(true, Math.max(shown, to + 1));
+            updateButtons();
         }
 
         function removeRow(rec) {

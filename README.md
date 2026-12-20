@@ -8,7 +8,7 @@
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/rough-ton/OpenCodeplug)](https://github.com/rough-ton/OpenCodeplug/releases)
 
-OpenCodeplug is free, open source software for reading the codeplug (the full configuration) from an AnyTone AT-D878UV DMR radio over USB. A Python backend implements the radio's serial protocol, decodes the memory dump into structured JSON, and serves a web interface for browsing channels, contacts, zones and settings. Writing a codeplug back to the radio is planned but not built yet.
+OpenCodeplug is free, open source software for reading the codeplug (the full configuration) from an AnyTone AT-D878UV DMR radio over USB. The web interface talks to the radio directly from the browser over Web Serial, decodes the memory dump into structured JSON, and lets you browse and edit channels, contacts, zones and settings. A small Python server only serves the web interface. Writing a codeplug back to the radio is planned but not built yet.
 
 <p>
   <a href="https://ko-fi.com/mikeroughton"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" height="36" alt="Support me on Ko-fi" target="_blank"></a>
@@ -17,13 +17,13 @@ OpenCodeplug is free, open source software for reading the codeplug (the full co
 ## Features
 
 - Complete codeplug read: channels, digital contacts, zones, scan lists and general settings
-- Structured JSON output, saved automatically with a timestamp
+- Structured JSON output, saved to a file with a timestamped name
 - Web interface with live progress, automatic serial port detection and session logging
 - Load and save codeplug JSON files
 - Record layouts checked against [qdmr](https://github.com/hmatuschek/qdmr) offsets and a D878UVII (see [issue #40](https://github.com/rough-ton/OpenCodeplug/issues/40) for what is not covered yet)
 - Docker image published to GHCR
 
-Not built yet: writing to the radio (the Write button is disabled, see [issue #39](https://github.com/rough-ton/OpenCodeplug/issues/39)), codeplug editing, and other radio models.
+Not built yet: writing to the radio (the Write button is disabled, see [issue #39](https://github.com/rough-ton/OpenCodeplug/issues/39)) and other radio models.
 
 ## Prerequisites
 
@@ -53,7 +53,7 @@ cd backend && python3 anytone_server.py
 Open http://localhost:5001, then:
 
 1. Power on the radio and connect the USB cable.
-2. Choose "Professional Radio Read" in the Program menu.
+2. Choose "Read From Radio" in the Program menu.
 3. Watch the progress modal, then browse the codeplug.
 4. Click "Disconnect Radio" when done.
 

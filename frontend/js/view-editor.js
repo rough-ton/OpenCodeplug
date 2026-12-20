@@ -369,6 +369,7 @@
                 fixed.cleared += r.cleared;
             }
         });
+        root.stateManager.markDirty();
         endEdit();
         document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
         var note = fixed.remapped || fixed.cleared

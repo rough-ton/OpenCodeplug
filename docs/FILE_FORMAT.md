@@ -47,3 +47,18 @@ Writing a codeplug back to the radio is not part of this format work.
 ## Editing other views
 
 Every view except Channels and Dashboard uses a generic editor driven by `frontend/js/view-schemas.js`. Each view lists its sections, the codeplug path of each section and the fields that can change. The Edit button on a view opens a form on a copy of the data. Save writes the copy into the open codeplug, Cancel drops it. Lists can gain rows (Add row), lose rows (Delete) and be re-ordered (up and down arrows) unless the schema marks them fixed, such as hot keys, FM channels and the APRS lists. Slot numbers are renumbered 1 to n after every add, delete or move, and Save then fixes the numbers that other lists use to refer to those rows (`frontend/js/reference-fixer.js`). A reference to a moved row follows it. A reference to a deleted row becomes empty, or is dropped from a list. The table of references lives in that file, so add a line there when a new list refers to another. Some lists have a row limit in the schema. Record numbers cannot be typed over. Edits are held in memory and reach disk only through File > Save to File. To make another field editable, add it to the schema and keep `tests/view-schemas.test.js` green.
+
+## Channel rows
+
+The Channels view can add a channel (a copy of the last one, named New Channel), move a channel up or down and delete a channel. Channel numbers are renumbered 1 to n after each change, and references to channels in zones, scan lists (members and priority channels), alarm emergency channels and the APRS report channels are repaired in the same step. The channel list edits like every other view (see below). The limit is 4000 channels.
+
+## Edit, Save and Cancel everywhere
+
+All edits follow one flow, implemented once in `frontend/js/edit-ui.js`:
+
+- **Edit** (top of the view) opens an editing session on a copy of the data. Nothing else changes yet.
+- A toolbar at the top of the page shows **Save**, **Cancel** and a status line (Unsaved changes, or N fields need fixing). Save is disabled until something changed and every field is valid.
+- **Save** applies the copy to the open codeplug, repairs references, shows one toast and fires `cps:codeplug-edited`. Nothing reaches disk until File > Save to File.
+- **Cancel** drops the copy and asks first when something changed. Leaving the view with unsaved edits asks too.
+
+This holds for the generic view editor, the channel list (including add, move and delete) and the single channel dialog. New edit flows should use `editUi` for the toolbar, messages and leave guard.

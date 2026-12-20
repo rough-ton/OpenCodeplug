@@ -11,6 +11,15 @@
 
     /* kind 'one' holds a number or null, kind 'list' holds an array of numbers */
     var REFERENCES = {
+        'common_settings.channels': [
+            { path: 'common_settings.zones', field: 'channels', kind: 'list' },
+            { path: 'common_settings.scan_lists', field: 'channels', kind: 'list' },
+            { path: 'common_settings.scan_lists', field: 'priority_ch1', kind: 'one' },
+            { path: 'common_settings.scan_lists', field: 'priority_ch2', kind: 'one' },
+            { path: 'common_settings.alarm_settings.analog', field: 'emergency_channel', kind: 'one', single: true },
+            { path: 'common_settings.alarm_settings.digital', field: 'emergency_channel', kind: 'one', single: true },
+            { path: 'common_settings.aprs.digital', field: 'report_channels', kind: 'list', single: true }
+        ],
         'digital.contacts': [
             { path: 'common_settings.channels', field: 'digital.contact', kind: 'one' },
             { path: 'digital.rx_group_list', field: 'members', kind: 'list' },
@@ -105,7 +114,17 @@
         return out;
     }
 
-    var api = { REFERENCES: REFERENCES, fix: fix, changes: changes };
+    /**
+     * Builds the map for fix() from the old slot numbers listed in their new order.
+     * A new row has no old number, so pass null for it.
+     */
+    function orderMap(oldNumbersInNewOrder) {
+        var map = {};
+        oldNumbersInNewOrder.forEach(function (old, i) { if (old != null) map[old] = i + 1; });
+        return map;
+    }
+
+    var api = { REFERENCES: REFERENCES, fix: fix, changes: changes, orderMap: orderMap };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.referenceFixer = api;
 })(typeof window !== 'undefined' ? window : this);

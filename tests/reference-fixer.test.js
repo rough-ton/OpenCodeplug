@@ -53,4 +53,22 @@ t('reference fields exist in the channel schema', () => {
         .filter(r => r.path === 'common_settings.channels')
         .forEach(r => assert(cf.fieldByPath(r.field), r.field));
 });
+t('orderMap and channel references', () => {
+    assert.deepStrictEqual(rf.orderMap([2, 1, null, 3]), { 2: 1, 1: 2, 3: 4 });
+    const cp = {
+        common_settings: {
+            zones: [{ channels: [1, 2, 3] }],
+            scan_lists: [{ channels: [3], priority_ch1: 2, priority_ch2: null }],
+            alarm_settings: { analog: { emergency_channel: 1 }, digital: { emergency_channel: null } },
+            aprs: { digital: { report_channels: [1, 'Current', 2] } }
+        }
+    };
+    const r = rf.fix(cp, 'common_settings.channels', rf.orderMap([2, 3]), 3);
+    assert.deepStrictEqual(cp.common_settings.zones[0].channels, [1, 2]);
+    assert.deepStrictEqual(cp.common_settings.scan_lists[0].channels, [2]);
+    assert.strictEqual(cp.common_settings.scan_lists[0].priority_ch1, 1);
+    assert.strictEqual(cp.common_settings.alarm_settings.analog.emergency_channel, null);
+    assert.deepStrictEqual(cp.common_settings.aprs.digital.report_channels, ['Current', 1]);
+    assert.strictEqual(r.cleared, 3);
+});
 console.log(n + ' passed');

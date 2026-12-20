@@ -1,4 +1,5 @@
 <div class="wrapper-md">
+  <div id="channel-edit-bar-host"></div>
   <div class="bg-light lter b-b wrapper-md">
     <div class="row">
       <div class="col-sm-6 col-xs-12">
@@ -8,6 +9,8 @@
         </h2>
       </div>
       <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <button type="button" id="channel-add" class="btn btn-default btn-sm m-r-sm" style="display:none;">Add channel</button>
+        <span id="channel-edit-btn-host" class="m-r-sm"></span>
         <input type="text" id="channel-search" class="form-control cps-search"
                placeholder="Search channels…" aria-label="Search channels by name or frequency">
       </div>
@@ -28,11 +31,12 @@
               <th style="width:72px;">Power</th>
               <th>CTCSS/DCS Decode</th>
               <th>CTCSS/DCS Encode</th>
+              <th id="channel-actions-th" style="width:150px; display:none;"></th>
             </tr>
           </thead>
           <tbody id="channel-table-body">
             <tr id="channel-no-data">
-              <td colspan="8" class="text-center text-muted" style="padding:40px 0;">
+              <td colspan="9" class="text-center text-muted" style="padding:40px 0;">
                 <i class="fa fa-list fa-2x"></i>
                 <p class="m-t-sm">No channel data — read from radio first</p>
               </td>
@@ -201,11 +205,9 @@
         </button>
       </div>
       <div id="ch-footer-edit" style="display:none; gap:8px; align-items:center;">
+        <button id="ch-save-btn" onclick="saveChannelEdit()" class="btn btn-primary btn-sm">Save</button>
         <button id="ch-cancel-btn" onclick="cancelChannelEdit()" class="btn btn-default btn-sm">Cancel</button>
-        <button id="ch-save-btn" onclick="saveChannelEdit()" class="btn btn-success btn-sm">
-          <i class="fa fa-check"></i> Save
-        </button>
-        <span id="ch-edit-status" class="text-danger" style="font-size:12px;"></span>
+        <span id="ch-edit-status" class="text-muted" role="status" style="font-size:12px;"></span>
       </div>
       <div id="ch-nav-btns" style="display:flex; gap:8px;">
         <button id="ch-prev-btn" onclick="navigateChannel(-1)" class="btn btn-default btn-sm">
@@ -561,14 +563,16 @@
     syncToneMode(el, rec, ch);
     var field = rec.def.kind === 'tone' ? (el.getAttribute('data-part') === 'mode' ? rec.box.querySelector('[data-part=text]') : el) : el;
     markField(field, rec.ok ? null : rec.error);
-    if (!rec.ok) return;  /* keep the invalid text on screen, do not store it */
+    var key = el.getAttribute('data-idx') + '/' + rec.def.path;
+    if (!rec.ok) { listErrors[key] = rec.error; updateListBar(); return; }  /* keep the invalid text on screen, do not store it */
+    delete listErrors[key];
     if (rec.def.kind === 'freq') el.value = rec.value;
     storeValue(ch, rec);
-    document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
+    updateListBar();
   }
 
   var tableBody = document.getElementById('channel-table-body');
-  if (tableBody) tableBody.addEventListener('change', onFieldChange);
+  if (tableBody) tableBody.addEventListener('change', function (e) { if (listEditing) onFieldChange(e); });
 
   /* ── edit dialog: Edit, Save, Cancel ──────────────────────── */
   var editing = false;
@@ -605,8 +609,11 @@
 
   function updateEditStatus() {
     var n = Object.keys(draftErrors).length;
-    document.getElementById('ch-save-btn').disabled = n > 0;
-    document.getElementById('ch-edit-status').textContent = n ? n + (n === 1 ? ' field needs fixing' : ' fields need fixing') : '';
+    var changed = draftChanged();
+    document.getElementById('ch-save-btn').disabled = n > 0 || !changed;
+    var st = document.getElementById('ch-edit-status');
+    st.textContent = window.editUi.statusText(n, changed);
+    st.className = n > 0 ? 'text-danger' : 'text-muted';
   }
 
   function setEditMode(on) {
@@ -640,12 +647,13 @@
     draft = null;
     populateDetail(allChannels[currentIdx]);
     refreshTable();
+    window.editUi.toastSaved();
   };
 
   /* Returns false when the user chose to keep editing */
   window.cancelChannelEdit = function () {
     if (!editing) return true;
-    if (draftChanged() && !window.confirm('Discard your changes to this channel?')) return false;
+    if (draftChanged() && !window.editUi.confirmDiscard('this channel')) return false;
     setEditMode(false);
     draft = null;
     draftErrors = {};
@@ -668,13 +676,145 @@
   editForm.addEventListener('input', onFormEdit);
   editForm.addEventListener('change', onFormEdit);
 
+  /* ── list editing: Edit, Save, Cancel (same flow as every other view) ── */
+  var MAX_CHANNELS = 4000;
+  var listEditing = false;
+  var listOlds = [];       /* original channel numbers, parallel to the draft list; null for a new channel */
+  var listBaseline = '';
+  var listErrors = {};
+  var listBar = null;
+  var editBtn = null;
+
+  function listChanged() { return JSON.stringify(allChannels) !== listBaseline; }
+  function updateListBar() { if (listBar) listBar.update(Object.keys(listErrors).length, listChanged()); }
+
+  function rowButtons(idx) {
+    function b(act, label, text) {
+      return '<button type="button" class="btn btn-default btn-xs m-r-xs" data-row-act="' + act + '" data-idx="' + idx
+        + '" title="' + label + '" aria-label="' + label + '" ' + NO_OPEN + '>' + text + '</button>';
+    }
+    return b('up', 'Move up', '\u2191') + b('down', 'Move down', '\u2193') + b('del', 'Delete channel', 'Delete');
+  }
+
+  function setListEditUi(on) {
+    listEditing = on;
+    document.getElementById('channel-actions-th').style.display = on ? '' : 'none';
+    addBtn.style.display = on ? '' : 'none';
+    if (editBtn) editBtn.style.display = on || !allChannels.length ? 'none' : '';
+    document.getElementById('channel-edit-bar-host').textContent = '';
+    listBar = null;
+    if (on) {
+      listBar = window.editUi.createBar({ title: 'Channels', onSave: saveListEdit, onCancel: function () { cancelListEdit(); } });
+      document.getElementById('channel-edit-bar-host').appendChild(listBar.el);
+      window.editUi.setGuard({ what: 'the channel list', changed: listChanged, discard: function () { endListEdit(); } });
+    } else {
+      window.editUi.clearGuard();
+    }
+  }
+
+  function endListEdit() {
+    var cp = window.stateManager && window.stateManager.getActiveCodeplug();
+    listErrors = {};
+    setListEditUi(false);
+    if (cp) loadChannels(cp);
+  }
+
+  function startListEdit() {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (!cp || !allChannels.length || listEditing) return;
+    allChannels = JSON.parse(JSON.stringify(allChannels));
+    listOlds = allChannels.map(function (c) { return c.number; });
+    listBaseline = JSON.stringify(allChannels);
+    listErrors = {};
+    setListEditUi(true);
+    addBtn.disabled = allChannels.length >= MAX_CHANNELS;
+    refreshTable();
+    updateListBar();
+  }
+
+  function cancelListEdit() {
+    if (!listEditing) return true;
+    if (listChanged() && !window.editUi.confirmDiscard('the channel list')) return false;
+    endListEdit();
+    return true;
+  }
+
+  function saveListEdit() {
+    if (!listEditing || Object.keys(listErrors).length || !listChanged()) return;
+    var cp = window.stateManager.getActiveCodeplug();
+    var oldTotal = (cp.common_settings.channels || []).length;
+    var RF = window.referenceFixer;
+    var map = RF.orderMap(listOlds);
+    cp.common_settings.channels = allChannels;
+    var fixed = RF.changes(map, oldTotal) ? RF.fix(cp, 'common_settings.channels', map, oldTotal) : { remapped: 0, cleared: 0 };
+    listErrors = {};
+    setListEditUi(false);
+    loadChannels(cp);
+    document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
+    window.editUi.toastSaved(fixed.remapped || fixed.cleared
+      ? 'Updated ' + fixed.remapped + ' and cleared ' + fixed.cleared + ' channel references in zones, scan lists, alarms and APRS.'
+      : '');
+  }
+
+  /* Structural edits work on the draft. Numbers are renumbered 1..n when Save applies them to the codeplug. */
+  function renumberDraft() { allChannels.forEach(function (c, i) { c.number = i + 1; }); }
+
+  function afterStructuralEdit() {
+    listErrors = {};
+    renumberDraft();
+    addBtn.disabled = allChannels.length >= MAX_CHANNELS;
+    refreshTable();
+    updateListBar();
+  }
+
+  function newChannel() {
+    var last = allChannels[allChannels.length - 1];
+    var ch = last ? JSON.parse(JSON.stringify(last)) : {
+      name: '', channel_type: 'A-Analog', rx_frequency: '146.00000', tx_frequency: '146.00000', transmit_power: 'High'
+    };
+    ch.name = 'New Channel';
+    return ch;
+  }
+
+  function moveOrDelete(act, idx) {
+    if (!listEditing || !allChannels[idx]) return;
+    if (act === 'del') {
+      allChannels.splice(idx, 1); listOlds.splice(idx, 1);
+    } else {
+      var to = idx + (act === 'up' ? -1 : 1);
+      if (to < 0 || to >= allChannels.length) return;
+      var c = allChannels.splice(idx, 1)[0], o = listOlds.splice(idx, 1)[0];
+      allChannels.splice(to, 0, c); listOlds.splice(to, 0, o);
+    }
+    afterStructuralEdit();
+  }
+
+  document.getElementById('channel-table-body').addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-row-act]');
+    if (btn) moveOrDelete(btn.getAttribute('data-row-act'), parseInt(btn.getAttribute('data-idx'), 10));
+  }, true); /* capture: the buttons stop clicks from reaching the row, which would open the dialog */
+
+  var addBtn = document.getElementById('channel-add');
+  addBtn.addEventListener('click', function () {
+    if (!listEditing || allChannels.length >= MAX_CHANNELS) return;
+    allChannels.push(newChannel());
+    listOlds.push(null);
+    afterStructuralEdit();
+    var rows = document.querySelectorAll('#channel-table-body tr');
+    if (rows.length) rows[rows.length - 1].scrollIntoView({ block: 'nearest' });
+  });
+
+  editBtn = window.editUi.editButton(startListEdit);
+  editBtn.style.display = 'none';
+  document.getElementById('channel-edit-btn-host').appendChild(editBtn);
+
   /* ── table render ─────────────────────────────────────────── */
   function renderTable(channels) {
     var tbody = document.getElementById('channel-table-body');
     if (!tbody) return;
 
     if (!channels || channels.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8"><div class="cps-empty-state">'
+      tbody.innerHTML = '<tr><td colspan="9"><div class="cps-empty-state">'
         + '<i class="fas fa-list-ul cps-empty-icon"></i>'
         + '<h4>No Channels Found</h4>'
         + '<p>Use <strong>File → Read From Radio</strong> to load channels.</p>'
@@ -688,7 +828,21 @@
       var type = ch.channel_type || ch.mode || 'A-Analog';
       var num  = String(ch.number); while (num.length < 3) num = '0' + num;
       var idx  = allChannels.indexOf(ch);
-      html += '<tr style="cursor:pointer;" tabindex="0" data-idx="' + idx + '" onclick="openChannelDetail(' + idx + ')">'
+      if (!listEditing) {
+        html += '<tr style="cursor:pointer;" tabindex="0" data-idx="' + idx + '" onclick="openChannelDetail(' + idx + ')">'
+          + '<td>' + num + '</td>'
+          + '<td>' + esc(ch.name) + '</td>'
+          + '<td class="cps-mono">' + esc(ch.rx_frequency) + '</td>'
+          + '<td class="cps-mono">' + esc(ch.tx_frequency) + '</td>'
+          + '<td>' + esc(type) + '</td>'
+          + '<td>' + esc(ch.transmit_power || ch.power) + '</td>'
+          + '<td>' + esc(toneLabel(ch)) + '</td>'
+          + '<td>' + esc(toneEncLabel(ch)) + '</td>'
+          + '<td></td>'
+          + '</tr>';
+        continue;
+      }
+      html += '<tr data-idx="' + idx + '">'
         + '<td>' + num + '</td>'
         + '<td>' + tableControl(idx, 'name', ch.name) + '</td>'
         + '<td>' + tableControl(idx, 'rx_frequency', ch.rx_frequency, true) + '</td>'
@@ -697,6 +851,7 @@
         + '<td>' + tableControl(idx, 'transmit_power', ch.transmit_power || ch.power) + '</td>'
         + '<td>' + toneControl(idx, 'analog.ctcss_dcs_decode', ch) + '</td>'
         + '<td>' + toneControl(idx, 'analog.ctcss_dcs_encode', ch) + '</td>'
+        + '<td style="white-space:nowrap;">' + rowButtons(idx) + '</td>'
         + '</tr>';
     }
     tbody.innerHTML = html;
@@ -705,6 +860,7 @@
   /* ── load ────────────────────────────────────────────────── */
   function loadChannels(codeplug) {
     if (!codeplug) return;
+    if (listEditing) { listErrors = {}; setListEditUi(false); }  /* a different codeplug arrived: drop the draft */
     activeCodeplug = codeplug;
     var channels = (codeplug.common_settings && codeplug.common_settings.channels) || [];
     allChannels = channels;
@@ -715,6 +871,7 @@
       badge.style.display = channels.length ? '' : 'none';
     }
     renderTable(channels);
+    if (editBtn) editBtn.style.display = channels.length ? '' : 'none';
   }
 
   /* search */

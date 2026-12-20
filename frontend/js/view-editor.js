@@ -82,12 +82,7 @@
 
     function updateButtons() {
         if (!state) return;
-        var errs = Object.keys(state.errors).length;
-        var changed = isChanged();
-        state.saveBtn.disabled = errs > 0 || !changed;
-        state.status.textContent = errs > 0 ? errs + ' field' + (errs === 1 ? ' has' : 's have') + ' errors'
-            : (changed ? 'Unsaved changes' : '');
-        state.status.className = 'm-l-sm ' + (errs > 0 ? 'text-danger' : 'text-muted');
+        state.bar.update(Object.keys(state.errors).length, isChanged());
     }
 
     function makeInput(def, record, errKey) {
@@ -298,7 +293,7 @@
 
         var panel = el('div', 'wrapper-md');
         state = { viewName: viewName, container: container, sections: [], errors: {}, panel: panel,
-            readonlyHost: readonlyHost, bar: bar };
+            readonlyHost: readonlyHost, editBar: bar };
 
         schema.sections.forEach(function (section, idx) {
             var data = root.codeplugFile.getPath(cp, section.path);
@@ -319,19 +314,13 @@
             panel.appendChild(box);
         });
 
-        var footer = el('div', 'm-t-md');
-        state.saveBtn = el('button', 'btn btn-primary btn-sm', 'Save');
-        state.saveBtn.type = 'button';
-        var cancel = el('button', 'btn btn-default btn-sm m-l-sm', 'Cancel');
-        cancel.type = 'button';
-        state.status = el('span', 'm-l-sm text-muted');
-        footer.appendChild(state.saveBtn);
-        footer.appendChild(cancel);
-        footer.appendChild(state.status);
-        panel.appendChild(footer);
-
-        state.saveBtn.addEventListener('click', save);
-        cancel.addEventListener('click', function () { cancelEdit(); });
+        state.bar = root.editUi.createBar({ title: schema.title, onSave: save, onCancel: function () { cancelEdit(); } });
+        panel.insertBefore(state.bar.el, panel.firstChild);
+        root.editUi.setGuard({
+            what: 'this view',
+            changed: isChanged,
+            discard: endEdit
+        });
 
         readonlyHost.style.display = 'none';
         bar.style.display = 'none';
@@ -345,12 +334,13 @@
         state = null;
         if (s.panel.parentNode) s.panel.parentNode.removeChild(s.panel);
         s.readonlyHost.style.display = '';
-        s.bar.style.display = '';
+        s.editBar.style.display = '';
+        root.editUi.clearGuard();
     }
 
     function cancelEdit() {
         if (!state) return;
-        if (isChanged() && !window.confirm('Discard your changes to this view?')) return;
+        if (isChanged() && !root.editUi.confirmDiscard('this view')) return;
         endEdit();
     }
 
@@ -384,7 +374,7 @@
         var note = fixed.remapped || fixed.cleared
             ? ' Updated ' + fixed.remapped + ' reference' + (fixed.remapped === 1 ? '' : 's') + (fixed.cleared ? ' and cleared ' + fixed.cleared + ' that pointed at deleted rows' : '') + '.'
             : '';
-        if (root.cpsToast) root.cpsToast('success', 'Saved', 'Changes applied.' + note + ' Use File > Save to File to keep them.');
+        root.editUi.toastSaved(note.trim());
         if (typeof root.loadView === 'function') root.loadView(viewName);
     }
 
@@ -398,21 +388,12 @@
         while (container.firstChild) host.appendChild(container.firstChild);
 
         var bar = el('div', 'wrapper-md text-right');
-        var btn = el('button', 'btn btn-primary btn-sm', 'Edit');
-        btn.type = 'button';
+        var btn = root.editUi.editButton(function () { startEdit(viewName, container, host, bar); });
         bar.appendChild(btn);
         container.appendChild(bar);
         container.appendChild(host);
-        btn.addEventListener('click', function () { startEdit(viewName, container, host, bar); });
     }
 
     api.attach = attach;
-    api.isEditing = function () { return !!state; };
-    api.confirmLeave = function () {
-        if (!state) return true;
-        if (isChanged() && !window.confirm('You have unsaved edits in this view. Leave and discard them?')) return false;
-        endEdit();
-        return true;
-    };
     root.viewEditor = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -85,9 +85,14 @@
                 </a>
               </li>
               <li class="divider"></li>
+              <li>
+                <a href="#" onclick="openCodeplugFile(); return false;">
+                  <i class="fa fa-folder-open m-r-xs"></i> Open File
+                </a>
+              </li>
               <li id="menu-download-codeplug" class="disabled">
                 <a href="#" onclick="downloadCodeplug(); return false;">
-                  <i class="fa fa-download m-r-xs"></i> Download Codeplug
+                  <i class="fa fa-save m-r-xs"></i> Save to File
                 </a>
               </li>
             </ul>
@@ -282,6 +287,7 @@
 <script src="./js/session-logger.js"></script>
 <script src="./js/codeplug-storage.js"></script>
 <script src="./js/state-manager.js"></script>
+<script src="./js/codeplug-file.js"></script>
 
 <!-- Client-Side Radio System -->
 <script src="./js/radio-serial.js"></script>
@@ -1138,24 +1144,82 @@ document.addEventListener('DOMContentLoaded', async function() {
     $('#model-info-modal').modal('show');
   };
 
-  // Download the active codeplug as a JSON file
+  // ---- Edit, save to file, open file, unsaved-change tracking ----
+  var dirtyTracker = null;
+  function activeCp() { return window.stateManager && window.stateManager.getActiveCodeplug(); }
+  function resetDirtyTracker() {
+    var cp = activeCp();
+    dirtyTracker = cp ? window.codeplugFile.createDirtyTracker(cp) : null;
+    updateDirtyIndicator();
+  }
+  function hasUnsavedChanges() {
+    var cp = activeCp();
+    return !!(cp && dirtyTracker && dirtyTracker.isDirty(cp));
+  }
+  function updateDirtyIndicator() {
+    var base = document.title.replace(/^\* /, '');
+    document.title = hasUnsavedChanges() ? '* ' + base : base;
+  }
+  window.hasUnsavedChanges = hasUnsavedChanges;
+  window.confirmDiscardChanges = function() {
+    return !hasUnsavedChanges() ||
+      window.confirm('You have unsaved changes. Use File > Save to File first to keep them.\n\nDiscard them?');
+  };
+  document.addEventListener('stateManager:activeCodeplugChanged', resetDirtyTracker);
+  document.addEventListener('cps:codeplug-edited', updateDirtyIndicator);
+  resetDirtyTracker();
+  window.addEventListener('beforeunload', function(e) {
+    if (hasUnsavedChanges()) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // Save the active codeplug as an OpenCodeplug file
   window.downloadCodeplug = function() {
-    var cp = window.stateManager && window.stateManager.getActiveCodeplug();
+    var cp = activeCp();
     if (!cp) return;
-    var meta = (cp.metadata || {});
-    var model = (cp.common_settings && cp.common_settings.device_information && cp.common_settings.device_information.model) || meta.radio_model || 'codeplug';
-    var ts = meta.read_timestamp ? new Date(meta.read_timestamp).toISOString().slice(0, 19).replace(/[T:]/g, '-') : new Date().toISOString().slice(0, 10);
-    var filename = (model + '_' + ts + '.json').replace(/\s+/g, '_');
-    var blob = new Blob([JSON.stringify(cp, null, 2)], { type: 'application/json' });
+    var filename = window.codeplugFile.suggestFilename(cp, new Date().toISOString().slice(0, 10));
+    var blob = new Blob([window.codeplugFile.serialize(cp)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url; a.download = filename; a.click();
     URL.revokeObjectURL(url);
+    if (dirtyTracker) dirtyTracker.markSaved(cp);
+    updateDirtyIndicator();
+    cpsToast('success', 'Saved', filename);
   };
+
+  // Open an OpenCodeplug file (or a plain codeplug JSON saved by an older version)
+  window.openCodeplugFile = function() {
+    if (!window.confirmDiscardChanges()) return;
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = function() {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      file.text().then(function(text) {
+        var result = window.codeplugFile.parse(text);
+        return window.stateManager.setActiveCodeplug(result.codeplug, 'file');
+      }).catch(function(err) {
+        cpsToast('danger', 'Could not open file', err.message);
+      });
+    };
+    input.click();
+  };
+
+  // Warn before a radio read replaces unsaved edits
+  (function() {
+    var originalRead = window.readFromRadio;
+    if (typeof originalRead !== 'function') return;
+    window.readFromRadio = function() {
+      if (!window.confirmDiscardChanges()) return;
+      return originalRead.apply(this, arguments);
+    };
+  })();
 
   // Clear the loaded codeplug from memory and storage
   window.clearCodeplug = function() {
     if (!window.stateManager || !window.stateManager.getActiveCodeplug()) return;
+    if (!window.confirmDiscardChanges()) return;
     $('#clear-codeplug-modal').modal('show');
   };
 

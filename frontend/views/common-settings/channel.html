@@ -444,6 +444,51 @@
   };
   document.addEventListener('keydown', window._chKeyListener);
 
+  /* ── inline editing ───────────────────────────────────────── */
+  var NO_OPEN = 'onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"';
+
+  function editInput(idx, field, value, maxLen, mono) {
+    return '<input type="text" class="form-control input-sm' + (mono ? ' cps-mono' : '') + '"'
+      + ' data-idx="' + idx + '" data-field="' + field + '" maxlength="' + maxLen + '"'
+      + ' aria-label="' + field.replace('_', ' ') + '" value="' + esc(value || '') + '" ' + NO_OPEN + '>';
+  }
+
+  function powerSelect(idx, value) {
+    var levels = window.codeplugFile.POWER_LEVELS.slice();
+    if (value && levels.indexOf(value) === -1) levels.push(value);  /* keep unknown radio values */
+    var opts = levels.map(function (l) {
+      return '<option' + (l === value ? ' selected' : '') + '>' + esc(l) + '</option>';
+    }).join('');
+    return '<select class="form-control input-sm" data-idx="' + idx + '" data-field="transmit_power"'
+      + ' aria-label="transmit power" ' + NO_OPEN + '>' + opts + '</select>';
+  }
+
+  function onFieldChange(e) {
+    var el = e.target;
+    var field = el.getAttribute('data-field');
+    if (!field) return;
+    var ch = allChannels[Number(el.getAttribute('data-idx'))];
+    if (!ch) return;
+    var value = el.value;
+    if (field === 'name') value = value.replace(/\s+$/, '');
+    else if (field !== 'transmit_power') value = value.trim();
+    var err = window.codeplugFile.validateChannelField(field, value);
+    el.classList.toggle('has-error-field', !!err);
+    el.style.borderColor = err ? '#d9534f' : '';
+    el.title = err || '';
+    if (err) return;  /* keep the invalid text on screen, do not store it */
+    if (field === 'rx_frequency' || field === 'tx_frequency') {
+      value = parseFloat(value).toFixed(5);
+      el.value = value;
+    }
+    if (field === 'transmit_power' && ch.power !== undefined && ch.transmit_power === undefined) field = 'power';
+    ch[field] = value;
+    document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
+  }
+
+  var tableBody = document.getElementById('channel-table-body');
+  if (tableBody) tableBody.addEventListener('change', onFieldChange);
+
   /* ── table render ─────────────────────────────────────────── */
   function renderTable(channels) {
     var tbody = document.getElementById('channel-table-body');
@@ -466,11 +511,11 @@
       var idx  = allChannels.indexOf(ch);
       html += '<tr style="cursor:pointer;" tabindex="0" data-idx="' + idx + '" onclick="openChannelDetail(' + idx + ')">'
         + '<td>' + num + '</td>'
-        + '<td><strong>' + esc(ch.name) + '</strong></td>'
-        + '<td class="cps-mono">' + esc(ch.rx_frequency || '') + '</td>'
-        + '<td class="cps-mono">' + esc(ch.tx_frequency || '') + '</td>'
+        + '<td>' + editInput(idx, 'name', ch.name, 16) + '</td>'
+        + '<td>' + editInput(idx, 'rx_frequency', ch.rx_frequency, 9, true) + '</td>'
+        + '<td>' + editInput(idx, 'tx_frequency', ch.tx_frequency, 9, true) + '</td>'
         + '<td>' + typeBadge(type) + '</td>'
-        + '<td>' + esc(ch.transmit_power || ch.power || '') + '</td>'
+        + '<td>' + powerSelect(idx, ch.transmit_power || ch.power) + '</td>'
         + '<td>' + esc(toneLabel(ch)) + '</td>'
         + '<td>' + esc(toneEncLabel(ch)) + '</td>'
         + '</tr>';

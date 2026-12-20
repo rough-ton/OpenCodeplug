@@ -22,3 +22,7 @@ backend/start_server.py
 
 # Codeplugs are stored in a named volume, not the image
 backend/codeplugs/
+
+# Local assistant settings must not ship in the image
+.claude/
+**/.claude/

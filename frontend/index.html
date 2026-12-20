@@ -297,6 +297,8 @@
 <script src="./js/blank-codeplug.js"></script>
 <script src="./js/reference-fixer.js"></script>
 <script src="./js/edit-ui.js"></script>
+<script src="./js/tooltips.js"></script>
+<script src="./js/tooltip-ui.js"></script>
 <script src="./js/view-editor.js"></script>
 
 <!-- Client-Side Radio System -->
@@ -427,6 +429,7 @@ function loadView(viewName) {
       contentDiv.innerHTML = html;
       runViewScripts(contentDiv);
       if (window.viewEditor) window.viewEditor.attach(viewName, contentDiv);
+      if (window.tooltipUi) window.tooltipUi.watch(viewName, contentDiv);
     })
     .catch(error => {
       console.error('❌ Load error:', error);

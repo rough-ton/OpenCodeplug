@@ -9,6 +9,7 @@ class LogViewer {
         this.refreshInterval = null;
         this.currentFilter = 'INFO';
         this.autoScroll = true;
+        this.onNewLogEntry = (event) => this.handleNewLogEntry(event);
     }
 
     /**
@@ -28,7 +29,7 @@ class LogViewer {
         }, 2000);
 
         // Listen for new log entries
-        window.addEventListener('logEntryAdded', this.handleNewLogEntry.bind(this));
+        window.addEventListener('logEntryAdded', this.onNewLogEntry);
     }
 
     /**
@@ -38,7 +39,7 @@ class LogViewer {
         const modal = document.getElementById('log-viewer-modal');
         if (modal) modal.remove();
 
-        const backdrop = document.querySelector('.modal-backdrop');
+        const backdrop = document.getElementById('log-viewer-backdrop');
         if (backdrop) backdrop.remove();
 
         document.body.classList.remove('modal-open');
@@ -48,7 +49,7 @@ class LogViewer {
             this.refreshInterval = null;
         }
 
-        window.removeEventListener('logEntryAdded', this.handleNewLogEntry.bind(this));
+        window.removeEventListener('logEntryAdded', this.onNewLogEntry);
         this.isOpen = false;
     }
 
@@ -124,7 +125,7 @@ class LogViewer {
                     </div>
                 </div>
             </div>
-            <div class="modal-backdrop fade in"></div>
+            <div id="log-viewer-backdrop" class="modal-backdrop fade in"></div>
         `;
 
         document.body.insertAdjacentHTML('beforeend', modalHTML);

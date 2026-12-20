@@ -182,9 +182,15 @@ class CodeplugStorage {
             request.onsuccess = async () => {
                 if (request.result) {
                     const stored = request.result;
-                    const data = stored.compressed ?
-                        await this.decompressData(stored.data) :
-                        stored.data;
+                    let data;
+                    try {
+                        data = stored.compressed ?
+                            await this.decompressData(stored.data) :
+                            stored.data;
+                    } catch (error) {
+                        reject(error);
+                        return;
+                    }
 
                     console.log(`📖 Codeplug loaded: ${stored.name}`);
                     resolve({
@@ -481,8 +487,8 @@ class CodeplugStorage {
             const writer = stream.writable.getWriter();
             const reader = stream.readable.getReader();
 
-            writer.write(new TextEncoder().encode(jsonString));
-            writer.close();
+            const written = writer.write(new TextEncoder().encode(jsonString)).then(() => writer.close());
+            written.catch(() => {}); // a stream error surfaces from the read loop below
 
             const chunks = [];
             let result;
@@ -490,6 +496,7 @@ class CodeplugStorage {
                 result = await reader.read();
                 if (result.value) chunks.push(result.value);
             } while (!result.done);
+            await written;
 
             const compressed = new Uint8Array(chunks.reduce((acc, chunk) => acc + chunk.length, 0));
             let offset = 0;
@@ -519,8 +526,8 @@ class CodeplugStorage {
             const writer = stream.writable.getWriter();
             const reader = stream.readable.getReader();
 
-            writer.write(compressedData);
-            writer.close();
+            const written = writer.write(compressedData).then(() => writer.close());
+            written.catch(() => {}); // a stream error surfaces from the read loop below
 
             const chunks = [];
             let result;
@@ -528,6 +535,7 @@ class CodeplugStorage {
                 result = await reader.read();
                 if (result.value) chunks.push(result.value);
             } while (!result.done);
+            await written;
 
             const decompressed = new Uint8Array(chunks.reduce((acc, chunk) => acc + chunk.length, 0));
             let offset = 0;
@@ -539,8 +547,8 @@ class CodeplugStorage {
             const jsonString = new TextDecoder().decode(decompressed);
             return JSON.parse(jsonString);
         } catch (error) {
-            console.warn('Decompression failed, returning raw data:', error);
-            return compressedData;
+            console.error('Decompression failed:', error);
+            throw new Error('Saved codeplug could not be decompressed: ' + error.message);
         }
     }
 

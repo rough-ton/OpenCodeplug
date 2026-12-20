@@ -51,7 +51,14 @@ class SessionLogger {
     getLogs() {
         try {
             const logs = localStorage.getItem(this.storageKey);
-            return logs ? JSON.parse(logs) : [];
+            if (!logs) return [];
+            try {
+                return JSON.parse(logs);
+            } catch (parseError) {
+                /* keep the unreadable text so the next save does not destroy it */
+                try { localStorage.setItem(this.storageKey + '.corrupt', logs); } catch (e) { /* storage full */ }
+                throw parseError;
+            }
         } catch (error) {
             console.error('Failed to retrieve logs:', error);
             return [];

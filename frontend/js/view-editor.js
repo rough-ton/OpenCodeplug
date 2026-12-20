@@ -310,7 +310,10 @@
                 panel.appendChild(box);
                 return;
             }
-            var sec = { section: section, original: clone(data), draft: clone(data) };
+            var sec = { section: section, original: clone(data), draft: clone(data), oldNumbers: new WeakMap() };
+            if (section.shape === 'array' && !section.noNumber) {
+                sec.draft.forEach(function (rec, i) { sec.oldNumbers.set(rec, sec.original[i].number != null ? sec.original[i].number : i + 1); });
+            }
             state.sections.push(sec);
             if (section.shape === 'array') renderArray(sec, idx, box); else renderObject(sec, idx, box);
             panel.appendChild(box);
@@ -351,16 +354,37 @@
         endEdit();
     }
 
+    /** { oldNumber: newNumber } for the rows that survive in a numbered list, or null. */
+    function renumberMap(sec) {
+        if (sec.section.shape !== 'array' || sec.section.noNumber) return null;
+        var map = {};
+        sec.draft.forEach(function (rec) {
+            var old = sec.oldNumbers.get(rec);
+            if (old != null) map[old] = rec.number;
+        });
+        return map;
+    }
+
     function save() {
         if (!state || Object.keys(state.errors).length) return;
         var cp = root.stateManager.getActiveCodeplug();
         var viewName = state.viewName;
+        var fixed = { remapped: 0, cleared: 0 };
         state.sections.forEach(function (s) {
             root.codeplugFile.setPath(cp, s.section.path, s.draft);
+            var map = renumberMap(s);
+            if (map && root.referenceFixer && root.referenceFixer.changes(map, s.original.length)) {
+                var r = root.referenceFixer.fix(cp, s.section.path, map, s.original.length);
+                fixed.remapped += r.remapped;
+                fixed.cleared += r.cleared;
+            }
         });
         endEdit();
         document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
-        if (root.cpsToast) root.cpsToast('success', 'Saved', 'Changes applied. Use File > Save to File to keep them.');
+        var note = fixed.remapped || fixed.cleared
+            ? ' Updated ' + fixed.remapped + ' reference' + (fixed.remapped === 1 ? '' : 's') + (fixed.cleared ? ' and cleared ' + fixed.cleared + ' that pointed at deleted rows' : '') + '.'
+            : '';
+        if (root.cpsToast) root.cpsToast('success', 'Saved', 'Changes applied.' + note + ' Use File > Save to File to keep them.');
         if (typeof root.loadView === 'function') root.loadView(viewName);
     }
 

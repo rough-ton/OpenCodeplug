@@ -1,0 +1,45 @@
+# OpenCodeplug file format
+
+Files saved with **File > Save to File** are UTF-8 JSON. Use the extension `.opencodeplug.json`.
+
+```json
+{
+  "format": "opencodeplug",
+  "version": 1,
+  "savedAt": "2026-12-20T10:00:00.000Z",
+  "savedBy": "OpenCodeplug",
+  "codeplug": { "metadata": {}, "common_settings": {}, "digital": {}, "analog": {} }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `format` | Always `"opencodeplug"`. Files with any other value are rejected. |
+| `version` | Integer, starting at 1. Raised only when the layout of the wrapper or codeplug changes in a way old readers cannot handle. |
+| `savedAt` | ISO 8601 time of the save. Informational. |
+| `savedBy` | Name of the writing program. Informational. |
+| `codeplug` | The codeplug as held by the app. Layout matches `tests/fixtures/sample-codeplug.json`. |
+
+## Reading rules
+
+- A file with a `version` higher than the app supports is rejected with a message, never partly loaded.
+- A file with no `format` field that has `common_settings` or `metadata` is read as a plain codeplug (treated as version 0). This is what older builds saved with Download Codeplug.
+- Unknown extra fields in the wrapper are ignored. Fields inside `codeplug` are kept as they are, so a load and save does not lose data.
+
+## Changing the format
+
+1. Bump `FORMAT_VERSION` in `frontend/js/codeplug-file.js`.
+2. Keep reading the older versions and add a test with a sample of each.
+3. Update this page.
+
+## Editing rules (Channels)
+
+| Field | Rule |
+|-------|------|
+| `name` | At most 16 characters. |
+| `rx_frequency`, `tx_frequency` | MHz with up to 5 decimals, from 18 to 1300. Stored with 5 decimals. |
+| `transmit_power` | `Low`, `Mid`, `High` or `Turbo`. |
+
+Invalid values are marked in the table and are not stored.
+
+Writing a codeplug back to the radio is not part of this format work.

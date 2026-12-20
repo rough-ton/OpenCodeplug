@@ -95,9 +95,8 @@ There is no build step for the frontend, and no linter is configured yet.
 # Python tests
 python3 -m unittest tests/test_record_layouts.py
 
-# JavaScript parser tests (no dependencies)
-node tests/protocol-parsers.test.js
-node tests/storage-migration.test.js
+# JavaScript tests (no dependencies)
+for f in tests/*.test.js; do node "$f"; done
 
 # Build the container image
 docker build -t opencodeplug .

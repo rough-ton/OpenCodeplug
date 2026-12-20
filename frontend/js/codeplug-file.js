@@ -172,7 +172,9 @@
         switch (def.kind) {
             case 'text':
                 s = String(raw == null ? '' : raw).replace(/\s+$/, '');
-                if (s.length > def.maxLen) return { ok: false, error: 'Name can be at most ' + def.maxLen + ' characters' };
+                if (s.length > def.maxLen) return { ok: false, error: 'Can be at most ' + def.maxLen + ' characters' };
+                if (def.pattern && s !== '' && !def.pattern.test(s)) return { ok: false, error: def.patternMsg || 'Invalid format' };
+                if (s === '' && def.nullable) return { ok: true, value: null };
                 return { ok: true, value: s };
             case 'freq':
                 s = String(raw == null ? '' : raw).trim();
@@ -181,13 +183,45 @@
             case 'int':
             case 'intnull':
                 s = String(raw == null ? '' : raw).trim();
-                if (s === '' && def.kind === 'intnull') return { ok: true, value: null };
+                if (s === '' && (def.kind === 'intnull' || def.nullable)) return { ok: true, value: null };
                 if (!/^-?\d+$/.test(s)) return { ok: false, error: 'Enter a whole number' };
                 n = parseInt(s, 10);
                 if (n < def.min || n > def.max) return { ok: false, error: 'Must be from ' + def.min + ' to ' + def.max };
                 if (def.step && n % def.step !== 0) return { ok: false, error: 'Must be a multiple of ' + def.step };
                 return { ok: true, value: n };
+            case 'intor':
+                /* a fixed word such as Off, or a whole number */
+                s = String(raw == null ? '' : raw).trim();
+                if (s.toLowerCase() === String(def.word).toLowerCase()) return { ok: true, value: def.word };
+                if (!/^-?\d+$/.test(s)) return { ok: false, error: 'Enter ' + def.word + ' or a whole number' };
+                n = parseInt(s, 10);
+                if (n < def.min || n > def.max) return { ok: false, error: 'Must be ' + def.word + ' or from ' + def.min + ' to ' + def.max };
+                return { ok: true, value: n };
+            case 'intlist':
+                /* comma separated whole numbers, blank means none */
+                s = String(raw == null ? '' : raw).trim();
+                if (s === '') return { ok: true, value: [] };
+                var parts = s.split(/\s*,\s*/), out = [];
+                if (def.maxItems && parts.length > def.maxItems) return { ok: false, error: 'At most ' + def.maxItems + ' items' };
+                for (i = 0; i < parts.length; i++) {
+                    if (!/^\d+$/.test(parts[i])) return { ok: false, error: 'Use whole numbers separated by commas' };
+                    n = parseInt(parts[i], 10);
+                    if (n < def.min || n > def.max) return { ok: false, error: 'Each number must be from ' + def.min + ' to ' + def.max };
+                    out.push(n);
+                }
+                return { ok: true, value: out };
+            case 'csv':
+                /* comma separated words or numbers; words must be in def.options when it is set */
+                s = String(raw == null ? '' : raw).trim();
+                if (s === '') return { ok: true, value: [] };
+                var items = s.split(/\s*,\s*/), res = [];
+                for (i = 0; i < items.length; i++) {
+                    if (def.options && def.options.indexOf(items[i]) === -1) return { ok: false, error: 'Items must be from: ' + def.options.join(', ') };
+                    res.push(/^\d+$/.test(items[i]) && !def.options ? parseInt(items[i], 10) : items[i]);
+                }
+                return { ok: true, value: res };
             case 'select':
+                if (raw === '' && def.nullable) return { ok: true, value: null };
                 for (i = 0; i < def.options.length; i++) {
                     if (String(def.options[i]) === String(raw)) return { ok: true, value: def.options[i] };
                 }

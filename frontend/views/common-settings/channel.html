@@ -65,6 +65,7 @@
         align-items:center; justify-content:center;">&times;</button>
     </div>
 
+    <div id="ch-view-body">
     <!-- Frequency strip -->
     <div style="background:var(--color-surface-light); border-bottom:1px solid var(--color-surface-border); padding:14px 24px;">
       <div style="display:flex; gap:0; text-align:center;">
@@ -184,11 +185,28 @@
       </div>
     </div>
 
+    </div><!-- /ch-view-body -->
+
+    <!-- Edit form, filled from the field schema while editing -->
+    <div id="ch-edit-form" style="display:none; padding:16px 24px; max-height:60vh; overflow-y:auto;"></div>
+
     <!-- Footer -->
     <div style="border-top:1px solid var(--color-surface-border); background:var(--color-surface-light); padding:12px 20px;
       display:flex; justify-content:space-between; align-items:center;">
-      <button onclick="closeChannelDetail()" class="btn btn-default btn-sm">Close</button>
-      <div style="display:flex; gap:8px;">
+      <div id="ch-footer-view" style="display:flex; gap:8px;">
+        <button onclick="closeChannelDetail()" class="btn btn-default btn-sm">Close</button>
+        <button id="ch-edit-btn" onclick="editChannel()" class="btn btn-default btn-sm">
+          <i class="fa fa-pencil"></i> Edit
+        </button>
+      </div>
+      <div id="ch-footer-edit" style="display:none; gap:8px; align-items:center;">
+        <button id="ch-cancel-btn" onclick="cancelChannelEdit()" class="btn btn-default btn-sm">Cancel</button>
+        <button id="ch-save-btn" onclick="saveChannelEdit()" class="btn btn-success btn-sm">
+          <i class="fa fa-check"></i> Save
+        </button>
+        <span id="ch-edit-status" class="text-danger" style="font-size:12px;"></span>
+      </div>
+      <div id="ch-nav-btns" style="display:flex; gap:8px;">
         <button id="ch-prev-btn" onclick="navigateChannel(-1)" class="btn btn-default btn-sm">
           <i class="fa fa-chevron-left"></i> Previous
         </button>
@@ -409,6 +427,7 @@
     currentIdx = idx;
     var ch = allChannels[idx];
     if (!ch) return;
+    setEditMode(false);
     populateDetail(ch);
     var overlay = document.getElementById('ch-detail-overlay');
     overlay.style.display = 'flex';
@@ -416,6 +435,7 @@
   };
 
   window.closeChannelDetail = function() {
+    if (editing && !window.cancelChannelEdit()) return;
     document.getElementById('ch-detail-overlay').style.display = 'none';
     document.body.style.overflow = '';
   };
@@ -430,7 +450,7 @@
 
   /* close on backdrop click */
   document.getElementById('ch-detail-overlay').addEventListener('click', function(e) {
-    if (e.target === this) window.closeChannelDetail();
+    if (e.target === this && !editing) window.closeChannelDetail();
   });
 
   /* keyboard navigation for overlay */
@@ -438,56 +458,214 @@
   window._chKeyListener = function(e) {
     var overlay = document.getElementById('ch-detail-overlay');
     if (!overlay || overlay.style.display === 'none') return;
-    if (e.key === 'Escape')     { window.closeChannelDetail(); e.preventDefault(); }
+    if (e.key === 'Escape')     { window.closeChannelDetail(); e.preventDefault(); return; }
+    if (editing) return;
     if (e.key === 'ArrowLeft')  { window.navigateChannel(-1);  e.preventDefault(); }
     if (e.key === 'ArrowRight') { window.navigateChannel(1);   e.preventDefault(); }
   };
   document.addEventListener('keydown', window._chKeyListener);
 
-  /* ── inline editing ───────────────────────────────────────── */
+  /* ── shared control builders (table and edit form) ─────────── */
+  var CF = window.codeplugFile;
+
+  function selectHtml(def, value, attrs) {
+    var opts = def.options.slice();
+    if (value != null && value !== '' && opts.map(String).indexOf(String(value)) === -1) opts.push(value);  /* keep unknown radio values */
+    return '<select class="form-control input-sm" ' + attrs + '>' + opts.map(function (o) {
+      return '<option' + (String(o) === String(value) ? ' selected' : '') + '>' + esc(String(o)) + '</option>';
+    }).join('') + '</select>';
+  }
+
+  function fieldControl(def, value, attrs, mono) {
+    if (def.kind === 'select') return selectHtml(def, value, attrs);
+    if (def.kind === 'bool') return '<input type="checkbox" ' + attrs + (value ? ' checked' : '') + '>';
+    return '<input type="text" class="form-control input-sm' + (mono ? ' cps-mono' : '') + '" ' + attrs
+      + (def.maxLen ? ' maxlength="' + def.maxLen + '"' : '') + ' value="' + esc(value == null ? '' : String(value)) + '">';
+  }
+
   var NO_OPEN = 'onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"';
 
-  function editInput(idx, field, value, maxLen, mono) {
-    return '<input type="text" class="form-control input-sm' + (mono ? ' cps-mono' : '') + '"'
-      + ' data-idx="' + idx + '" data-field="' + field + '" maxlength="' + maxLen + '"'
-      + ' aria-label="' + field.replace('_', ' ') + '" value="' + esc(value || '') + '" ' + NO_OPEN + '>';
+  function tableControl(idx, path, value, mono) {
+    var def = CF.fieldByPath(path);
+    return fieldControl(def, value, 'data-idx="' + idx + '" data-path="' + path + '" aria-label="' + esc(def.label) + '" ' + NO_OPEN, mono);
   }
 
-  function powerSelect(idx, value) {
-    var levels = window.codeplugFile.POWER_LEVELS.slice();
-    if (value && levels.indexOf(value) === -1) levels.push(value);  /* keep unknown radio values */
-    var opts = levels.map(function (l) {
-      return '<option' + (l === value ? ' selected' : '') + '>' + esc(l) + '</option>';
-    }).join('');
-    return '<select class="form-control input-sm" data-idx="' + idx + '" data-field="transmit_power"'
-      + ' aria-label="transmit power" ' + NO_OPEN + '>' + opts + '</select>';
+  var TONE_MODES = ['Off', 'CTCSS', 'DCS'];
+  function toneControl(idx, path, ch, extraAttrs) {
+    var t = CF.getPath(ch, path) || {};
+    var mode = t.mode || 'Off';
+    var base = 'data-idx="' + idx + '" data-path="' + path + '" ' + (extraAttrs === undefined ? NO_OPEN : extraAttrs);
+    return '<div style="display:flex; gap:4px;">'
+      + '<select class="form-control input-sm" style="width:84px;" data-part="mode" aria-label="mode" ' + base + '>'
+      + TONE_MODES.map(function (m) { return '<option' + (m === mode ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>'
+      + '<input type="text" class="form-control input-sm cps-mono" style="width:90px;" data-part="text" aria-label="tone" '
+      + base + (mode === 'Off' ? ' disabled' : '') + ' value="' + esc(CF.toneText(t)) + '"></div>';
   }
 
-  function onFieldChange(e) {
-    var el = e.target;
-    var field = el.getAttribute('data-field');
-    if (!field) return;
-    var ch = allChannels[Number(el.getAttribute('data-idx'))];
-    if (!ch) return;
-    var value = el.value;
-    if (field === 'name') value = value.replace(/\s+$/, '');
-    else if (field !== 'transmit_power') value = value.trim();
-    var err = window.codeplugFile.validateChannelField(field, value);
-    el.classList.toggle('has-error-field', !!err);
+  function markField(el, err) {
     el.style.borderColor = err ? '#d9534f' : '';
     el.title = err || '';
-    if (err) return;  /* keep the invalid text on screen, do not store it */
-    if (field === 'rx_frequency' || field === 'tx_frequency') {
-      value = parseFloat(value).toFixed(5);
-      el.value = value;
+  }
+
+  /* Reads a changed control. Returns { def, ok, value, error, tone }; tone is { mode, text } for tone fields. */
+  function readControl(el) {
+    var path = el.getAttribute('data-path');
+    var def = CF.fieldByPath(path);
+    if (!def) return null;
+    if (def.kind === 'tone') {
+      var box = el.parentNode;
+      var mode = box.querySelector('[data-part=mode]').value;
+      var txtEl = box.querySelector('[data-part=text]');
+      var err = CF.validateTone(mode, txtEl.value);
+      return { def: def, ok: !err, error: err, tone: { mode: mode, text: txtEl.value }, box: box };
     }
-    if (field === 'transmit_power' && ch.power !== undefined && ch.transmit_power === undefined) field = 'power';
-    ch[field] = value;
+    var raw = def.kind === 'bool' ? el.checked : el.value;
+    var r = CF.parseField(def, raw);
+    return { def: def, ok: r.ok, value: r.value, error: r.error };
+  }
+
+  /* Mode change: enable or clear the tone text and offer the stored value for that mode */
+  function syncToneMode(el, rec, ch) {
+    if (el.getAttribute('data-part') !== 'mode') return;
+    var txt = rec.box.querySelector('[data-part=text]');
+    var t = (ch && CF.getPath(ch, rec.def.path)) || {};
+    txt.disabled = rec.tone.mode === 'Off';
+    txt.value = rec.tone.mode === 'Off' ? '' : (t.mode === rec.tone.mode ? CF.toneText(t) : '');
+    rec.tone.text = txt.value;
+    rec.error = CF.validateTone(rec.tone.mode, txt.value);
+    rec.ok = !rec.error;
+  }
+
+  /* writes a valid control value into a channel-shaped object */
+  function storeValue(target, rec) {
+    if (rec.def.kind === 'tone') {
+      var t = CF.getPath(target, rec.def.path);
+      if (!t) { t = {}; CF.setPath(target, rec.def.path, t); }
+      CF.applyTone(t, rec.tone.mode, rec.tone.text);
+      return;
+    }
+    var path = rec.def.path;
+    if (path === 'transmit_power' && target.power !== undefined && target.transmit_power === undefined) path = 'power';
+    CF.setPath(target, path, rec.value);
+  }
+
+  /* table cell edit */
+  function onFieldChange(e) {
+    var el = e.target;
+    if (!el.getAttribute('data-path')) return;
+    var ch = allChannels[Number(el.getAttribute('data-idx'))];
+    if (!ch) return;
+    var rec = readControl(el);
+    if (!rec) return;
+    syncToneMode(el, rec, ch);
+    var field = rec.def.kind === 'tone' ? (el.getAttribute('data-part') === 'mode' ? rec.box.querySelector('[data-part=text]') : el) : el;
+    markField(field, rec.ok ? null : rec.error);
+    if (!rec.ok) return;  /* keep the invalid text on screen, do not store it */
+    if (rec.def.kind === 'freq') el.value = rec.value;
+    storeValue(ch, rec);
     document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
   }
 
   var tableBody = document.getElementById('channel-table-body');
   if (tableBody) tableBody.addEventListener('change', onFieldChange);
+
+  /* ── edit dialog: Edit, Save, Cancel ──────────────────────── */
+  var editing = false;
+  var draft = null;
+  var draftErrors = {};
+
+  var GROUPS = [
+    ['main', 'Channel'], ['flags', 'Flags'], ['general', 'General'], ['digital', 'Digital'], ['analog', 'Analog']
+  ];
+
+  function renderEditForm() {
+    var html = '<p class="text-muted" style="font-size:12px;">Channel #' + esc(String(draft.number))
+      + ' (the channel number cannot be changed). Fields marked (number) are list positions, blank means none.</p>';
+    GROUPS.forEach(function (g) {
+      html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px; margin:14px 0 8px;'
+        + ' padding-bottom:6px; border-bottom:2px solid var(--color-surface-border);">' + g[1] + '</div>'
+        + '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px 16px;">';
+      CF.CHANNEL_FIELDS.filter(function (d) { return d.group === g[0]; }).forEach(function (def) {
+        var attrs = 'data-path="' + def.path + '" aria-label="' + esc(def.label) + '"';
+        var v = CF.getPath(draft, def.path);
+        var ctl;
+        if (def.kind === 'tone') ctl = toneControl(0, def.path, draft, '');
+        else ctl = fieldControl(def, v, attrs, def.kind === 'freq');
+        if (def.kind === 'bool') {
+          html += '<label style="font-weight:normal; display:flex; gap:8px; align-items:center;">' + ctl + ' ' + esc(def.label) + '</label>';
+        } else {
+          html += '<div><label style="font-size:12px; margin-bottom:3px;">' + esc(def.label) + '</label>' + ctl + '</div>';
+        }
+      });
+      html += '</div>';
+    });
+    document.getElementById('ch-edit-form').innerHTML = html;
+  }
+
+  function updateEditStatus() {
+    var n = Object.keys(draftErrors).length;
+    document.getElementById('ch-save-btn').disabled = n > 0;
+    document.getElementById('ch-edit-status').textContent = n ? n + (n === 1 ? ' field needs fixing' : ' fields need fixing') : '';
+  }
+
+  function setEditMode(on) {
+    editing = on;
+    document.getElementById('ch-view-body').style.display = on ? 'none' : '';
+    document.getElementById('ch-edit-form').style.display = on ? '' : 'none';
+    document.getElementById('ch-footer-view').style.display = on ? 'none' : 'flex';
+    document.getElementById('ch-footer-edit').style.display = on ? 'flex' : 'none';
+    document.getElementById('ch-nav-btns').style.display = on ? 'none' : 'flex';
+  }
+
+  function draftChanged() {
+    return JSON.stringify(draft) !== JSON.stringify(allChannels[currentIdx]);
+  }
+
+  window.editChannel = function () {
+    var ch = allChannels[currentIdx];
+    if (!ch) return;
+    draft = JSON.parse(JSON.stringify(ch));
+    draftErrors = {};
+    renderEditForm();
+    updateEditStatus();
+    setEditMode(true);
+  };
+
+  window.saveChannelEdit = function () {
+    if (!editing || Object.keys(draftErrors).length) return;
+    CF.applyDraft(allChannels[currentIdx], draft);
+    document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
+    setEditMode(false);
+    draft = null;
+    populateDetail(allChannels[currentIdx]);
+    refreshTable();
+  };
+
+  /* Returns false when the user chose to keep editing */
+  window.cancelChannelEdit = function () {
+    if (!editing) return true;
+    if (draftChanged() && !window.confirm('Discard your changes to this channel?')) return false;
+    setEditMode(false);
+    draft = null;
+    draftErrors = {};
+    return true;
+  };
+
+  var editForm = document.getElementById('ch-edit-form');
+  function onFormEdit(e) {
+    var el = e.target;
+    if (!editing || !el.getAttribute('data-path')) return;
+    var rec = readControl(el);
+    if (!rec) return;
+    syncToneMode(el, rec, draft);
+    var field = rec.def.kind === 'tone' ? rec.box.querySelector('[data-part=text]') : el;
+    markField(field, rec.ok ? null : rec.error);
+    if (rec.ok) { delete draftErrors[rec.def.path]; storeValue(draft, rec); }
+    else draftErrors[rec.def.path] = rec.error;
+    updateEditStatus();
+  }
+  editForm.addEventListener('input', onFormEdit);
+  editForm.addEventListener('change', onFormEdit);
 
   /* ── table render ─────────────────────────────────────────── */
   function renderTable(channels) {
@@ -511,13 +689,13 @@
       var idx  = allChannels.indexOf(ch);
       html += '<tr style="cursor:pointer;" tabindex="0" data-idx="' + idx + '" onclick="openChannelDetail(' + idx + ')">'
         + '<td>' + num + '</td>'
-        + '<td>' + editInput(idx, 'name', ch.name, 16) + '</td>'
-        + '<td>' + editInput(idx, 'rx_frequency', ch.rx_frequency, 9, true) + '</td>'
-        + '<td>' + editInput(idx, 'tx_frequency', ch.tx_frequency, 9, true) + '</td>'
-        + '<td>' + typeBadge(type) + '</td>'
-        + '<td>' + powerSelect(idx, ch.transmit_power || ch.power) + '</td>'
-        + '<td>' + esc(toneLabel(ch)) + '</td>'
-        + '<td>' + esc(toneEncLabel(ch)) + '</td>'
+        + '<td>' + tableControl(idx, 'name', ch.name) + '</td>'
+        + '<td>' + tableControl(idx, 'rx_frequency', ch.rx_frequency, true) + '</td>'
+        + '<td>' + tableControl(idx, 'tx_frequency', ch.tx_frequency, true) + '</td>'
+        + '<td>' + tableControl(idx, 'channel_type', type) + '</td>'
+        + '<td>' + tableControl(idx, 'transmit_power', ch.transmit_power || ch.power) + '</td>'
+        + '<td>' + toneControl(idx, 'analog.ctcss_dcs_decode', ch) + '</td>'
+        + '<td>' + toneControl(idx, 'analog.ctcss_dcs_encode', ch) + '</td>'
         + '</tr>';
     }
     tbody.innerHTML = html;
@@ -540,9 +718,8 @@
 
   /* search */
   var searchInput = document.getElementById('channel-search');
-  if (searchInput) {
-    searchInput.addEventListener('input', function () {
-      var q = this.value.trim().toLowerCase();
+  function refreshTable() {
+      var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
       if (!q) { renderTable(allChannels); return; }
       renderTable(allChannels.filter(function (ch) {
         return String(ch.number).indexOf(q) !== -1 ||
@@ -550,8 +727,8 @@
                (ch.rx_frequency || '').indexOf(q) !== -1 ||
                (ch.tx_frequency || '').indexOf(q) !== -1;
       }));
-    });
   }
+  if (searchInput) searchInput.addEventListener('input', refreshTable);
 
   /* events — remove stale listener from a previous navigation to this view */
   if (window._channelViewListener) {

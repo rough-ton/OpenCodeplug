@@ -2,7 +2,8 @@
  * Generic editor for the views listed in view-schemas.js.
  * attach(viewName, container) adds an Edit button to a loaded view. Editing works on a
  * copy of each section; Save writes the copy into the codeplug, Cancel drops it.
- * Rows cannot be added or removed, and record numbers cannot be changed.
+ * Rows can be added and deleted in lists that are not fixed, and slot numbers are renumbered 1..n.
+ * Record numbers cannot be typed over.
  */
 (function (root) {
     'use strict';
@@ -30,7 +31,33 @@
         }
     }
 
-    var api = { fieldText: fieldText, applyValue: applyValue, recordsOf: recordsOf, PAGE: PAGE };
+    /** A blank record for an array section, numbered as the next slot. */
+    function newRecord(section, rows) {
+        var rec = {};
+        section.fields.forEach(function (def) {
+            if (def.readOnly) { rec[def.path] = ''; return; }
+            switch (def.kind) {
+                case 'text': rec[def.path] = def.nullable ? null : ''; break;
+                case 'int': rec[def.path] = Math.min(Math.max(0, def.min), def.max); break;
+                case 'intnull': rec[def.path] = null; break;
+                case 'intor': rec[def.path] = def.word; break;
+                case 'intlist': case 'csv': rec[def.path] = []; break;
+                case 'select': rec[def.path] = def.nullable ? null : def.options[0]; break;
+                case 'bool': rec[def.path] = false; break;
+                default: rec[def.path] = null;
+            }
+        });
+        if (!section.noNumber) rec.number = rows.length + 1;
+        return rec;
+    }
+
+    /** Keeps slot numbers 1..n in order after a row is added or removed. */
+    function renumber(section, rows) {
+        if (section.noNumber) return;
+        rows.forEach(function (r, i) { r.number = i + 1; });
+    }
+
+    var api = { newRecord: newRecord, renumber: renumber, fieldText: fieldText, applyValue: applyValue, recordsOf: recordsOf, PAGE: PAGE };
 
     if (typeof document === 'undefined') {
         if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -139,6 +166,9 @@
         var rows = sec.draft;
         var shown = 0;
         var query = '';
+        var ids = new WeakMap(), nextId = 0;
+        function rid(rec) { if (!ids.has(rec)) ids.set(rec, nextId++); return ids.get(rec); }
+        var canEditRows = !sec.section.fixed;
 
         var search = el('input', 'form-control input-sm m-b-sm');
         search.type = 'text';
@@ -151,6 +181,7 @@
         var head = el('tr');
         head.appendChild(el('th', null, '#'));
         fields.forEach(function (f) { head.appendChild(el('th', null, f.label)); });
+        if (canEditRows) head.appendChild(el('th'));
         var thead = el('thead');
         thead.appendChild(head);
         table.appendChild(thead);
@@ -161,25 +192,41 @@
         var more = el('button', 'btn btn-default btn-sm');
         more.type = 'button';
         host.appendChild(more);
+        var empty = el('p', 'text-muted', 'No rows in this list.');
+        host.insertBefore(empty, wrap);
+        var add = null;
+        if (canEditRows) {
+            add = el('button', 'btn btn-default btn-sm m-l-sm', 'Add row');
+            add.type = 'button';
+            host.appendChild(add);
+        }
 
         function matches(rec) {
             if (!query) return true;
             return JSON.stringify(rec).toLowerCase().indexOf(query) !== -1;
         }
 
-        function draw(reset) {
+        function draw(reset, keep) {
             if (reset) { tbody.textContent = ''; shown = 0; }
-            var added = 0, i = shown;
-            for (; i < rows.length && added < PAGE; i++) {
-                var rec = rows[i];
+            var added = 0, i = shown, limit = reset && keep ? Math.max(PAGE, keep) : PAGE;
+            for (; i < rows.length && added < limit; i++) {
+                const rec = rows[i];
                 if (!matches(rec)) continue;
                 var tr = el('tr');
                 tr.appendChild(el('td', 'text-muted', rec.number != null ? rec.number : i + 1));
                 fields.forEach(function (def) {
                     var td = el('td');
-                    td.appendChild(makeInput(def, rec, idx + ':' + i + ':' + def.path));
+                    td.appendChild(makeInput(def, rec, idx + ':r' + rid(rec) + ':' + def.path));
                     tr.appendChild(td);
                 });
+                if (canEditRows) {
+                    var tdDel = el('td');
+                    var del = el('button', 'btn btn-default btn-xs', 'Delete');
+                    del.type = 'button';
+                    del.addEventListener('click', function () { removeRow(rec); });
+                    tdDel.appendChild(del);
+                    tr.appendChild(tdDel);
+                }
                 tbody.appendChild(tr);
                 added++;
             }
@@ -187,11 +234,39 @@
             var left = rows.slice(shown).filter(matches).length;
             more.style.display = left > 0 ? '' : 'none';
             more.textContent = 'Show more (' + left + ' left)';
+            empty.style.display = rows.length ? 'none' : '';
+            if (add) {
+                var max = sec.section.maxRows;
+                add.disabled = !!max && rows.length >= max;
+                add.title = add.disabled ? 'This list holds at most ' + max + ' rows' : '';
+            }
         }
+
+        function removeRow(rec) {
+            var at = rows.indexOf(rec);
+            if (at === -1) return;
+            var prefix = idx + ':r' + rid(rec) + ':';
+            Object.keys(state.errors).forEach(function (k) { if (k.indexOf(prefix) === 0) delete state.errors[k]; });
+            rows.splice(at, 1);
+            renumber(sec.section, rows);
+            draw(true, shown);
+            updateButtons();
+        }
+
+        if (add) add.addEventListener('click', function () {
+            var max = sec.section.maxRows;
+            if (max && rows.length >= max) return;
+            rows.push(newRecord(sec.section, rows));
+            query = '';
+            search.value = '';
+            draw(true, rows.length);
+            updateButtons();
+            var last = tbody.lastElementChild;
+            if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+        });
 
         more.addEventListener('click', function () { draw(false); });
         search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); draw(true); });
-        if (!rows.length) host.insertBefore(el('p', 'text-muted', 'No rows in this list.'), wrap);
         draw(true);
     }
 

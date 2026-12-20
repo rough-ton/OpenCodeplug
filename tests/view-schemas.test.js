@@ -65,4 +65,24 @@ t('editor helpers', () => {
     assert.strictEqual(ed.recordsOf({ shape: 'object' }, { a: 1 }).length, 1);
 });
 
+t('row rules and new rows', () => {
+    const secs = [];
+    Object.values(VIEW_SCHEMAS).forEach(s => s.sections.forEach(x => secs.push(x)));
+    const zones = secs.find(x => x.path === 'common_settings.zones');
+    assert.strictEqual(zones.maxRows, 250);
+    assert(secs.find(x => x.path === 'common_settings.hot_key.hot_keys').fixed);
+    assert(!zones.fixed);
+    const rows = [{ number: 1, name: 'A', channels: [1] }, { number: 2, name: 'B', channels: [] }];
+    const rec = ed.newRecord(zones, rows);
+    assert.deepStrictEqual(rec, { name: '', channels: [], number: 3 });
+    rows.splice(0, 1);
+    ed.renumber(zones, rows);
+    assert.strictEqual(rows[0].number, 1);
+    const dc = secs.find(x => x.path === 'digital.digital_contacts');
+    assert(!('number' in ed.newRecord(dc, [])));
+    secs.filter(x => x.shape === 'array' && !x.fixed).forEach(x => {
+        const r = ed.newRecord(x, []);
+        x.fields.forEach(f => { if (!f.readOnly && f.kind !== 'bool') assert(cf.parseField(f, ed.fieldText(f, r[f.path])).ok || r[f.path] === null || r[f.path] === '', x.path + '.' + f.path); });
+    });
+});
 console.log(n + ' passed');

@@ -503,6 +503,22 @@
         ] }
     };
 
+    /* Row rules by section path. Fixed lists have a set number of slots in the radio. */
+    var FIXED = ['common_settings.hot_key.hot_keys', 'common_settings.hot_key.analog_quick_calls',
+        'common_settings.aprs.digital.tg_list', 'common_settings.aprs.analog.analog_tx_frequencies',
+        'common_settings.aprs.analog.analog_rx_list', 'common_settings.fm.channels'];
+    var MAX_ROWS = { 'common_settings.zones': 250, 'common_settings.scan_lists': 250, 'digital.rx_group_list': 250,
+        'common_settings.roaming_zones': 64, 'common_settings.roaming_channels': 250, 'digital.prefabricated_sms': 100 };
+    var NO_NUMBER = ['digital.digital_contacts', 'digital.friends_list'];
+    Object.keys(VIEW_SCHEMAS).forEach(function (v) {
+        VIEW_SCHEMAS[v].sections.forEach(function (sec) {
+            if (sec.shape !== 'array') return;
+            if (FIXED.indexOf(sec.path) !== -1) sec.fixed = true;
+            if (MAX_ROWS[sec.path]) sec.maxRows = MAX_ROWS[sec.path];
+            if (NO_NUMBER.indexOf(sec.path) !== -1) sec.noNumber = true;
+        });
+    });
+
     var api = { VIEW_SCHEMAS: VIEW_SCHEMAS, KEY_NAMES: KEY_NAMES, BAND_FREQ: BAND_FREQ };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.viewSchemas = api;

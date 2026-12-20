@@ -2,7 +2,8 @@
  * Generic editor for the views listed in view-schemas.js.
  * attach(viewName, container) adds an Edit button to a loaded view. Editing works on a
  * copy of each section; Save writes the copy into the codeplug, Cancel drops it.
- * Rows cannot be added or removed, and record numbers cannot be changed.
+ * Rows can be added, deleted and moved up or down in lists that are not fixed, and slot numbers are renumbered 1..n.
+ * Record numbers cannot be typed over.
  */
 (function (root) {
     'use strict';
@@ -30,7 +31,33 @@
         }
     }
 
-    var api = { fieldText: fieldText, applyValue: applyValue, recordsOf: recordsOf, PAGE: PAGE };
+    /** A blank record for an array section, numbered as the next slot. */
+    function newRecord(section, rows) {
+        var rec = {};
+        section.fields.forEach(function (def) {
+            if (def.readOnly) { rec[def.path] = ''; return; }
+            switch (def.kind) {
+                case 'text': rec[def.path] = def.nullable ? null : ''; break;
+                case 'int': rec[def.path] = Math.min(Math.max(0, def.min), def.max); break;
+                case 'intnull': rec[def.path] = null; break;
+                case 'intor': rec[def.path] = def.word; break;
+                case 'intlist': case 'csv': rec[def.path] = []; break;
+                case 'select': rec[def.path] = def.nullable ? null : def.options[0]; break;
+                case 'bool': rec[def.path] = false; break;
+                default: rec[def.path] = null;
+            }
+        });
+        if (!section.noNumber) rec.number = rows.length + 1;
+        return rec;
+    }
+
+    /** Keeps slot numbers 1..n in order after a row is added or removed. */
+    function renumber(section, rows) {
+        if (section.noNumber) return;
+        rows.forEach(function (r, i) { r.number = i + 1; });
+    }
+
+    var api = { newRecord: newRecord, renumber: renumber, fieldText: fieldText, applyValue: applyValue, recordsOf: recordsOf, PAGE: PAGE };
 
     if (typeof document === 'undefined') {
         if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -139,6 +166,9 @@
         var rows = sec.draft;
         var shown = 0;
         var query = '';
+        var ids = new WeakMap(), nextId = 0;
+        function rid(rec) { if (!ids.has(rec)) ids.set(rec, nextId++); return ids.get(rec); }
+        var canEditRows = !sec.section.fixed;
 
         var search = el('input', 'form-control input-sm m-b-sm');
         search.type = 'text';
@@ -151,6 +181,7 @@
         var head = el('tr');
         head.appendChild(el('th', null, '#'));
         fields.forEach(function (f) { head.appendChild(el('th', null, f.label)); });
+        if (canEditRows) head.appendChild(el('th'));
         var thead = el('thead');
         thead.appendChild(head);
         table.appendChild(thead);
@@ -161,25 +192,50 @@
         var more = el('button', 'btn btn-default btn-sm');
         more.type = 'button';
         host.appendChild(more);
+        var empty = el('p', 'text-muted', 'No rows in this list.');
+        host.insertBefore(empty, wrap);
+        var add = null;
+        if (canEditRows) {
+            add = el('button', 'btn btn-default btn-sm m-l-sm', 'Add row');
+            add.type = 'button';
+            host.appendChild(add);
+        }
 
         function matches(rec) {
             if (!query) return true;
             return JSON.stringify(rec).toLowerCase().indexOf(query) !== -1;
         }
 
-        function draw(reset) {
+        function draw(reset, keep) {
             if (reset) { tbody.textContent = ''; shown = 0; }
-            var added = 0, i = shown;
-            for (; i < rows.length && added < PAGE; i++) {
-                var rec = rows[i];
+            var added = 0, i = shown, limit = reset && keep ? Math.max(PAGE, keep) : PAGE;
+            for (; i < rows.length && added < limit; i++) {
+                const rec = rows[i];
                 if (!matches(rec)) continue;
                 var tr = el('tr');
                 tr.appendChild(el('td', 'text-muted', rec.number != null ? rec.number : i + 1));
                 fields.forEach(function (def) {
                     var td = el('td');
-                    td.appendChild(makeInput(def, rec, idx + ':' + i + ':' + def.path));
+                    td.appendChild(makeInput(def, rec, idx + ':r' + rid(rec) + ':' + def.path));
                     tr.appendChild(td);
                 });
+                if (canEditRows) {
+                    var tdDel = el('td');
+                    tdDel.style.whiteSpace = 'nowrap';
+                    [['\u2191', -1, 'Move up'], ['\u2193', 1, 'Move down']].forEach(function (m) {
+                        var mv = el('button', 'btn btn-default btn-xs m-r-xs', m[0]);
+                        mv.type = 'button';
+                        mv.title = m[2];
+                        mv.setAttribute('aria-label', m[2]);
+                        mv.addEventListener('click', function () { moveRow(rec, m[1]); });
+                        tdDel.appendChild(mv);
+                    });
+                    var del = el('button', 'btn btn-default btn-xs', 'Delete');
+                    del.type = 'button';
+                    del.addEventListener('click', function () { removeRow(rec); });
+                    tdDel.appendChild(del);
+                    tr.appendChild(tdDel);
+                }
                 tbody.appendChild(tr);
                 added++;
             }
@@ -187,11 +243,51 @@
             var left = rows.slice(shown).filter(matches).length;
             more.style.display = left > 0 ? '' : 'none';
             more.textContent = 'Show more (' + left + ' left)';
+            empty.style.display = rows.length ? 'none' : '';
+            if (add) {
+                var max = sec.section.maxRows;
+                add.disabled = !!max && rows.length >= max;
+                add.title = add.disabled ? 'This list holds at most ' + max + ' rows' : '';
+            }
         }
+
+        function moveRow(rec, dir) {
+            var from = rows.indexOf(rec), to = from + dir;
+            /* with a filter on, swap with the next matching row */
+            while (to >= 0 && to < rows.length && !matches(rows[to])) to += dir;
+            if (from === -1 || to < 0 || to >= rows.length) return;
+            rows.splice(from, 1);
+            rows.splice(to, 0, rec);
+            renumber(sec.section, rows);
+            draw(true, Math.max(shown, to + 1));
+            updateButtons();
+        }
+
+        function removeRow(rec) {
+            var at = rows.indexOf(rec);
+            if (at === -1) return;
+            var prefix = idx + ':r' + rid(rec) + ':';
+            Object.keys(state.errors).forEach(function (k) { if (k.indexOf(prefix) === 0) delete state.errors[k]; });
+            rows.splice(at, 1);
+            renumber(sec.section, rows);
+            draw(true, shown);
+            updateButtons();
+        }
+
+        if (add) add.addEventListener('click', function () {
+            var max = sec.section.maxRows;
+            if (max && rows.length >= max) return;
+            rows.push(newRecord(sec.section, rows));
+            query = '';
+            search.value = '';
+            draw(true, rows.length);
+            updateButtons();
+            var last = tbody.lastElementChild;
+            if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+        });
 
         more.addEventListener('click', function () { draw(false); });
         search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); draw(true); });
-        if (!rows.length) host.insertBefore(el('p', 'text-muted', 'No rows in this list.'), wrap);
         draw(true);
     }
 
@@ -214,7 +310,10 @@
                 panel.appendChild(box);
                 return;
             }
-            var sec = { section: section, original: clone(data), draft: clone(data) };
+            var sec = { section: section, original: clone(data), draft: clone(data), oldNumbers: new WeakMap() };
+            if (section.shape === 'array' && !section.noNumber) {
+                sec.draft.forEach(function (rec, i) { sec.oldNumbers.set(rec, sec.original[i].number != null ? sec.original[i].number : i + 1); });
+            }
             state.sections.push(sec);
             if (section.shape === 'array') renderArray(sec, idx, box); else renderObject(sec, idx, box);
             panel.appendChild(box);
@@ -255,16 +354,37 @@
         endEdit();
     }
 
+    /** { oldNumber: newNumber } for the rows that survive in a numbered list, or null. */
+    function renumberMap(sec) {
+        if (sec.section.shape !== 'array' || sec.section.noNumber) return null;
+        var map = {};
+        sec.draft.forEach(function (rec) {
+            var old = sec.oldNumbers.get(rec);
+            if (old != null) map[old] = rec.number;
+        });
+        return map;
+    }
+
     function save() {
         if (!state || Object.keys(state.errors).length) return;
         var cp = root.stateManager.getActiveCodeplug();
         var viewName = state.viewName;
+        var fixed = { remapped: 0, cleared: 0 };
         state.sections.forEach(function (s) {
             root.codeplugFile.setPath(cp, s.section.path, s.draft);
+            var map = renumberMap(s);
+            if (map && root.referenceFixer && root.referenceFixer.changes(map, s.original.length)) {
+                var r = root.referenceFixer.fix(cp, s.section.path, map, s.original.length);
+                fixed.remapped += r.remapped;
+                fixed.cleared += r.cleared;
+            }
         });
         endEdit();
         document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
-        if (root.cpsToast) root.cpsToast('success', 'Saved', 'Changes applied. Use File > Save to File to keep them.');
+        var note = fixed.remapped || fixed.cleared
+            ? ' Updated ' + fixed.remapped + ' reference' + (fixed.remapped === 1 ? '' : 's') + (fixed.cleared ? ' and cleared ' + fixed.cleared + ' that pointed at deleted rows' : '') + '.'
+            : '';
+        if (root.cpsToast) root.cpsToast('success', 'Saved', 'Changes applied.' + note + ' Use File > Save to File to keep them.');
         if (typeof root.loadView === 'function') root.loadView(viewName);
     }
 

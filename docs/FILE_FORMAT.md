@@ -62,3 +62,7 @@ All edits follow one flow, implemented once in `frontend/js/edit-ui.js`:
 - **Cancel** drops the copy and asks first when something changed. Leaving the view with unsaved edits asks too.
 
 This holds for the generic view editor, the channel list (including add, move and delete) and the single channel dialog. New edit flows should use `editUi` for the toolbar, messages and leave guard.
+
+## New codeplug
+
+File > New Codeplug creates an empty codeplug without a radio. It has the same groups as a codeplug read from a radio (`metadata`, `common_settings`, `digital`, `analog`, `other`). Every list starts empty and every setting starts at the first valid value of its field. It is loaded through the same state and storage as a radio read, so every edit view, Save to File and Open File work on it. The model defaults to AT-D878UV. Hot keys, analog quick calls, FM channels and the APRS lists have a fixed number of slots, so they start empty and cannot be added to yet.

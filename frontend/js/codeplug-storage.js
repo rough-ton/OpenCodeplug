@@ -285,7 +285,7 @@ class CodeplugStorage {
         const activeData = {
             type: 'current',
             timestamp: new Date().toISOString(),
-            source: source, // 'radio', 'file', 'manual', 'storage'
+            source: source, // 'radio', 'file', 'new', 'manual', 'storage'
             metadata: {
                 radioModel: codeplugData.metadata?.radio_model || 'Unknown',
                 channelCount: codeplugData.channels?.length || 0,

@@ -79,6 +79,11 @@
                   <i class="fa fa-upload m-r-xs"></i> Write (coming soon)
                 </a>
               </li>
+              <li>
+                <a href="#" onclick="newCodeplug(); return false;">
+                  <i class="fa fa-file-o m-r-xs"></i> New Codeplug
+                </a>
+              </li>
               <li id="menu-clear-codeplug" class="disabled">
                 <a href="#" onclick="clearCodeplug(); return false;">
                   <i class="fa fa-trash m-r-xs"></i> Clear
@@ -289,6 +294,7 @@
 <script src="./js/state-manager.js"></script>
 <script src="./js/codeplug-file.js"></script>
 <script src="./js/view-schemas.js"></script>
+<script src="./js/blank-codeplug.js"></script>
 <script src="./js/reference-fixer.js"></script>
 <script src="./js/edit-ui.js"></script>
 <script src="./js/view-editor.js"></script>
@@ -1210,6 +1216,19 @@ document.addEventListener('DOMContentLoaded', async function() {
       });
     };
     input.click();
+  };
+
+  // Start from an empty codeplug. No radio needed.
+  window.newCodeplug = function() {
+    if (!window.confirmDiscardChanges()) return;
+    if (window.stateManager.getActiveCodeplug() &&
+        !window.confirm('This replaces the codeplug that is open in the browser. Data read from a radio stays on the radio, but anything not saved to a file is lost.\n\nStart a new codeplug?')) return;
+    window.stateManager.setActiveCodeplug(window.blankCodeplug.createBlankCodeplug(), 'new').then(function() {
+      cpsToast('success', 'New Codeplug', 'Empty codeplug created. Add channels, zones and contacts, then use File > Save to File.');
+      loadView('channel');
+    }).catch(function(err) {
+      cpsToast('danger', 'Could not create codeplug', err.message);
+    });
   };
 
   // Warn before a radio read replaces unsaved edits

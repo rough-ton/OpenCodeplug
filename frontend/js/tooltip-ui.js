@@ -60,7 +60,7 @@
         b.tabIndex = 0;
         b.setAttribute('role', 'note');
         b.setAttribute('data-tip', text);
-        b.setAttribute('aria-label', (label ? label + ': ' : 'Help: ') + text);
+        b.setAttribute('aria-label', label ? 'Help for ' + label : 'Help');
         b.textContent = '?';
         return b;
     }
@@ -96,17 +96,23 @@
             s.fields.forEach(function (f) {
                 var key = norm(f.label);
                 var text = root.tooltips.describe(viewName, f);
-                if (text && !(key in map)) map[key] = { text: text, label: f.label };
+                if (!text) return;
+                if (!(key in map)) { map[key] = { text: text, label: f.label, plain: root.tooltips.describe(viewName, f, true) }; }
+                else if (map[key].text !== text) map[key].text = map[key].plain; /* same label, different limits: drop units and ranges */
             });
         });
         return map;
     }
 
     function decorate(container, map) {
-        container.querySelectorAll('th, label, dt, .control-label, td.text-muted').forEach(function (n) {
-            if (n.querySelector('.cps-help') || n.children.length > 1) return;
+        container.querySelectorAll('th, label, .control-label').forEach(function (n) {
+            if (n.querySelector('.cps-help') || (n.nextSibling && n.nextSibling.classList && n.nextSibling.classList.contains('cps-help')) || n.children.length > 1) return;
             var hit = map[norm(n.textContent)];
-            if (hit) n.appendChild(badge(hit.text, hit.label));
+            if (!hit) return;
+            var b = badge(hit.text, hit.label);
+            /* after a label, not inside it, so the badge is not part of the input's name */
+            if (n.tagName === 'LABEL' || n.classList.contains('control-label')) n.parentNode.insertBefore(b, n.nextSibling);
+            else n.appendChild(b);
         });
     }
 

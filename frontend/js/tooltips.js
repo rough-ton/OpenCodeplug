@@ -281,16 +281,17 @@
     });
 
     /** Returns the tooltip text for a field, or '' when there is none. Adds units and range from the schema. */
-    function describe(viewName, def) {
+    function describe(viewName, def, plain) {
         var base = TEXT[viewName + '.' + def.path] || TEXT[def.path];
         if (!base) return '';
+        if (plain) return base;
         var extra = [];
         var unit = /_ms$/.test(def.path) ? 'ms' : /_s$/.test(def.path) ? 's' : /_ft$/.test(def.path) ? 'ft' : /_mhz$/.test(def.path) ? 'MHz' : '';
         if (unit) extra.push('Unit: ' + unit + '.');
         if (def.min != null && def.max != null) extra.push('Valid range: ' + def.min + ' to ' + def.max + '.');
         if (def.kind === 'intor' && def.word) extra.push('"' + def.word + '" is also allowed.');
         if (def.kind === 'intnull') extra.push('Leave empty for none.');
-        if (def.maxLen && def.kind === 'text' && !def.readOnly && def.maxLen < 64) extra.push('Up to ' + def.maxLen + ' characters.');
+        if (def.maxLen && def.kind === 'text' && !def.readOnly && def.maxLen < 64 && !unit) extra.push('Up to ' + def.maxLen + ' characters.');
         return extra.length ? base + ' ' + extra.join(' ') : base;
     }
 

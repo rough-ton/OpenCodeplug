@@ -106,7 +106,8 @@ def get_ports():
         ports = radio.get_available_ports()
         return jsonify({'success': True, 'ports': ports})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'success': False, 'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/radio/connect', methods=['POST'])
 def connect_radio():
@@ -134,7 +135,8 @@ def connect_radio():
             }), 500
 
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'success': False, 'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/radio/disconnect', methods=['POST'])
 def disconnect_radio():
@@ -155,7 +157,8 @@ def disconnect_radio():
             }), 500
 
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'success': False, 'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/radio/status', methods=['GET'])
 def get_radio_status():
@@ -166,11 +169,14 @@ def get_radio_status():
             'status': radio.get_status()
         })
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'success': False, 'error': 'Request failed, see the server log'}), 500
 
 @app.route('/api/radio/send', methods=['POST'])
 def send_command():
-    """Send command to radio"""
+    """Send command to radio. Off unless ALLOW_RADIO_SEND=1, because it takes raw text from any client."""
+    if os.environ.get('ALLOW_RADIO_SEND') != '1':
+        return jsonify({'success': False, 'error': 'Raw radio commands are disabled'}), 403
     try:
         data = request.get_json()
         command = data.get('command')
@@ -189,7 +195,8 @@ def send_command():
         })
 
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        app.logger.exception('Request failed')
+        return jsonify({'success': False, 'error': 'Request failed, see the server log'}), 500
 
 if __name__ == '__main__':
     print("Starting Radio Serial Server...")

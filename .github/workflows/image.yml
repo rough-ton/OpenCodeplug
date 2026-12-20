@@ -67,6 +67,7 @@ jobs:
             exit 1
           fi
           sed -i "s/APP_VERSION = '${CURRENT}'/APP_VERSION = '${NEW}'/" frontend/js/version.js
+          grep -q "APP_VERSION = '${NEW}'" frontend/js/version.js || { echo "version.js was not updated." >&2; exit 1; }
           echo "new_version=${NEW}" >> "$GITHUB_OUTPUT"
           echo "Bumped ${CURRENT} to ${NEW}"
 

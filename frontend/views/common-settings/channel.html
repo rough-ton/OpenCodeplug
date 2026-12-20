@@ -8,6 +8,7 @@
         </h2>
       </div>
       <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <button type="button" id="channel-add" class="btn btn-primary btn-sm m-r-sm" style="display:none;">Add channel</button>
         <input type="text" id="channel-search" class="form-control cps-search"
                placeholder="Search channels…" aria-label="Search channels by name or frequency">
       </div>
@@ -28,11 +29,12 @@
               <th style="width:72px;">Power</th>
               <th>CTCSS/DCS Decode</th>
               <th>CTCSS/DCS Encode</th>
+              <th style="width:150px;"></th>
             </tr>
           </thead>
           <tbody id="channel-table-body">
             <tr id="channel-no-data">
-              <td colspan="8" class="text-center text-muted" style="padding:40px 0;">
+              <td colspan="9" class="text-center text-muted" style="padding:40px 0;">
                 <i class="fa fa-list fa-2x"></i>
                 <p class="m-t-sm">No channel data — read from radio first</p>
               </td>
@@ -668,13 +670,82 @@
   editForm.addEventListener('input', onFormEdit);
   editForm.addEventListener('change', onFormEdit);
 
+  /* ── add, move and delete channels ───────────────────────── */
+  var MAX_CHANNELS = 4000;
+
+  function rowButtons(idx) {
+    function b(act, label, text) {
+      return '<button type="button" class="btn btn-default btn-xs m-r-xs" data-row-act="' + act + '" data-idx="' + idx
+        + '" title="' + label + '" aria-label="' + label + '" ' + NO_OPEN + '>' + text + '</button>';
+    }
+    return b('up', 'Move up', '\u2191') + b('down', 'Move down', '\u2193') + b('del', 'Delete channel', 'Delete');
+  }
+
+  /* Renumbers 1..n, then repairs zones, scan lists, alarms and APRS that point at channel numbers. */
+  function applyChannelOrder(newList, oldNumbers) {
+    var cp = window.stateManager.getActiveCodeplug();
+    var total = allChannels.length;
+    var RF = window.referenceFixer;
+    newList.forEach(function (c, i) { c.number = i + 1; });
+    cp.common_settings.channels = newList;
+    var map = RF.orderMap(oldNumbers);
+    var fixed = RF.changes(map, total) ? RF.fix(cp, 'common_settings.channels', map, total) : { remapped: 0, cleared: 0 };
+    loadChannels(cp);
+    refreshTable();
+    document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
+    if (window.cpsToast && (fixed.remapped || fixed.cleared)) {
+      window.cpsToast('info', 'References updated', 'Updated ' + fixed.remapped + ' and cleared ' + fixed.cleared + ' channel references in zones, scan lists, alarms and APRS.');
+    }
+  }
+
+  function newChannel() {
+    var last = allChannels[allChannels.length - 1];
+    var ch = last ? JSON.parse(JSON.stringify(last)) : {
+      name: '', channel_type: 'A-Analog', rx_frequency: '146.00000', tx_frequency: '146.00000', transmit_power: 'High'
+    };
+    ch.name = 'New Channel';
+    return ch;
+  }
+
+  function moveOrDelete(act, idx) {
+    var cp = window.stateManager.getActiveCodeplug();
+    if (!cp || !allChannels[idx]) return;
+    var list = allChannels.slice();
+    var olds = list.map(function (c) { return c.number; });
+    if (act === 'del') {
+      if (!window.confirm('Delete channel ' + list[idx].number + ' (' + (list[idx].name || 'unnamed') + ')? References to it in zones, scan lists and alarms are cleared.')) return;
+      list.splice(idx, 1); olds.splice(idx, 1);
+    } else {
+      var to = idx + (act === 'up' ? -1 : 1);
+      if (to < 0 || to >= list.length) return;
+      var c = list.splice(idx, 1)[0], o = olds.splice(idx, 1)[0];
+      list.splice(to, 0, c); olds.splice(to, 0, o);
+    }
+    applyChannelOrder(list, olds);
+  }
+
+  document.getElementById('channel-table-body').addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-row-act]');
+    if (btn) moveOrDelete(btn.getAttribute('data-row-act'), parseInt(btn.getAttribute('data-idx'), 10));
+  }, true); /* capture: the buttons stop clicks from reaching the row, which would open the dialog */
+
+  var addBtn = document.getElementById('channel-add');
+  addBtn.addEventListener('click', function () {
+    if (allChannels.length >= MAX_CHANNELS) return;
+    var list = allChannels.concat([newChannel()]);
+    var olds = allChannels.map(function (c) { return c.number; }).concat([null]);
+    applyChannelOrder(list, olds);
+    var rows = document.querySelectorAll('#channel-table-body tr');
+    if (rows.length) rows[rows.length - 1].scrollIntoView({ block: 'nearest' });
+  });
+
   /* ── table render ─────────────────────────────────────────── */
   function renderTable(channels) {
     var tbody = document.getElementById('channel-table-body');
     if (!tbody) return;
 
     if (!channels || channels.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8"><div class="cps-empty-state">'
+      tbody.innerHTML = '<tr><td colspan="9"><div class="cps-empty-state">'
         + '<i class="fas fa-list-ul cps-empty-icon"></i>'
         + '<h4>No Channels Found</h4>'
         + '<p>Use <strong>File → Read From Radio</strong> to load channels.</p>'
@@ -697,6 +768,7 @@
         + '<td>' + tableControl(idx, 'transmit_power', ch.transmit_power || ch.power) + '</td>'
         + '<td>' + toneControl(idx, 'analog.ctcss_dcs_decode', ch) + '</td>'
         + '<td>' + toneControl(idx, 'analog.ctcss_dcs_encode', ch) + '</td>'
+        + '<td style="white-space:nowrap;">' + rowButtons(idx) + '</td>'
         + '</tr>';
     }
     tbody.innerHTML = html;
@@ -715,6 +787,8 @@
       badge.style.display = channels.length ? '' : 'none';
     }
     renderTable(channels);
+    addBtn.style.display = '';
+    addBtn.disabled = channels.length >= MAX_CHANNELS;
   }
 
   /* search */

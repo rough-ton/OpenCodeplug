@@ -842,7 +842,7 @@
           + '</tr>';
         continue;
       }
-      html += '<tr data-idx="' + idx + '">'
+      html += '<tr style="cursor:pointer;" data-idx="' + idx + '" onclick="openChannelDetail(' + idx + ')">'
         + '<td>' + num + '</td>'
         + '<td>' + tableControl(idx, 'name', ch.name) + '</td>'
         + '<td>' + tableControl(idx, 'rx_frequency', ch.rx_frequency, true) + '</td>'

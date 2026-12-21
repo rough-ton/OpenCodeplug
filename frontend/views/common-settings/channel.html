@@ -114,24 +114,21 @@
     </div>
 
     <!-- Body -->
-    <div style="padding:16px 24px;">
-      <div class="row">
+    <div style="padding:12px 24px 16px;">
+      <ul class="nav nav-tabs ch-tabs" role="tablist" data-ch-tabs="view">
+        <li class="active" role="presentation"><a href="#" role="tab" data-ch-tab="view-general">General</a></li>
+        <li role="presentation"><a href="#" role="tab" data-ch-tab="view-digital">Digital</a></li>
+        <li role="presentation"><a href="#" role="tab" data-ch-tab="view-analog">Analog</a></li>
+      </ul>
+      <div style="padding-top:14px;">
 
         <!-- General -->
-        <div class="col-md-6" style="padding-right:12px;">
-          <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px;
-            color:var(--color-text-secondary); margin-bottom:8px; padding-bottom:6px; border-bottom:2px solid var(--color-surface-border);">
-            General
-          </div>
+        <div data-ch-pane="view-general">
           <table class="table table-condensed m-n" style="font-size:13px;" id="gen-fields"></table>
         </div>
 
         <!-- Digital -->
-        <div class="col-md-6" style="padding-left:12px; border-left:1px solid var(--color-surface-border);">
-          <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px;
-            color:#23b7e5; margin-bottom:8px; padding-bottom:6px; border-bottom:2px solid #23b7e5;">
-            Digital
-          </div>
+        <div data-ch-pane="view-digital" style="display:none;">
           <table class="table table-condensed m-n" style="font-size:13px;" id="dig-fields"></table>
           <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--color-surface-border);
             display:flex; flex-wrap:wrap; gap:5px;">
@@ -149,14 +146,8 @@
           </div>
         </div>
 
-      </div>
-
-      <!-- Analog -->
-      <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--color-surface-border);">
-        <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px;
-          color:#27c24c; margin-bottom:8px; padding-bottom:6px; border-bottom:2px solid #27c24c;">
-          Analog
-        </div>
+        <!-- Analog -->
+        <div data-ch-pane="view-analog" style="display:none;">
         <div class="row">
           <div class="col-md-8">
             <table class="table table-condensed m-n" style="font-size:13px;" id="ana-fields"></table>
@@ -186,6 +177,7 @@
               </table>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>
@@ -426,12 +418,30 @@
     return frow(label, value);
   }
 
+  /* tabs: one handler for the view body and the edit form */
+  function selectChTab(root, name) {
+    root.querySelectorAll('[data-ch-tab]').forEach(function (a) {
+      a.parentNode.classList.toggle('active', a.getAttribute('data-ch-tab') === name);
+      a.setAttribute('aria-selected', a.getAttribute('data-ch-tab') === name ? 'true' : 'false');
+    });
+    root.querySelectorAll('[data-ch-pane]').forEach(function (p) {
+      p.style.display = p.getAttribute('data-ch-pane') === name ? '' : 'none';
+    });
+  }
+  document.getElementById('ch-detail-overlay').addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('[data-ch-tab]') : null;
+    if (!a) return;
+    e.preventDefault();
+    selectChTab(a.closest('#ch-view-body') || document.getElementById('ch-edit-form'), a.getAttribute('data-ch-tab'));
+  });
+
   window.openChannelDetail = function(idx) {
     currentIdx = idx;
     var ch = allChannels[idx];
     if (!ch) return;
     setEditMode(false);
     populateDetail(ch);
+    selectChTab(document.getElementById('ch-view-body'), 'view-general');
     var overlay = document.getElementById('ch-detail-overlay');
     overlay.style.display = 'flex';
     document.body.style.overflow = 'hidden';
@@ -586,10 +596,23 @@
   function renderEditForm() {
     var html = '<p class="text-muted" style="font-size:12px;">Channel #' + esc(String(draft.number))
       + ' (the channel number cannot be changed). Fields marked (number) are list positions, blank means none.</p>';
+    var TAB_GROUPS = ['general', 'digital', 'analog'];
+    var tabsStarted = false;
     GROUPS.forEach(function (g) {
-      html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px; margin:14px 0 8px;'
-        + ' padding-bottom:6px; border-bottom:2px solid var(--color-surface-border);">' + g[1] + '</div>'
-        + '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px 16px;">';
+      var isTab = TAB_GROUPS.indexOf(g[0]) >= 0;
+      if (isTab && !tabsStarted) {
+        tabsStarted = true;
+        html += '<ul class="nav nav-tabs ch-tabs" role="tablist" data-ch-tabs="edit" style="margin-top:14px;">';
+        TAB_GROUPS.forEach(function (t, i) {
+          html += '<li role="presentation"' + (i === 0 ? ' class="active"' : '') + '><a href="#" role="tab" data-ch-tab="edit-' + t + '">'
+            + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</a></li>';
+        });
+        html += '</ul>';
+      }
+      if (isTab) html += '<div data-ch-pane="edit-' + g[0] + '" style="padding-top:14px;' + (g[0] === 'general' ? '' : ' display:none;') + '">';
+      else html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px; margin:14px 0 8px;'
+        + ' padding-bottom:6px; border-bottom:2px solid var(--color-surface-border);">' + g[1] + '</div>';
+      html += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px 16px;">';
       CF.CHANNEL_FIELDS.filter(function (d) { return d.group === g[0]; }).forEach(function (def) {
         var attrs = 'data-path="' + def.path + '" aria-label="' + esc(def.label) + '"';
         var v = CF.getPath(draft, def.path);
@@ -603,6 +626,7 @@
         }
       });
       html += '</div>';
+      if (isTab) html += '</div>';
     });
     document.getElementById('ch-edit-form').innerHTML = html;
   }

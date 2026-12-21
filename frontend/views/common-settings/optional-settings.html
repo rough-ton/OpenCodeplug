@@ -135,13 +135,18 @@
       row('Power-On Interface',   s.power_on_interface) +
       row('Time Display',         s.time_display) +
       row('Separate Display',     s.separate_display) +
-      row('Time Zone',            s.time_zone)
+      row('Time Zone',            s.time_zone) +
+      row('Call Display Mode',    s.call_display_mode) +
+      row('Call Sign Color',      s.call_sign_color) +
+      row('Show Current Contact', s.show_current_contact) +
+      row('Show Last Heard Name', s.show_last_heard) +
+      row('Channel Switching Last Caller', s.keep_last_caller)
     );
 
     fill('os-audio',
       row('Key Tone',             s.key_tone) +
       row('Call Alert',           s.call_alert) +
-      row('Call Tone',            s.call_tone) +
+      row('Talk Permit',          s.call_tone) +
       row('SMS Alert',            s.sms_alert) +
       row('Idle Channel Tone',    s.idle_channel_tone) +
       row('Startup Sound',        s.startup_sound) +
@@ -151,6 +156,7 @@
       row('Max Volume',           s.max_volume) +
       row('Max Headphone Vol',    s.max_headphone_vol) +
       row('Volume Change Prompt', s.volume_change_prompt) +
+      row('Key Tone Volume Level', s.key_tone_level) +
       row('VOX Level',            s.vox_level) +
       row('VOX Delay',            s.vox_delay) +
       row('VOX Detection',        s.vox_detection) +
@@ -175,6 +181,9 @@
       row('GPS',              s.gps) +
       row('GPS Mode',         s.gps_mode) +
       row('Get GPS',          s.get_gps) +
+      row('Ranging Interval', s.ranging_interval) +
+      row('Ranging Display',  s.ranging_display) +
+      row('GPS Template Information', s.gps_template) +
       row('Remote Stun/Kill', s.remote_stun_kill) +
       row('Remote Monitor',   s.remote_monitor) +
       row('Man Down',         s.man_down) +
@@ -183,6 +192,10 @@
 
     fill('os-radio',
       row('Key Lock',          s.key_lock) +
+      row('Knob Lock',         s.knob_lock) +
+      row('Keyboard Lock',     s.keyboard_lock) +
+      row('Side Key Lock',     s.side_key_lock) +
+      row('Profession Lock Key', s.profession_lock) +
       row('Auto Shutdown',     s.auto_shutdown) +
       row('TOT',               s.tot) +
       row('Language',          s.language) +
@@ -200,6 +213,7 @@
       row('Squelch A',         s.squelch_a) +
       row('Squelch B',         s.squelch_b) +
       row('Record Function',   s.record_function) +
+      row('Record Delay',      s.record_delay) +
       row('DTMF TX Time',      s.dtmf_tx_time) +
       row('Menu Exit Time',    s.menu_exit_time)
     );
@@ -215,6 +229,7 @@
       row('Analog Call Hold',      s.analog_call_hold) +
       row('Call Maintained',       s.call_maintained) +
       row('Filter Own ID',         s.filter_own_id) +
+      row('SMS Format',            s.sms_format) +
       row('Digi Call Reset Tone',  s.digi_call_reset_tone) +
       row('STE Type',              s.ste_type) +
       row('STE No Signal',         s.ste_no_signal) +
@@ -243,7 +258,10 @@
       row('Default Startup Ch', s.default_startup_ch) +
       row('Startup Zone A',     s.startup_zone_a) +
       row('Startup Zone B',     s.startup_zone_b) +
-      row('Priority Zone A',    s.priority_zone_a)
+      row('Startup Channel A',  s.startup_channel_a) +
+      row('Startup Channel B',  s.startup_channel_b) +
+      row('Priority Zone A',    s.priority_zone_a) +
+      row('Priority Zone B',    s.priority_zone_b)
     );
   }
 

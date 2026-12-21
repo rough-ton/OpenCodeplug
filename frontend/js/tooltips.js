@@ -332,6 +332,27 @@
     /** Tooltip text for a channel dialog field path, or ''. */
     function describeChannel(path) { return CHANNEL[path] || ''; }
 
+    /* Optional settings added from the Programming Guide step 8. */
+    TEXT['optional-settings.call_tone'] = 'Talk permit tone. Off, or a beep when the channel is free to transmit on: Digital, Analog, or both.';
+    TEXT['optional-settings.call_display_mode'] = 'Shows the caller by Name or by Call Sign as the main display.';
+    TEXT['optional-settings.call_sign_color'] = 'Color used to draw the caller call sign on the screen.';
+    TEXT['optional-settings.show_current_contact'] = 'Shows the current contact (talkgroup) on the main screen.';
+    TEXT['optional-settings.show_last_heard'] = 'Shows the name of the last heard station while you transmit.';
+    TEXT['optional-settings.keep_last_caller'] = 'Keeps the last caller name on screen when you switch channel.';
+    TEXT['optional-settings.key_tone_level'] = 'Key tone volume. Adjustable follows the volume knob.';
+    TEXT['optional-settings.knob_lock'] = 'Locks the knobs when the radio is locked.';
+    TEXT['optional-settings.keyboard_lock'] = 'Locks the keypad when the radio is locked.';
+    TEXT['optional-settings.side_key_lock'] = 'Locks the side keys (PF1 to P2) when the radio is locked.';
+    TEXT['optional-settings.profession_lock'] = 'Forces the lock to hold when all other locks are on, so it cannot be undone by a key press.';
+    TEXT['optional-settings.ranging_interval'] = 'How often the radio checks the received GPS position, 5 to 255 seconds.';
+    TEXT['optional-settings.ranging_display'] = 'Unit used to show the distance to the caller: Meters or Feet.';
+    TEXT['optional-settings.gps_template'] = 'Adds the GPS information message (usually your callsign) to the GPS data the radio sends.';
+    TEXT['optional-settings.record_delay'] = 'Ignores recordings shorter than this, so short transmissions are not saved. 0 to 5 seconds.';
+    TEXT['optional-settings.sms_format'] = 'Format used for SMS messages. Motorola (M) or Hytera (H) must match the other radios.';
+    TEXT['optional-settings.startup_channel_a'] = 'Channel in Startup zone A that the radio starts on, or VFO.';
+    TEXT['optional-settings.startup_channel_b'] = 'Channel in Startup zone B that the radio starts on, or VFO.';
+    TEXT['optional-settings.priority_zone_b'] = 'Zone that is the priority zone for channel B. Off for none.';
+
     var KEY_ACTIONS = {
         pf1: 'PF1', pf2: 'PF2', pf3: 'PF3', p1: 'P1', p2: 'P2'
     };

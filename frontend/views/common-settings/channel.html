@@ -499,7 +499,7 @@
     var mode = t.mode || 'Off';
     var base = 'data-idx="' + idx + '" data-path="' + path + '" ' + (extraAttrs === undefined ? NO_OPEN : extraAttrs);
     return '<div style="display:flex; gap:4px;">'
-      + '<select class="form-control input-sm" style="width:84px; flex:none;" data-part="mode" aria-label="mode" ' + base + '>'
+      + '<select class="form-control input-sm" style="width:64px; flex:none;" data-part="mode" aria-label="mode" ' + base + '>'
       + TONE_MODES.map(function (m) { return '<option' + (m === mode ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>'
       + '<input type="text" class="form-control input-sm cps-mono" style="flex:1; min-width:0;" data-part="text" aria-label="tone" '
       + base + (mode === 'Off' ? ' disabled' : '') + ' value="' + esc(CF.toneText(t)) + '"></div>';
@@ -693,7 +693,7 @@
       return '<button type="button" class="btn btn-default btn-xs m-r-xs" data-row-act="' + act + '" data-idx="' + idx
         + '" title="' + label + '" aria-label="' + label + '" ' + NO_OPEN + '>' + text + '</button>';
     }
-    return b('up', 'Move up', '\u2191') + b('down', 'Move down', '\u2193') + b('del', 'Delete channel', 'Delete');
+    return b('up', 'Move up', '\u2191') + b('down', 'Move down', '\u2193') + b('del', 'Delete channel', '\u2715');
   }
 
   function setListEditUi(on) {

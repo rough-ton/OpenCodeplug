@@ -461,32 +461,33 @@ th[data-sort]:hover {
   font-size-adjust: 0.48;
 }
 
-/* Channel table: fixed column widths and one cell padding, so spacing is even and every
-   control has room for its text. The wrapper scrolls sideways on narrow screens. */
+/* Channel table: fixed column widths and one cell padding, so spacing is even and each
+   column fits its longest value (Type D-Digital, Power Turbo, 16 character names, 9 character frequencies). */
 #channels-table {
   table-layout: fixed;
   width: 100%;
-  min-width: 1240px;
 }
 #channels-table > thead > tr > th,
 #channels-table > tbody > tr > td {
-  padding: 6px 8px;
+  padding: 4px 6px;
   vertical-align: middle;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#channels-table .form-control { padding-left: 8px; padding-right: 8px; }
-#channels-table select.form-control { padding-right: 4px; }
-#channels-table th:nth-child(1) { width: 56px; }
-#channels-table th:nth-child(2) { width: 180px; }
+#channels-table > thead > tr > th { white-space: normal; line-height: 1.2; }
+#channels-table .form-control { padding-left: 6px; padding-right: 6px; }
+#channels-table select.form-control { padding-right: 2px; }
+#channels-table input[data-part=text] { padding-left: 4px; padding-right: 4px; }
+#channels-table th:nth-child(1) { width: 44px; }
+#channels-table th:nth-child(2) { width: 150px; }
 #channels-table th:nth-child(3),
-#channels-table th:nth-child(4) { width: 120px; }
-#channels-table th:nth-child(5) { width: 130px; }
-#channels-table th:nth-child(6) { width: 100px; }
+#channels-table th:nth-child(4) { width: 108px; }
+#channels-table th:nth-child(5) { width: 110px; }
+#channels-table th:nth-child(6) { width: 88px; }
 #channels-table th:nth-child(7),
-#channels-table th:nth-child(8) { width: 190px; }
-#channels-table th:nth-child(9) { width: 170px; }
+#channels-table th:nth-child(8) { width: 136px; }
+#channels-table th:nth-child(9) { width: 100px; }
 
 /* ── 12. Version Badge Tooltip ───────────────────────────────── */
 .cps-version-badge {

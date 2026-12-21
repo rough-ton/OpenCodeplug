@@ -9,7 +9,6 @@
         </h2>
       </div>
       <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
-        <button type="button" id="channel-wizard-btn" class="btn btn-default btn-sm m-r-sm">Channel wizard</button>
         <button type="button" id="channel-add" class="btn btn-default btn-sm m-r-sm" style="display:none;">Add channel</button>
         <span id="channel-edit-btn-host" class="m-r-sm"></span>
         <input type="text" id="channel-search" class="form-control cps-search"
@@ -1019,8 +1018,7 @@
   (function () {
     var W = window.channelWizard, D = window.standardChannelSets;
     var panel = document.getElementById('channel-wizard');
-    var btn = document.getElementById('channel-wizard-btn');
-    if (!W || !D || !panel || !btn) { if (btn) btn.style.display = 'none'; return; }
+    if (!W || !D || !panel) return;
     function box(id, value, text, note) {
       var l = document.createElement('label');
       l.className = 'checkbox-inline m-r';
@@ -1045,7 +1043,7 @@
       var r = document.getElementById('channel-wizard-review');
       r.textContent = msg; r.className = 'm-t-sm ' + (cls || '');
     }
-    btn.addEventListener('click', function () { panel.style.display = panel.style.display === 'none' ? '' : 'none'; });
+    if (window.openWizardOnLoad) { window.openWizardOnLoad = false; panel.style.display = ''; }
     document.getElementById('channel-wizard-close').addEventListener('click', function () { panel.style.display = 'none'; });
     document.getElementById('channel-wizard-add').addEventListener('click', function () {
       var cp = window.stateManager && window.stateManager.getActiveCodeplug();

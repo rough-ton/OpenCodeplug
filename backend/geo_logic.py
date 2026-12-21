@@ -102,3 +102,86 @@ def parse_geocode(raw):
         except (KeyError, TypeError, ValueError):
             continue
     return out
+
+
+US_FIPS = {
+    "AL": "01", "AK": "02", "AZ": "04", "AR": "05", "CA": "06", "CO": "08", "CT": "09", "DE": "10", "DC": "11",
+    "FL": "12", "GA": "13", "HI": "15", "ID": "16", "IL": "17", "IN": "18", "IA": "19", "KS": "20", "KY": "21",
+    "LA": "22", "ME": "23", "MD": "24", "MA": "25", "MI": "26", "MN": "27", "MS": "28", "MO": "29", "MT": "30",
+    "NE": "31", "NV": "32", "NH": "33", "NJ": "34", "NM": "35", "NY": "36", "NC": "37", "ND": "38", "OH": "39",
+    "OK": "40", "OR": "41", "PA": "42", "RI": "44", "SC": "45", "SD": "46", "TN": "47", "TX": "48", "UT": "49",
+    "VT": "50", "VA": "51", "WA": "53", "WV": "54", "WI": "55", "WY": "56",
+}
+REPEATER_MODES = ("analog", "DMR")
+
+
+def repeater_query(country_code, iso_region, country_name):
+    """RepeaterBook query parameters for a place: a state_id (FIPS) in the US, the country elsewhere."""
+    if (country_code or "").lower() == "us":
+        fips = US_FIPS.get((iso_region or "").split("-")[-1].upper())
+        if not fips:
+            raise ValueError("The US state could not be worked out for this location")
+        return {"state_id": fips}
+    if not country_name:
+        raise ValueError("The country could not be worked out for this location")
+    return {"country": country_name}
+
+
+def _num(row, *names):
+    for n in names:
+        v = row.get(n)
+        try:
+            if v not in (None, ""):
+                return float(v)
+        except (TypeError, ValueError):
+            pass
+    return None
+
+
+def _yes(row, *names):
+    return any(str(row.get(n, "")).strip().lower() in ("yes", "true", "1") for n in names)
+
+
+def find_repeaters(rows, lat, lon, radius, mode):
+    """Repeaters within `radius` km, nearest first, from RepeaterBook export rows.
+
+    mode is 'analog' or 'DMR'. Off-air repeaters are skipped. Rows with no coordinates and repeaters
+    whose frequencies the radio cannot use are counted, not listed. Key names follow RepeaterBook's
+    field labels and are looked up leniently.
+    """
+    check_coordinates(lat, lon)
+    if mode not in REPEATER_MODES:
+        raise ValueError("mode must be analog or DMR")
+    out, no_loc, out_of_range = [], 0, 0
+    for row in rows if isinstance(rows, list) else []:
+        if "off" in str(row.get("Operational Status", "")).lower():
+            continue
+        is_dmr = _yes(row, "DMR", "DMR Capable")
+        if mode == "DMR" and not is_dmr:
+            continue
+        if mode == "analog" and not _yes(row, "FM Analog", "Analog Capable"):
+            continue
+        out_f, in_f = _num(row, "Frequency"), _num(row, "Input Freq", "Input Frequency")
+        if out_f is None:
+            continue
+        if in_f is None:
+            in_f = out_f
+        rlat, rlon = _num(row, "Lat", "Latitude"), _num(row, "Long", "Lng", "Longitude")
+        if rlat is None or rlon is None:
+            no_loc += 1
+            continue
+        d = distance_km(lat, lon, rlat, rlon)
+        if d > radius:
+            continue
+        if not (in_radio_range(out_f) and in_radio_range(in_f)):
+            out_of_range += 1
+            continue
+        cc = _num(row, "DMR Color Code")
+        out.append({
+            "callsign": str(row.get("Callsign", "")), "city": str(row.get("Nearest City", "")),
+            "frequency_mhz": out_f, "input_mhz": in_f, "tone": str(row.get("PL", "") or ""),
+            "color_code": int(cc) if cc is not None and 0 <= cc <= 15 else None,
+            "distance_km": round(d, 1), "lat": rlat, "lon": rlon,
+        })
+    out.sort(key=lambda r: r["distance_km"])
+    return {"repeaters": out, "omitted_no_location": no_loc, "omitted_out_of_range": out_of_range}

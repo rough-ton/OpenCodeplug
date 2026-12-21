@@ -105,3 +105,53 @@ class Geocode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+RB = [
+    {"Callsign": "W7AAA", "Frequency": "146.960000", "Input Freq": "146.360000", "PL": "100.0", "Nearest City": "Seattle",
+     "Lat": "47.6", "Long": "-122.3", "Operational Status": "On-air", "FM Analog": "Yes", "DMR": "No"},
+    {"Callsign": "W7BBB", "Frequency": "444.100", "Input Freq": "449.100", "PL": "", "Nearest City": "Tacoma",
+     "Lat": "47.25", "Long": "-122.44", "Operational Status": "On-air", "FM Analog": "No", "DMR": "Yes",
+     "DMR Color Code": "1"},
+    {"Callsign": "W7OFF", "Frequency": "147.000", "Input Freq": "147.600", "Lat": "47.6", "Long": "-122.3", "Operational Status": "Off-air"},
+    {"Callsign": "W7FAR", "Frequency": "147.000", "Input Freq": "147.600", "Lat": "40.0", "Long": "-100.0", "Operational Status": "On-air", "FM Analog": "Yes"},
+    {"Callsign": "W7NOLOC", "Frequency": "147.000", "Input Freq": "147.600", "Operational Status": "On-air", "FM Analog": "Yes"},
+    {"Callsign": "W7HF", "Frequency": "29.6", "Input Freq": "29.5", "Lat": "47.6", "Long": "-122.3", "Operational Status": "On-air", "FM Analog": "Yes"},
+]
+
+
+class Repeaters(unittest.TestCase):
+    def test_analog_within_radius_sorted(self):
+        res = g.find_repeaters(RB, 47.6, -122.3, 100, "analog")
+        self.assertEqual([r["callsign"] for r in res["repeaters"]], ["W7AAA"])
+        r = res["repeaters"][0]
+        self.assertEqual((r["frequency_mhz"], r["input_mhz"], r["tone"]), (146.96, 146.36, "100.0"))
+
+    def test_dmr(self):
+        res = g.find_repeaters(RB, 47.6, -122.3, 100, "DMR")
+        self.assertEqual([r["callsign"] for r in res["repeaters"]], ["W7BBB"])
+        self.assertEqual(res["repeaters"][0]["color_code"], 1)
+
+    def test_skips_off_air_no_location_and_out_of_range(self):
+        res = g.find_repeaters(RB, 47.6, -122.3, 5000, "analog")
+        calls = [r["callsign"] for r in res["repeaters"]]
+        self.assertNotIn("W7OFF", calls)
+        self.assertNotIn("W7NOLOC", calls)
+        self.assertNotIn("W7HF", calls)
+        self.assertEqual(res["omitted_out_of_range"], 1)
+        self.assertEqual(res["omitted_no_location"], 1)
+
+    def test_unknown_mode(self):
+        with self.assertRaises(ValueError):
+            g.find_repeaters(RB, 47.6, -122.3, 10, "p25")
+
+    def test_query_us_state_uses_fips(self):
+        self.assertEqual(g.repeater_query("us", "US-WA", "United States"), {"state_id": "53"})
+        self.assertEqual(g.repeater_query("us", "US-DC", "United States"), {"state_id": "11"})
+
+    def test_query_other_country_uses_country_name(self):
+        self.assertEqual(g.repeater_query("ca", "CA-BC", "Canada"), {"country": "Canada"})
+
+    def test_query_us_unknown_region_fails(self):
+        with self.assertRaises(ValueError):
+            g.repeater_query("us", "US-ZZ", "United States")

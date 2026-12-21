@@ -41,8 +41,12 @@
       <div class="m-b-sm">
         <label class="checkbox-inline"><input type="checkbox" id="wz-type-airports" checked> Airports</label>
         <label class="checkbox-inline text-muted" title="Not available yet"><input type="checkbox" disabled> Licensed sites</label>
-        <label class="checkbox-inline text-muted" title="Not available yet"><input type="checkbox" disabled> Amateur repeaters</label>
-        <label class="checkbox-inline text-muted" title="Not available yet"><input type="checkbox" disabled> DMR repeaters</label>
+        <label class="checkbox-inline"><input type="checkbox" id="wz-type-analog"> Amateur repeaters</label>
+        <label class="checkbox-inline"><input type="checkbox" id="wz-type-dmr"> DMR repeaters</label>
+      </div>
+      <div id="wz-token-row" class="form-inline m-b-sm" style="display:none;">
+        <input type="password" id="wz-token" class="form-control input-sm" style="width:300px;" autocomplete="off" placeholder="RepeaterBook app token (rbuapp_...)" aria-label="RepeaterBook app token">
+        <span class="text-muted"> Create your own at repeaterbook.com/user/api_apps.php. Kept for this browser session only. Data courtesy of RepeaterBook.com.</span>
       </div>
       <button type="button" id="wz-search" class="btn btn-default btn-sm">Search</button>
       <p id="wz-status" class="m-t-sm" aria-live="polite"></p>
@@ -1128,18 +1132,69 @@
       $('wz-add-results').style.display = rows ? '' : 'none';
       return { rows: rows, omitted: omitted };
     }
+    function showToken() {
+      $('wz-token-row').style.display = $('wz-type-analog').checked || $('wz-type-dmr').checked ? '' : 'none';
+    }
+    $('wz-type-analog').addEventListener('change', showToken);
+    $('wz-type-dmr').addEventListener('change', showToken);
+    try { $('wz-token').value = sessionStorage.getItem('wzRbToken') || ''; } catch (e) { /* storage blocked */ }
+    function drawRepeaters(list, unit, mode, host) {
+      var title = document.createElement('h5'); title.className = 'm-t'; title.textContent = mode === 'DMR' ? 'DMR repeaters' : 'Amateur repeaters';
+      host.appendChild(title);
+      list.forEach(function (r) {
+        var l = document.createElement('label'); l.className = 'checkbox m-l'; l.style.display = 'block';
+        var c = document.createElement('input'); c.type = 'checkbox'; c.className = 'wz-pick'; c.dataset.kind = 'repeater';
+        c.dataset.mode = mode; c.dataset.callsign = r.callsign; c.dataset.mhz = r.frequency_mhz; c.dataset.input = r.input_mhz;
+        c.dataset.tone = r.tone || ''; c.dataset.cc = r.color_code == null ? '' : r.color_code;
+        l.appendChild(c);
+        l.appendChild(document.createTextNode(' ' + r.callsign + ' ' + r.frequency_mhz.toFixed(4) + ' MHz (in ' + r.input_mhz.toFixed(4) + ')'
+          + (mode === 'DMR' ? (r.color_code == null ? '' : ' CC' + r.color_code) : (r.tone ? ' ' + r.tone + ' Hz' : ''))
+          + ' ' + r.city + ', ' + W.formatDistance(r.distance_km, unit)));
+        host.appendChild(l);
+      });
+      return list.length;
+    }
     $('wz-search').addEventListener('click', function () {
-      if (!$('wz-type-airports').checked) return status('Pick at least one search type.', 'text-danger');
+      var wantAir = $('wz-type-airports').checked, modes = [];
+      if ($('wz-type-analog').checked) modes.push('analog');
+      if ($('wz-type-dmr').checked) modes.push('DMR');
+      if (!wantAir && !modes.length) return status('Pick at least one search type.', 'text-danger');
       var unit = $('wz-unit').value, radius = parseFloat($('wz-radius').value);
       if (!(radius > 0)) return status('Enter a radius above 0.', 'text-danger');
+      var token = $('wz-token').value.trim();
+      if (modes.length) {
+        if (token.indexOf('rbuapp_') !== 0) return status('Paste your RepeaterBook app token (it starts with rbuapp_).', 'text-danger');
+        try { sessionStorage.setItem('wzRbToken', token); } catch (e) { /* storage blocked */ }
+      }
       $('wz-results').textContent = ''; $('wz-add-results').style.display = 'none';
       status('Searching...');
+      var notes = [], total = 0, host = $('wz-results');
       locate().then(function (loc) {
-        return getJson('/api/geo/airports?lat=' + loc.lat + '&lon=' + loc.lon + '&radius=' + radius + '&unit=' + unit).then(function (b) {
-          var d = drawResults(b.airports, unit, b.omitted_out_of_range);
-          var where = loc.name ? ' near ' + loc.name : '';
-          if (!d.rows) status('No airport frequencies the radio can receive within ' + radius + ' ' + unit + where + '. ' + b.omitted_out_of_range + ' frequencies outside 136-174 and 400-480 MHz were left out.', 'text-warning');
-          else status(d.rows + ' frequencies found' + where + '. ' + b.omitted_out_of_range + ' outside the radio range were left out. Airband voice is AM and this radio is FM, so these are added receive only.', 'text-muted');
+        var where = loc.name ? ' near ' + loc.name : '';
+        var q = 'lat=' + loc.lat + '&lon=' + loc.lon + '&radius=' + radius + '&unit=' + unit;
+        var chain = Promise.resolve();
+        if (wantAir) chain = chain.then(function () {
+          return getJson('/api/geo/airports?' + q).then(function (b) {
+            var d = drawResults(b.airports, unit, b.omitted_out_of_range);
+            total += d.rows;
+            notes.push('Airports: ' + d.rows + ' usable frequencies, ' + b.omitted_out_of_range + ' outside the radio range left out (airband is AM, added receive only).');
+          });
+        });
+        modes.forEach(function (m) {
+          chain = chain.then(function () {
+            return fetch('/api/geo/repeaters?' + q + '&mode=' + m, { headers: { 'X-RB-App-Token': token } }).then(function (r) {
+              return r.json().catch(function () { return {}; }).then(function (b) {
+                if (!r.ok) throw new Error(b.error || 'The repeater search failed (' + r.status + ').');
+                var n = drawRepeaters(b.repeaters, unit, m, host); total += n;
+                notes.push((m === 'DMR' ? 'DMR' : 'Amateur') + ' repeaters: ' + n + ' found, ' + b.omitted_no_location + ' without a location and '
+                  + b.omitted_out_of_range + ' outside the radio range left out.');
+              });
+            });
+          });
+        });
+        return chain.then(function () {
+          $('wz-add-results').style.display = total ? '' : 'none';
+          status((total ? total + ' results' : 'No results') + where + '. ' + notes.join(' ') + (modes.length ? ' Data courtesy of RepeaterBook.com.' : ''), total ? 'text-muted' : 'text-warning');
         });
       }).catch(function (e) { status(e.message, 'text-danger'); });
     });
@@ -1147,17 +1202,24 @@
       var cp = window.stateManager && window.stateManager.getActiveCodeplug();
       if (!cp) return status('Open or create a codeplug first.', 'text-danger');
       if (listEditing) return status('Save or cancel the channel list edit first.', 'text-danger');
-      var picks = Array.prototype.map.call($('wz-results').querySelectorAll('.wz-pick:checked'), function (c) {
-        return { ident: c.dataset.ident, type: c.dataset.type, frequency_mhz: Number(c.dataset.mhz) };
+      var airports = [], reps = [];
+      Array.prototype.forEach.call($('wz-results').querySelectorAll('.wz-pick:checked'), function (c) {
+        if (c.dataset.kind === 'repeater') reps.push({ callsign: c.dataset.callsign, frequency_mhz: Number(c.dataset.mhz), input_mhz: Number(c.dataset.input),
+          tone: c.dataset.tone, color_code: c.dataset.cc === '' ? null : Number(c.dataset.cc), mode: c.dataset.mode });
+        else airports.push({ ident: c.dataset.ident, type: c.dataset.type, frequency_mhz: Number(c.dataset.mhz) });
       });
-      if (!picks.length) return status('Tick the results to add.', 'text-danger');
+      if (!airports.length && !reps.length) return status('Tick the results to add.', 'text-danger');
+      var licences = Array.prototype.map.call(document.querySelectorAll('#channel-wizard-licences input:checked'), function (i) { return i.value; });
+      var incoming;
+      try { incoming = W.airportChannels(airports).concat(W.repeaterChannels(reps, { licences: licences })); }
+      catch (e) { return status(e.message, 'text-danger'); }
       cp.common_settings = cp.common_settings || {};
-      var r = W.mergeChannels(cp.common_settings.channels || [], W.airportChannels(picks), MAX_CHANNELS);
+      var r = W.mergeChannels(cp.common_settings.channels || [], incoming, MAX_CHANNELS);
       if (!r.added) return status('Nothing added: ' + r.duplicates + ' already in the codeplug, ' + r.overLimit + ' over the ' + MAX_CHANNELS + ' channel limit.', 'text-danger');
       cp.common_settings.channels = r.channels;
       loadChannels(cp);
       document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
-      status('Added ' + r.added + ' channels. Skipped ' + r.duplicates + ' already present and ' + r.overLimit + ' over the limit.', 'text-success');
+      status('Added ' + r.added + ' channels. Skipped ' + r.duplicates + ' already present and ' + r.overLimit + ' over the limit. Repeaters transmit only if the amateur licence is ticked below.', 'text-success');
     });
   })();
 </script>

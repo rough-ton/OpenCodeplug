@@ -111,11 +111,55 @@
         });
     }
 
+    var CTCSS = ['62.5', '67.0', '69.3', '71.9', '74.4', '77.0', '79.7', '82.5', '85.4', '88.5', '91.5', '94.8', '97.4', '100.0',
+        '103.5', '107.2', '110.9', '114.8', '118.8', '123.0', '127.3', '131.8', '136.5', '141.3', '146.2', '151.4', '156.7', '162.2',
+        '167.9', '173.8', '179.9', '186.2', '192.8', '203.5', '210.7', '218.1', '225.7', '233.6', '241.8', '250.3'];
+
+    function inRadio(mhz) { return (mhz >= 136 && mhz <= 174) || (mhz >= 400 && mhz <= 480); }
+
+    /**
+     * Channels for repeaters the user ticked. Receive on the repeater output, transmit on its input.
+     * `mode` is 'analog' (FM with an optional CTCSS encode tone) or 'DMR' (digital, repeater slot 1,
+     * colour code from the listing). Transmit stays prohibited unless the user holds an amateur licence.
+     */
+    function repeaterChannels(picks, options) {
+        var tx = ((options || {}).licences || []).indexOf('amateur') !== -1;
+        return picks.map(function (p) {
+            var out = Number(p.frequency_mhz), inp = Number(p.input_mhz);
+            if (!inRadio(out) || !inRadio(inp)) throw new Error('Frequency outside the radio range: ' + p.callsign);
+            var dmr = p.mode === 'DMR';
+            var tone = CTCSS.indexOf(String(p.tone)) !== -1 ? String(p.tone) : null;
+            var rec = {
+                name: String(p.callsign).slice(0, NAME_MAX),
+                rx_frequency: out.toFixed(5),
+                tx_frequency: (tx ? inp : out).toFixed(5),
+                channel_type: dmr ? 'D-Digital' : 'A-Analog',
+                transmit_power: 'Low',
+                bandwidth: '12.5K',
+                ptt_prohibit: !tx,
+                scan_list: null
+            };
+            if (dmr) {
+                var cc = Number(p.color_code);
+                var color = cc >= 0 && cc <= 15 ? cc : 1;
+                rec.digital = { contact: null, radio_id: null, rx_color_code: color, tx_color_code: color, slot: 1, receive_group_list: null };
+            } else {
+                rec.bandwidth = '25K';
+                rec.analog = {
+                    ctcss_dcs_decode: { mode: 'Off', tone: 'None', dcs: null },
+                    ctcss_dcs_encode: tone ? { mode: 'CTCSS', tone: tone, dcs: null } : { mode: 'Off', tone: 'None', dcs: null },
+                    squelch_mode: 'Carrier'
+                };
+            }
+            return rec;
+        });
+    }
+
     function formatDistance(km, unit) {
         return unit === 'mi' ? (km / 1.609344).toFixed(1) + ' mi' : Number(km).toFixed(1) + ' km';
     }
 
-    var api = { airportChannels: airportChannels, formatDistance: formatDistance, MAX_CHANNELS: MAX_CHANNELS, LICENCES: LICENCES, canTransmit: canTransmit, buildChannels: buildChannels, mergeChannels: mergeChannels };
+    var api = { repeaterChannels: repeaterChannels, airportChannels: airportChannels, formatDistance: formatDistance, MAX_CHANNELS: MAX_CHANNELS, LICENCES: LICENCES, canTransmit: canTransmit, buildChannels: buildChannels, mergeChannels: mergeChannels };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.channelWizard = api;
 })(typeof window !== 'undefined' ? window : this);

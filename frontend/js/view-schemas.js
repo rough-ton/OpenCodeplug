@@ -374,7 +374,7 @@
                 T('menu_exit_time', 'Menu exit time', 12)
             ]),
             obj('Digital', 'common_settings.optional_settings', [
-                S('digital_monitor', 'Digital monitor', ['Off', 'Single Slot', 'Double Slot']),
+                S('digital_monitor', 'Digital monitor', ['Off', 'Single Slot', 'Dual Slot']),
                 S('digital_monitor_cc', 'Digital monitor CC', ['Same', 'Any']),
                 S('digital_monitor_id', 'Digital monitor ID', ['Same', 'Any']),
                 S('monitor_slot_hold', 'Monitor slot hold', ON_OFF),

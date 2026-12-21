@@ -83,7 +83,39 @@
         return { channels: out, added: added, duplicates: duplicates, overLimit: overLimit };
     }
 
-    var api = { MAX_CHANNELS: MAX_CHANNELS, LICENCES: LICENCES, canTransmit: canTransmit, buildChannels: buildChannels, mergeChannels: mergeChannels };
+    /**
+     * Receive only channels for airport frequencies the user ticked.
+     * Airband voice is AM and this radio's analog channels are FM, so these are for monitoring
+     * at best and transmit is always prohibited.
+     */
+    function airportChannels(picks) {
+        return picks.map(function (p) {
+            var mhz = Number(p.frequency_mhz);
+            if (!(mhz >= 136 && mhz <= 174) && !(mhz >= 400 && mhz <= 480)) throw new Error('Frequency outside the radio range: ' + p.frequency_mhz);
+            var label = (p.ident + ' ' + (p.type || '')).trim().slice(0, NAME_MAX);
+            return {
+                name: label,
+                rx_frequency: mhz.toFixed(5),
+                tx_frequency: mhz.toFixed(5),
+                channel_type: 'A-Analog',
+                transmit_power: 'Low',
+                bandwidth: '25K',
+                ptt_prohibit: true,
+                scan_list: null,
+                analog: {
+                    ctcss_dcs_decode: { mode: 'Off', tone: 'None', dcs: null },
+                    ctcss_dcs_encode: { mode: 'Off', tone: 'None', dcs: null },
+                    squelch_mode: 'Carrier'
+                }
+            };
+        });
+    }
+
+    function formatDistance(km, unit) {
+        return unit === 'mi' ? (km / 1.609344).toFixed(1) + ' mi' : Number(km).toFixed(1) + ' km';
+    }
+
+    var api = { airportChannels: airportChannels, formatDistance: formatDistance, MAX_CHANNELS: MAX_CHANNELS, LICENCES: LICENCES, canTransmit: canTransmit, buildChannels: buildChannels, mergeChannels: mergeChannels };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.channelWizard = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -22,6 +22,34 @@
   <div class="panel panel-default m-t" id="channel-wizard" style="display:none;">
     <div class="panel-heading">Channel wizard: standard channel sets</div>
     <div class="panel-body">
+      <h5>Search nearby</h5>
+      <div class="m-b-sm">
+        <label class="radio-inline"><input type="radio" name="wz-loc" value="here" checked> Current location</label>
+        <label class="radio-inline"><input type="radio" name="wz-loc" value="coords"> Coordinates</label>
+        <label class="radio-inline"><input type="radio" name="wz-loc" value="city"> City and state or province</label>
+      </div>
+      <div class="form-inline m-b-sm">
+        <input type="text" id="wz-city" class="form-control input-sm" style="display:none;width:260px;" placeholder="Victoria, BC" aria-label="City and state or province">
+        <span id="wz-coords" style="display:none;">
+          <input type="text" id="wz-lat" class="form-control input-sm" style="width:110px;" placeholder="Latitude" aria-label="Latitude">
+          <input type="text" id="wz-lon" class="form-control input-sm" style="width:110px;" placeholder="Longitude" aria-label="Longitude">
+        </span>
+        <label class="m-l-sm" for="wz-radius">Radius</label>
+        <input type="number" id="wz-radius" class="form-control input-sm" style="width:80px;" value="25" min="1" aria-label="Search radius">
+        <select id="wz-unit" class="form-control input-sm" aria-label="Radius unit"><option value="km">km</option><option value="mi">miles</option></select>
+      </div>
+      <div class="m-b-sm">
+        <label class="checkbox-inline"><input type="checkbox" id="wz-type-airports" checked> Airports</label>
+        <label class="checkbox-inline text-muted" title="Not available yet"><input type="checkbox" disabled> Licensed sites</label>
+        <label class="checkbox-inline text-muted" title="Not available yet"><input type="checkbox" disabled> Amateur repeaters</label>
+        <label class="checkbox-inline text-muted" title="Not available yet"><input type="checkbox" disabled> DMR repeaters</label>
+      </div>
+      <button type="button" id="wz-search" class="btn btn-default btn-sm">Search</button>
+      <p id="wz-status" class="m-t-sm" aria-live="polite"></p>
+      <div id="wz-results"></div>
+      <button type="button" id="wz-add-results" class="btn btn-primary btn-sm" style="display:none;">Add selected results</button>
+      <hr>
+      <h5>Standard sets</h5>
       <div id="channel-wizard-sets"></div>
       <h5 class="m-t">Licences you hold</h5>
       <div id="channel-wizard-licences"></div>
@@ -1030,6 +1058,106 @@
       loadChannels(cp);
       document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
       say('Added ' + r.added + ' channels. Skipped ' + r.duplicates + ' already present and ' + r.overLimit + ' over the limit.', 'text-success');
+    });
+  })();
+
+  /* ── channel wizard: location search ───────────────────────── */
+  (function () {
+    var W = window.channelWizard;
+    var panel = document.getElementById('channel-wizard');
+    if (!W || !panel) return;
+    var $ = function (id) { return document.getElementById(id); };
+    var results = [];
+    function status(msg, cls) { var el = $('wz-status'); el.textContent = msg; el.className = 'm-t-sm ' + (cls || ''); }
+    function mode() { return panel.querySelector('input[name="wz-loc"]:checked').value; }
+    Array.prototype.forEach.call(panel.querySelectorAll('input[name="wz-loc"]'), function (r) {
+      r.addEventListener('change', function () {
+        $('wz-city').style.display = mode() === 'city' ? '' : 'none';
+        $('wz-coords').style.display = mode() === 'coords' ? '' : 'none';
+      });
+    });
+    function getJson(url) {
+      return fetch(url).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (b) {
+          if (!r.ok) throw new Error(b.error || 'The request failed (' + r.status + ').');
+          return b;
+        });
+      });
+    }
+    function locate() {
+      var m = mode();
+      if (m === 'coords') {
+        var lat = parseFloat($('wz-lat').value), lon = parseFloat($('wz-lon').value);
+        if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return Promise.reject(new Error('Enter a latitude from -90 to 90 and a longitude from -180 to 180.'));
+        return Promise.resolve({ lat: lat, lon: lon });
+      }
+      if (m === 'city') {
+        var q = $('wz-city').value.trim();
+        if (!q) return Promise.reject(new Error('Enter a city and state or province.'));
+        return getJson('/api/geo/geocode?q=' + encodeURIComponent(q)).then(function (b) {
+          if (!b.results.length) throw new Error('No place found for "' + q + '". Check the spelling or use coordinates.');
+          return { lat: b.results[0].lat, lon: b.results[0].lon, name: b.results[0].name };
+        });
+      }
+      return new Promise(function (resolve, reject) {
+        if (!navigator.geolocation) return reject(new Error('This browser has no location support. Use coordinates or a city.'));
+        navigator.geolocation.getCurrentPosition(function (p) { resolve({ lat: p.coords.latitude, lon: p.coords.longitude }); }, function (e) {
+          reject(new Error(e.code === 1 ? 'Location permission was denied. Allow it in the browser, or use coordinates or a city.' : 'Your location could not be found. Use coordinates or a city.'));
+        }, { timeout: 15000 });
+      });
+    }
+    function drawResults(list, unit, omitted) {
+      var host = $('wz-results'); host.textContent = '';
+      var rows = 0;
+      list.forEach(function (a) {
+        if (!a.frequencies.length) return;
+        var h = document.createElement('div'); h.className = 'm-t-sm';
+        var b = document.createElement('strong'); b.textContent = a.ident + ' ' + a.name;
+        h.appendChild(b);
+        h.appendChild(document.createTextNode(' ' + W.formatDistance(a.distance_km, unit) + (a.municipality ? ', ' + a.municipality : '')));
+        host.appendChild(h);
+        a.frequencies.forEach(function (f) {
+          var l = document.createElement('label'); l.className = 'checkbox m-l'; l.style.display = 'block';
+          var c = document.createElement('input'); c.type = 'checkbox'; c.className = 'wz-pick';
+          c.dataset.ident = a.ident; c.dataset.type = f.type || f.description; c.dataset.mhz = f.frequency_mhz;
+          l.appendChild(c);
+          l.appendChild(document.createTextNode(' ' + Number(f.frequency_mhz).toFixed(3) + ' MHz ' + (f.description || f.type)));
+          host.appendChild(l); rows++;
+        });
+      });
+      $('wz-add-results').style.display = rows ? '' : 'none';
+      return { rows: rows, omitted: omitted };
+    }
+    $('wz-search').addEventListener('click', function () {
+      if (!$('wz-type-airports').checked) return status('Pick at least one search type.', 'text-danger');
+      var unit = $('wz-unit').value, radius = parseFloat($('wz-radius').value);
+      if (!(radius > 0)) return status('Enter a radius above 0.', 'text-danger');
+      $('wz-results').textContent = ''; $('wz-add-results').style.display = 'none';
+      status('Searching...');
+      locate().then(function (loc) {
+        return getJson('/api/geo/airports?lat=' + loc.lat + '&lon=' + loc.lon + '&radius=' + radius + '&unit=' + unit).then(function (b) {
+          var d = drawResults(b.airports, unit, b.omitted_out_of_range);
+          var where = loc.name ? ' near ' + loc.name : '';
+          if (!d.rows) status('No airport frequencies the radio can receive within ' + radius + ' ' + unit + where + '. ' + b.omitted_out_of_range + ' frequencies outside 136-174 and 400-480 MHz were left out.', 'text-warning');
+          else status(d.rows + ' frequencies found' + where + '. ' + b.omitted_out_of_range + ' outside the radio range were left out. Airband voice is AM and this radio is FM, so these are added receive only.', 'text-muted');
+        });
+      }).catch(function (e) { status(e.message, 'text-danger'); });
+    });
+    $('wz-add-results').addEventListener('click', function () {
+      var cp = window.stateManager && window.stateManager.getActiveCodeplug();
+      if (!cp) return status('Open or create a codeplug first.', 'text-danger');
+      if (listEditing) return status('Save or cancel the channel list edit first.', 'text-danger');
+      var picks = Array.prototype.map.call($('wz-results').querySelectorAll('.wz-pick:checked'), function (c) {
+        return { ident: c.dataset.ident, type: c.dataset.type, frequency_mhz: Number(c.dataset.mhz) };
+      });
+      if (!picks.length) return status('Tick the results to add.', 'text-danger');
+      cp.common_settings = cp.common_settings || {};
+      var r = W.mergeChannels(cp.common_settings.channels || [], W.airportChannels(picks), MAX_CHANNELS);
+      if (!r.added) return status('Nothing added: ' + r.duplicates + ' already in the codeplug, ' + r.overLimit + ' over the ' + MAX_CHANNELS + ' channel limit.', 'text-danger');
+      cp.common_settings.channels = r.channels;
+      loadChannels(cp);
+      document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
+      status('Added ' + r.added + ' channels. Skipped ' + r.duplicates + ' already present and ' + r.overLimit + ' over the limit.', 'text-success');
     });
   })();
 </script>

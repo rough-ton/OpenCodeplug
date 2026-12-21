@@ -91,6 +91,12 @@
               </li>
               <li class="divider"></li>
               <li>
+                <a href="#" onclick="openChannelWizard(); return false;">
+                  <i class="fa fa-magic m-r-xs"></i> Channel Wizard
+                </a>
+              </li>
+              <li class="divider"></li>
+              <li>
                 <a href="#" onclick="openCodeplugFile(); return false;">
                   <i class="fa fa-folder-open m-r-xs"></i> Open File
                 </a>
@@ -366,6 +372,15 @@ function showViewMessage(container, cls, text) {
   wrap.appendChild(p);
   container.textContent = '';
   container.appendChild(wrap);
+}
+
+/* Opens the Channel view with the channel wizard panel showing. The channel
+   view reads this flag once when it loads, so only set it if a load starts. */
+function openChannelWizard() {
+  var seq = viewLoadSeq;
+  window.openWizardOnLoad = true;
+  loadView('channel');
+  if (viewLoadSeq === seq) window.openWizardOnLoad = false; // leave was cancelled
 }
 
 function loadView(viewName) {

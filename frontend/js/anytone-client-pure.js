@@ -1266,7 +1266,7 @@ class AnyToneProtocol {
             long_key_time:      (m[0x46] + 1) + 's',
             volume_change_prompt: m[0x47] ? 'On' : 'Off',
             auto_repeater_a:    ['Off','Positive','Negative'][m[0x48]] ?? m[0x48],
-            digital_monitor:    ['Off','Single Slot','Double Slot'][m[0x49]] ?? m[0x49],
+            digital_monitor:    ['Off','Single Slot','Dual Slot'][m[0x49]] ?? m[0x49],
             digital_monitor_cc: m[0x4a] ? 'Same' : 'Any',
             digital_monitor_id: m[0x4b] ? 'Same' : 'Any',
             monitor_slot_hold:  m[0x4c] ? 'On' : 'Off',

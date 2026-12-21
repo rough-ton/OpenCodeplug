@@ -104,13 +104,13 @@
       <span id="flag-auto-scan"     class="label label-default" style="font-size:11px;">Auto Scan</span>
       <span id="flag-ana-aprs-mute" class="label label-default" style="font-size:11px;">Ana APRS Mute</span>
       <!-- hidden checkboxes kept for JS compatibility -->
-      <input type="checkbox" id="chk-ptt-prohibit"  style="display:none">
-      <input type="checkbox" id="chk-talk-around"   style="display:none">
-      <input type="checkbox" id="chk-aprs-rx"       style="display:none">
-      <input type="checkbox" id="chk-work-alone"    style="display:none">
-      <input type="checkbox" id="chk-data-ack"      style="display:none">
-      <input type="checkbox" id="chk-auto-scan"     style="display:none">
-      <input type="checkbox" id="chk-ana-aprs-mute" style="display:none">
+      <input type="checkbox" id="chk-ptt-prohibit" data-path="ptt_prohibit"  style="display:none">
+      <input type="checkbox" id="chk-talk-around" data-path="talk_around"   style="display:none">
+      <input type="checkbox" id="chk-aprs-rx" data-path="aprs_rx"       style="display:none">
+      <input type="checkbox" id="chk-work-alone" data-path="work_alone"    style="display:none">
+      <input type="checkbox" id="chk-data-ack" data-path="data_ack_disable"      style="display:none">
+      <input type="checkbox" id="chk-auto-scan" data-path="auto_scan"     style="display:none">
+      <input type="checkbox" id="chk-ana-aprs-mute" data-path="ana_aprs_mute" style="display:none">
     </div>
 
     <!-- Body -->
@@ -138,11 +138,11 @@
             <span id="dflag-slot-suit"     class="label label-default" style="font-size:11px;">Slot Suit</span>
             <span id="dflag-sms-confirm"   class="label label-default" style="font-size:11px;">SMS Confirmation</span>
             <!-- hidden checkboxes kept for JS compatibility -->
-            <input type="checkbox" id="chk-talker-alias" style="display:none">
-            <input type="checkbox" id="chk-call-confirm" style="display:none">
-            <input type="checkbox" id="chk-ranging"      style="display:none">
-            <input type="checkbox" id="chk-slot-suit"    style="display:none">
-            <input type="checkbox" id="chk-sms-confirm"  style="display:none">
+            <input type="checkbox" id="chk-talker-alias" data-path="digital.send_talker_alias" style="display:none">
+            <input type="checkbox" id="chk-call-confirm" data-path="digital.call_confirmation" style="display:none">
+            <input type="checkbox" id="chk-ranging" data-path="digital.ranging"      style="display:none">
+            <input type="checkbox" id="chk-slot-suit" data-path="digital.slot_suit"    style="display:none">
+            <input type="checkbox" id="chk-sms-confirm" data-path="digital.sms_confirmation"  style="display:none">
           </div>
         </div>
 
@@ -158,7 +158,7 @@
                 <tr>
                   <td class="text-muted" style="width:50%; white-space:nowrap;">Reverse</td>
                   <td><span id="flag-reverse" class="label label-default" style="font-size:11px;">Reverse</span>
-                      <input type="checkbox" id="chk-reverse" style="display:none"></td>
+                      <input type="checkbox" id="chk-reverse" data-path="analog.reverse" style="display:none"></td>
                 </tr>
                 <tr>
                   <td class="text-muted" style="white-space:nowrap;">2Tone Decode</td>
@@ -183,9 +183,6 @@
     </div>
 
     </div><!-- /ch-view-body -->
-
-    <!-- Edit form, filled from the field schema while editing -->
-    <div id="ch-edit-form" style="display:none; padding:16px 24px; flex:1 1 auto; min-height:0; overflow-y:auto;"></div>
 
     <!-- Footer -->
     <div style="flex:none; border-top:1px solid var(--color-surface-border); background:var(--color-surface-light); padding:12px 20px;
@@ -286,7 +283,7 @@
   }
 
   /* ── populate overlay ───────────────────────────────────── */
-  function populateDetail(ch) {
+  function populateDetail(ch, edit) {
     var dig   = ch.digital  || {};
     var ana   = ch.analog   || {};
     var dec   = ana.ctcss_dcs_decode || {};
@@ -301,10 +298,28 @@
     var radioIds  = dg.radio_id_list   || [];
     var rxGroups  = dg.rx_group_list   || [];
 
+    /* control for a schema path, used in place of the text when editing */
+    function ctl(path) {
+      var def = CF.fieldByPath(path);
+      if (def.kind === 'tone') return toneControl(0, path, ch, '');
+      return fieldControl(def, CF.getPath(ch, path), 'data-path="' + path + '" aria-label="' + esc(def.label) + '"', def.kind === 'freq');
+    }
+    /* table row: text in view mode, the control in edit mode */
+    function F(label, path, value, none, shown) {
+      if (!edit) return (none ? frowNone : frow)(label, shown !== undefined ? shown : value);
+      return '<tr><td class="text-muted" style="white-space:nowrap;width:55%;padding:3px 8px 3px 0;">' + label + '</td>'
+        + '<td style="padding:3px 0;">' + ctl(path) + '</td></tr>';
+    }
+    function setVal(id, path, text, style) {
+      var el = document.getElementById(id);
+      if (edit) { el.innerHTML = ctl(path); var c = el.firstChild; if (c && style) c.style.cssText += ';' + style; }
+      else el.textContent = text;
+    }
+
     /* title */
     var num = String(ch.number); while (num.length < 3) num = '0' + num;
     document.getElementById('ch-detail-num').textContent = '#' + num;
-    document.getElementById('ch-name-val').textContent   = ch.name || '';
+    setVal('ch-name-val', 'name', ch.name || '', 'width:260px; color:#333; font-size:15px; font-weight:600;');
 
     /* type badge */
     var chType = ch.channel_type || ch.mode || 'Analog';
@@ -313,9 +328,10 @@
       '<span class="label ' + typeCls + '" style="font-size:12px;">' + chType + '</span>';
 
     /* frequencies */
-    document.getElementById('ch-rx-val').textContent = ch.rx_frequency || '—';
-    document.getElementById('ch-tx-val').textContent = ch.tx_frequency || '—';
-    document.getElementById('ch-cf-val').textContent = ch.correct_frequency !== undefined ? ch.correct_frequency : '0';
+    var cfIn = 'width:140px; margin:0 auto; text-align:center; font-size:16px; font-weight:700;';
+    setVal('ch-rx-val', 'rx_frequency', ch.rx_frequency || '—', cfIn);
+    setVal('ch-tx-val', 'tx_frequency', ch.tx_frequency || '—', cfIn);
+    setVal('ch-cf-val', 'correct_frequency', ch.correct_frequency !== undefined ? ch.correct_frequency : '0', cfIn);
 
     /* flag labels — highlighted when on, muted when off */
     function setFlag(labelId, chkId, on) {
@@ -323,6 +339,9 @@
       if (el) {
         el.className = 'label ' + (on ? 'label-primary' : 'label-default');
         el.style.opacity = on ? '1' : '0.4';
+        el.style.cursor = edit ? 'pointer' : '';
+        if (edit) { el.setAttribute('role', 'checkbox'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-checked', on ? 'true' : 'false'); }
+        else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-checked'); }
       }
       var chk = document.getElementById(chkId);
       if (chk) chk.checked = !!on;
@@ -337,42 +356,42 @@
 
     /* general fields (left column) */
     var gen = '';
-    gen += frow('Channel Type',              ch.channel_type);
-    gen += frow('Transmit Power',            ch.transmit_power);
-    gen += frow('Band Width',                ch.bandwidth);
-    gen += frow('TX Permit',                 ch.tx_permit);
-    gen += frowNone('Scan List',             lookupName(scanLists, ch.scan_list));
-    gen += frow('APRS Report Type',          ch.aprs_report_type);
-    gen += frow('Analog APRS PTT Mode',      ch.analog_aprs_ptt_mode);
-    gen += frow('Digital APRS PTT Mode',     ch.digital_aprs_ptt_mode);
-    gen += frowNone('Digital APRS Report Channel', ch.digital_aprs_report_channel);
-    gen += frow('Exclude channel from roaming', disp(ch.exclude_from_roaming));
-    gen += frow('DMR MODE',                  ch.dmr_mode);
-    gen += frowNone('Analog APRS Report Freq', ch.analog_aprs_report_freq);
+    gen += F('Channel Type', 'channel_type', ch.channel_type);
+    gen += F('Transmit Power', 'transmit_power', ch.transmit_power);
+    gen += F('Band Width', 'bandwidth', ch.bandwidth);
+    gen += F('TX Permit', 'tx_permit', ch.tx_permit);
+    gen += F('Scan List', 'scan_list', null, true, lookupName(scanLists, ch.scan_list));
+    gen += F('APRS Report Type', 'aprs_report_type', ch.aprs_report_type);
+    gen += F('Analog APRS PTT Mode', 'analog_aprs_ptt_mode', ch.analog_aprs_ptt_mode);
+    gen += F('Digital APRS PTT Mode', 'digital_aprs_ptt_mode', ch.digital_aprs_ptt_mode);
+    gen += F('Digital APRS Report Channel', 'digital_aprs_report_channel', ch.digital_aprs_report_channel, true);
+    gen += F('Exclude channel from roaming', 'exclude_from_roaming', ch.exclude_from_roaming);
+    gen += F('DMR MODE', 'dmr_mode', ch.dmr_mode);
+    gen += F('Analog APRS Report Freq', 'analog_aprs_report_freq', ch.analog_aprs_report_freq, true);
     document.getElementById('gen-fields').innerHTML = '<tbody>' + gen + '</tbody>';
 
     /* digital fields */
     var dghtml = '';
-    dghtml += frowNone('Contact',            lookupName(contacts, dig.contact));
-    dghtml += frowNone('Radio ID',           lookupName(radioIds, dig.radio_id));
-    dghtml += frow('RX Color Code',          dig.rx_color_code);
-    dghtml += frow('TX Color Code',          dig.tx_color_code);
-    dghtml += frow('Slot',                   dig.slot !== undefined ? 'Slot ' + dig.slot : '');
-    dghtml += frowNone('Receive Group List', lookupName(rxGroups, dig.receive_group_list));
-    dghtml += frow('Digital Encryption',     dig.digital_encryption);
-    dghtml += frow('Extend Encryption',      dig.extend_encryption);
-    dghtml += frowNone('ARC4 Encryption',    dig.arc4_encryption_code);
-    dghtml += frowNone('AES Encryption',     dig.aes_digital_encryption);
-    dghtml += frow('Multiple Key',           dig.multiple_key);
-    dghtml += frow('Random Key',             dig.random_key);
-    dghtml += frow('SMS Forbid',             dig.sms_forbid);
+    dghtml += F('Contact', 'digital.contact', null, true, lookupName(contacts, dig.contact));
+    dghtml += F('Radio ID', 'digital.radio_id', null, true, lookupName(radioIds, dig.radio_id));
+    dghtml += F('RX Color Code', 'digital.rx_color_code', dig.rx_color_code);
+    dghtml += F('TX Color Code', 'digital.tx_color_code', dig.tx_color_code);
+    dghtml += F('Slot', 'digital.slot', null, false, dig.slot !== undefined ? 'Slot ' + dig.slot : '');
+    dghtml += F('Receive Group List', 'digital.receive_group_list', null, true, lookupName(rxGroups, dig.receive_group_list));
+    dghtml += F('Digital Encryption', 'digital.digital_encryption', dig.digital_encryption);
+    dghtml += F('Extend Encryption', 'digital.extend_encryption', dig.extend_encryption);
+    dghtml += F('ARC4 Encryption', 'digital.arc4_encryption_code', dig.arc4_encryption_code, true);
+    dghtml += F('AES Encryption', 'digital.aes_digital_encryption', dig.aes_digital_encryption, true);
+    dghtml += F('Multiple Key', 'digital.multiple_key', dig.multiple_key);
+    dghtml += F('Random Key', 'digital.random_key', dig.random_key);
+    dghtml += F('SMS Forbid', 'digital.sms_forbid', dig.sms_forbid);
     document.getElementById('dig-fields').innerHTML = '<tbody>' + dghtml + '</tbody>';
 
     /* digital flag labels — only relevant for digital channels */
     var isDigital = chType.toLowerCase().indexOf('digital') !== -1;
     var digFlagRow = document.querySelector('#dig-fields')?.closest('.col-md-6')?.querySelector('[style*="flex-wrap"]');
     var digFlagContainer = document.getElementById('dflag-talker-alias')?.parentElement;
-    if (digFlagContainer) digFlagContainer.style.display = isDigital ? '' : 'none';
+    if (digFlagContainer) digFlagContainer.style.display = (isDigital || edit) ? '' : 'none';
     setFlag('dflag-talker-alias', 'chk-talker-alias', dig.send_talker_alias);
     setFlag('dflag-call-confirm', 'chk-call-confirm', dig.call_confirmation);
     setFlag('dflag-ranging',      'chk-ranging',      dig.ranging);
@@ -392,21 +411,21 @@
 
     /* analog fields */
     var ana_html = '';
-    ana_html += frow('CTCSS/DCS Decode', toneDisplay(decMode, decTone));
-    ana_html += frow('CTCSS/DCS Encode', toneDisplay(encMode, encTone));
-    ana_html += frowA('Squelch Mode',    ana.squelch_mode);
-    ana_html += frowA('Optional Signal', ana.optional_signal);
-    ana_html += frowA('DTMF ID',         ana.dtmf_id);
-    ana_html += frowA('2Tone ID',        ana.two_tone_id);
-    ana_html += frowA('5Tone ID',        ana.five_tone_id);
-    ana_html += frowA('PTT ID',          ana.ptt_id);
+    ana_html += F('CTCSS/DCS Decode', 'analog.ctcss_dcs_decode', null, false, toneDisplay(decMode, decTone));
+    ana_html += F('CTCSS/DCS Encode', 'analog.ctcss_dcs_encode', null, false, toneDisplay(encMode, encTone));
+    ana_html += F('Squelch Mode', 'analog.squelch_mode', ana.squelch_mode);
+    ana_html += F('Optional Signal', 'analog.optional_signal', ana.optional_signal);
+    ana_html += F('DTMF ID', 'analog.dtmf_id', ana.dtmf_id);
+    ana_html += F('2Tone ID', 'analog.two_tone_id', ana.two_tone_id);
+    ana_html += F('5Tone ID', 'analog.five_tone_id', ana.five_tone_id);
+    ana_html += F('PTT ID', 'analog.ptt_id', ana.ptt_id);
     document.getElementById('ana-fields').innerHTML = '<tbody>' + ana_html + '</tbody>';
 
     /* analog right side */
     setFlag('flag-reverse', 'chk-reverse', ana.reverse);
     document.getElementById('ch-2tone-decode').textContent = disp(ana.two_tone_decode) || '—';
-    document.getElementById('ch-r5bot').textContent   = disp(cctss.r5tone_bot);
-    document.getElementById('ch-r5eot').textContent   = disp(cctss.r5tone_eot);
+    setVal('ch-r5bot', 'analog.custom_ctcss.r5tone_bot', disp(cctss.r5tone_bot));
+    setVal('ch-r5eot', 'analog.custom_ctcss.r5tone_eot', disp(cctss.r5tone_eot));
 
     /* prev/next buttons */
     document.getElementById('ch-prev-btn').disabled = (currentIdx <= 0);
@@ -432,7 +451,7 @@
     var a = e.target.closest ? e.target.closest('[data-ch-tab]') : null;
     if (!a) return;
     e.preventDefault();
-    selectChTab(a.closest('#ch-view-body') || document.getElementById('ch-edit-form'), a.getAttribute('data-ch-tab'));
+    selectChTab(document.getElementById('ch-view-body'), a.getAttribute('data-ch-tab'));
   });
 
   window.openChannelDetail = function(idx) {
@@ -593,44 +612,6 @@
     ['main', 'Channel'], ['flags', 'Flags'], ['general', 'General'], ['digital', 'Digital'], ['analog', 'Analog']
   ];
 
-  function renderEditForm() {
-    var html = '<p class="text-muted" style="font-size:12px;">Channel #' + esc(String(draft.number))
-      + ' (the channel number cannot be changed). Fields marked (number) are list positions, blank means none.</p>';
-    var TAB_GROUPS = ['general', 'digital', 'analog'];
-    var tabsStarted = false;
-    GROUPS.forEach(function (g) {
-      var isTab = TAB_GROUPS.indexOf(g[0]) >= 0;
-      if (isTab && !tabsStarted) {
-        tabsStarted = true;
-        html += '<ul class="nav nav-tabs ch-tabs" role="tablist" data-ch-tabs="edit" style="margin-top:14px;">';
-        TAB_GROUPS.forEach(function (t, i) {
-          html += '<li role="presentation"' + (i === 0 ? ' class="active"' : '') + '><a href="#" role="tab" data-ch-tab="edit-' + t + '">'
-            + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</a></li>';
-        });
-        html += '</ul>';
-      }
-      if (isTab) html += '<div data-ch-pane="edit-' + g[0] + '" style="padding-top:14px;' + (g[0] === 'general' ? '' : ' display:none;') + '">';
-      else html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:0.8px; margin:14px 0 8px;'
-        + ' padding-bottom:6px; border-bottom:2px solid var(--color-surface-border);">' + g[1] + '</div>';
-      html += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px 16px;">';
-      CF.CHANNEL_FIELDS.filter(function (d) { return d.group === g[0]; }).forEach(function (def) {
-        var attrs = 'data-path="' + def.path + '" aria-label="' + esc(def.label) + '"';
-        var v = CF.getPath(draft, def.path);
-        var ctl;
-        if (def.kind === 'tone') ctl = toneControl(0, def.path, draft, '');
-        else ctl = fieldControl(def, v, attrs, def.kind === 'freq');
-        if (def.kind === 'bool') {
-          html += '<label style="font-weight:normal; display:flex; gap:8px; align-items:center;">' + ctl + ' ' + esc(def.label) + '</label>';
-        } else {
-          html += '<div><label style="font-size:12px; margin-bottom:3px;">' + esc(def.label) + '</label>' + ctl + '</div>';
-        }
-      });
-      html += '</div>';
-      if (isTab) html += '</div>';
-    });
-    document.getElementById('ch-edit-form').innerHTML = html;
-  }
-
   function updateEditStatus() {
     var n = Object.keys(draftErrors).length;
     var changed = draftChanged();
@@ -638,12 +619,15 @@
     var st = document.getElementById('ch-edit-status');
     st.textContent = window.editUi.statusText(n, changed);
     st.className = n > 0 ? 'text-danger' : 'text-muted';
+    document.querySelectorAll('#ch-view-body [data-ch-tab]').forEach(function (a) {
+      var pane = document.querySelector('#ch-view-body [data-ch-pane="' + a.getAttribute('data-ch-tab') + '"]');
+      var bad = Object.keys(draftErrors).some(function (p) { return pane && pane.querySelector('[data-path="' + p + '"]'); });
+      a.style.color = bad ? '#d9534f' : '';
+    });
   }
 
   function setEditMode(on) {
     editing = on;
-    document.getElementById('ch-view-body').style.display = on ? 'none' : '';
-    document.getElementById('ch-edit-form').style.display = on ? '' : 'none';
     document.getElementById('ch-footer-view').style.display = on ? 'none' : 'flex';
     document.getElementById('ch-footer-edit').style.display = on ? 'flex' : 'none';
     document.getElementById('ch-nav-btns').style.display = on ? 'none' : 'flex';
@@ -658,9 +642,9 @@
     if (!ch) return;
     draft = JSON.parse(JSON.stringify(ch));
     draftErrors = {};
-    renderEditForm();
-    updateEditStatus();
     setEditMode(true);
+    populateDetail(draft, true);
+    updateEditStatus();
   };
 
   window.saveChannelEdit = function () {
@@ -681,10 +665,11 @@
     setEditMode(false);
     draft = null;
     draftErrors = {};
+    populateDetail(allChannels[currentIdx]);
     return true;
   };
 
-  var editForm = document.getElementById('ch-edit-form');
+  var editForm = document.getElementById('ch-view-body');
   function onFormEdit(e) {
     var el = e.target;
     if (!editing || !el.getAttribute('data-path')) return;
@@ -695,8 +680,32 @@
     markField(field, rec.ok ? null : rec.error);
     if (rec.ok) { delete draftErrors[rec.def.path]; storeValue(draft, rec); }
     else draftErrors[rec.def.path] = rec.error;
+    syncFlagLabel(el);
     updateEditStatus();
   }
+  function syncFlagLabel(el) {
+    if (el.type !== 'checkbox') return;
+    var base = el.id.replace(/^chk-/, '');
+    var lab = document.getElementById('flag-' + base) || document.getElementById('dflag-' + base);
+    if (!lab) return;
+    lab.className = 'label ' + (el.checked ? 'label-primary' : 'label-default');
+    lab.style.opacity = el.checked ? '1' : '0.4';
+    lab.setAttribute('aria-checked', el.checked ? 'true' : 'false');
+  }
+  /* flag labels toggle their checkbox while editing */
+  function toggleFlag(e) {
+    if (!editing) return;
+    if (e.type === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return;
+    var lab = e.target.closest ? e.target.closest('[id^="flag-"],[id^="dflag-"]') : null;
+    if (!lab) return;
+    var chk = document.getElementById('chk-' + lab.id.replace(/^d?flag-/, ''));
+    if (!chk) return;
+    e.preventDefault();
+    chk.checked = !chk.checked;
+    chk.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  editForm.addEventListener('click', toggleFlag);
+  editForm.addEventListener('keydown', toggleFlag);
   editForm.addEventListener('input', onFormEdit);
   editForm.addEventListener('change', onFormEdit);
 

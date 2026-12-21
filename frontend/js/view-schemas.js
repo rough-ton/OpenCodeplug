@@ -13,6 +13,7 @@
     var RESPONSE = ['None', 'Beep Tone', 'Beep Tone & Respond'];
     var CALL_TYPE = ['Private Call', 'Group Call', 'All Call'];
     var LONG_TEXT = 64;
+    var COLORS = ['Orange', 'Red', 'Yellow', 'Green', 'Turquoise', 'Blue', 'White'];
 
     function T(k, l, max) { return { path: k, label: l, kind: 'text', maxLen: max || LONG_TEXT }; }
     function P(k, l, re, msg, max) { return { path: k, label: l, kind: 'text', maxLen: max || LONG_TEXT, pattern: re, patternMsg: msg }; }
@@ -300,12 +301,17 @@
                 S('power_on_interface', 'Power on interface', ['Default', 'Custom Char', 'Custom Picture']),
                 S('time_display', 'Time display', ON_OFF),
                 S('separate_display', 'Separate display', ON_OFF),
-                T('time_zone', 'Time zone', 12)
+                T('time_zone', 'Time zone', 12),
+                S('call_display_mode', 'Call display mode', ['Name', 'Call Sign']),
+                S('call_sign_color', 'Call sign display color', COLORS),
+                S('show_current_contact', 'Show current contact', ON_OFF),
+                S('show_last_heard', 'Show last heard name', ON_OFF),
+                S('keep_last_caller', 'Channel switching last caller', ON_OFF)
             ]),
             obj('Sound', 'common_settings.optional_settings', [
                 S('key_tone', 'Key tone', ['Ring', 'Off']),
                 S('call_alert', 'Call alert', ['Ring', 'None']),
-                S('call_tone', 'Call tone', ['Off', 'Digital', 'Analog', 'Digital&Analog']),
+                S('call_tone', 'Talk permit', ['Off', 'Digital', 'Analog', 'Digital&Analog']),
                 S('sms_alert', 'SMS alert', ['Ring', 'Off']),
                 S('idle_channel_tone', 'Idle channel tone', ON_OFF),
                 S('startup_sound', 'Startup sound', ON_OFF),
@@ -315,6 +321,7 @@
                 IO('max_volume', 'Max volume', 'Indoors', 1, 8),
                 IO('max_headphone_vol', 'Max headphone volume', 'Indoors', 1, 8),
                 S('volume_change_prompt', 'Volume change prompt', ON_OFF),
+                IO('key_tone_level', 'Key tone volume level', 'Adjustable', 1, 15),
                 IO('vox_level', 'VOX level', 'Off', 1, 10),
                 T('vox_delay', 'VOX delay', 12),
                 S('vox_detection', 'VOX detection', ['Built-in Mic', 'External Mic', 'Both']),
@@ -326,12 +333,19 @@
                 keyField('pf1_long', 'PF1 long'), keyField('pf2_long', 'PF2 long'), keyField('pf3_long', 'PF3 long'),
                 keyField('p1_long', 'P1 long'), keyField('p2_long', 'P2 long'),
                 T('long_key_time', 'Long key time', 12),
-                S('key_lock', 'Key lock', ['Auto', 'Man'])
+                S('key_lock', 'Key lock', ['Auto', 'Man']),
+                S('knob_lock', 'Knob lock', ON_OFF),
+                S('keyboard_lock', 'Keyboard lock', ON_OFF),
+                S('side_key_lock', 'Side key lock', ON_OFF),
+                S('profession_lock', 'Profession lock key', ON_OFF)
             ]),
             obj('GPS and remote', 'common_settings.optional_settings', [
                 S('gps', 'GPS', ON_OFF),
                 S('gps_mode', 'GPS mode', ['GPS', 'BDS', 'GPS+BDS', 'GLONASS', 'GPS+GLONASS', 'BDS+GLONASS', 'GPS+BDS+GLONASS']),
                 S('get_gps', 'Get GPS', ON_OFF),
+                T('ranging_interval', 'Ranging interval', 12),
+                S('ranging_display', 'Ranging display', ['Meters', 'Feet']),
+                S('gps_template', 'GPS template information', ON_OFF),
                 S('remote_stun_kill', 'Remote stun/kill', ON_OFF),
                 S('remote_monitor', 'Remote monitor', ON_OFF),
                 S('man_down', 'Man down', ON_OFF),
@@ -355,6 +369,7 @@
                 IO('squelch_a', 'Squelch A', 'Off', 1, 9),
                 IO('squelch_b', 'Squelch B', 'Off', 1, 9),
                 S('record_function', 'Record function', ON_OFF),
+                T('record_delay', 'Record delay', 12),
                 S('dtmf_tx_time', 'DTMF TX time', ['50ms', '100ms', '200ms', '300ms', '500ms']),
                 T('menu_exit_time', 'Menu exit time', 12)
             ]),
@@ -369,6 +384,7 @@
                 T('analog_call_hold', 'Analog call hold', 12),
                 S('call_maintained', 'Call maintained', ON_OFF),
                 S('filter_own_id', 'Filter own ID', ON_OFF),
+                S('sms_format', 'SMS format', ['Motorola', 'Hytera', 'DMR']),
                 S('digi_call_reset_tone', 'Digi call reset tone', ON_OFF),
                 S('ste_type', 'STE type', ['Off', 'Silent', '120\u00b0', '180\u00b0', '240\u00b0']),
                 S('ste_no_signal', 'STE no signal', ['Off', '55.2Hz', '259.2Hz']),
@@ -391,7 +407,10 @@
                 I('zone_a', 'Zone A', 0, 250), I('zone_b', 'Zone B', 0, 250),
                 S('default_startup_ch', 'Default startup channel', ON_OFF),
                 I('startup_zone_a', 'Startup zone A', 0, 250), I('startup_zone_b', 'Startup zone B', 0, 250),
-                IO('priority_zone_a', 'Priority zone A', 'Off', 1, 250)
+                IO('startup_channel_a', 'Startup channel A', 'VFO', 1, 4000),
+                IO('startup_channel_b', 'Startup channel B', 'VFO', 1, 4000),
+                IO('priority_zone_a', 'Priority zone A', 'Off', 1, 250),
+                IO('priority_zone_b', 'Priority zone B', 'Off', 1, 250)
             ])
         ] },
 

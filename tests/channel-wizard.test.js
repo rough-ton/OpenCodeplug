@@ -124,6 +124,38 @@ t('distance formats in km and miles', () => {
     assert.strictEqual(w.formatDistance(12.34, 'km'), '12.3 km');
 });
 
+t('analog repeater: listen on output, transmit on input with the tone, when licensed', () => {
+    const pick = { callsign: 'W7AAA', frequency_mhz: 146.96, input_mhz: 146.36, tone: '100.0', mode: 'analog' };
+    const c = w.repeaterChannels([pick], { licences: ['amateur'] })[0];
+    assert.deepStrictEqual([c.name, c.rx_frequency, c.tx_frequency, c.channel_type, c.ptt_prohibit],
+        ['W7AAA', '146.96000', '146.36000', 'A-Analog', false]);
+    assert.deepStrictEqual(c.analog.ctcss_dcs_encode, { mode: 'CTCSS', tone: '100.0', dcs: null });
+});
+
+t('repeater without the amateur licence is receive only on the output frequency', () => {
+    const c = w.repeaterChannels([{ callsign: 'W7AAA', frequency_mhz: 146.96, input_mhz: 146.36, tone: '', mode: 'analog' }])[0];
+    assert.strictEqual(c.ptt_prohibit, true);
+    assert.strictEqual(c.tx_frequency, c.rx_frequency);
+    assert.strictEqual(c.analog.ctcss_dcs_encode.mode, 'Off');
+});
+
+t('unknown or odd tone is dropped, not written', () => {
+    const c = w.repeaterChannels([{ callsign: 'X', frequency_mhz: 146.96, input_mhz: 146.36, tone: '99.9', mode: 'analog' }])[0];
+    assert.strictEqual(c.analog.ctcss_dcs_encode.mode, 'Off');
+});
+
+t('DMR repeater is digital with its colour code on slot 1', () => {
+    const c = w.repeaterChannels([{ callsign: 'W7BBB', frequency_mhz: 444.1, input_mhz: 449.1, color_code: 3, mode: 'DMR' }], { licences: ['amateur'] })[0];
+    assert.strictEqual(c.channel_type, 'D-Digital');
+    assert.deepStrictEqual([c.digital.rx_color_code, c.digital.tx_color_code, c.digital.slot], [3, 3, 1]);
+    assert.strictEqual(c.tx_frequency, '449.10000');
+    assert.strictEqual(w.repeaterChannels([{ callsign: 'W7BBB', frequency_mhz: 444.1, input_mhz: 449.1, mode: 'DMR' }])[0].digital.rx_color_code, 1);
+});
+
+t('repeater outside the radio range throws', () => {
+    assert.throws(() => w.repeaterChannels([{ callsign: 'HF', frequency_mhz: 29.6, input_mhz: 29.5, mode: 'analog' }]), /outside the radio range/);
+});
+
 t('unknown set throws', () => assert.throws(() => w.buildChannels('nope'), /Unknown channel set/));
 
 t('merge appends after existing channels and leaves them untouched', () => {

@@ -11,6 +11,8 @@ services:
       - codeplugs:/app/backend/codeplugs
     environment:
       - FLASK_HOST=0.0.0.0
+      # Contact address RepeaterBook requires in the User-Agent for repeater search. Repeater search is off when empty.
+      - REPEATERBOOK_CONTACT=${REPEATERBOOK_CONTACT:-}
     restart: unless-stopped
 
 volumes:

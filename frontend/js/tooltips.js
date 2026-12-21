@@ -272,6 +272,66 @@
     TEXT['aprs.ssid'] = 'SSID of your callsign, 0 to 15.';
     TEXT['fm.frequency'] = 'FM broadcast frequency in MHz.';
 
+
+    /* Channel dialog fields, keyed by channel record path. Wording follows the AT-D868UV/D878UV Programming Guide, Step 7. */
+    var CHANNEL = {
+        rx_frequency: 'Receive frequency in MHz.',
+        tx_frequency: 'Transmit frequency in MHz. For a repeater, the repeater input.',
+        correct_frequency: 'Fine frequency correction for this channel, in Hz.',
+        channel_type: 'Analog, Digital, A+D (analog with digital allowed) or D+A (digital with analog allowed). A+D and D+A are the mixed modes.',
+        transmit_power: 'Transmit power level for this channel. The radio offers four levels, from Low to Turbo.',
+        bandwidth: 'Transmit bandwidth. Wide is 25 kHz and Narrow is 12.5 kHz.',
+        tx_permit: 'Condition that must be true before PTT will transmit. Same Color Code is typical for DMR repeaters.',
+        scan_list: 'Scan list that scanning starts from on this channel.',
+        aprs_report_type: 'Whether this channel sends APRS position reports, and over analog or digital.',
+        analog_aprs_ptt_mode: 'When the analog APRS position is sent in relation to PTT.',
+        digital_aprs_ptt_mode: 'When the digital APRS position is sent in relation to PTT.',
+        digital_aprs_report_channel: 'Which of the digital APRS report channels (set in the APRS view) this channel reports on.',
+        exclude_from_roaming: 'Keeps this channel out of GPS roaming, so the radio never switches to or from it automatically.',
+        dmr_mode: 'DMR operating mode of the channel, such as repeater or simplex.',
+        analog_aprs_report_freq: 'Analog APRS transmit frequency used by this channel, chosen from the analog APRS frequency list.',
+        ptt_prohibit: 'Receive only. PTT will not transmit on this channel (TX Prohibit).',
+        talk_around: 'Transmit on the receive frequency, bypassing the repeater, for direct radio to radio contact.',
+        aprs_rx: 'Lets this channel receive APRS reports.',
+        work_alone: 'Lone worker safety. The radio raises an emergency call if you do not respond within the Work Alone time set in Alarm Settings.',
+        data_ack_disable: 'Stops the radio sending data acknowledgements on this channel.',
+        auto_scan: 'Starts scanning automatically when this channel is selected.',
+        ana_aprs_mute: 'Mutes the speaker while analog APRS data is received.',
+        reverse: 'Swaps the receive and transmit frequencies, to listen on a repeater input.',
+        'digital.contact': 'Talkgroup or contact called when you press PTT on this channel.',
+        'digital.radio_id': 'Which of your radio IDs this channel transmits with.',
+        'digital.rx_color_code': 'DMR color code the channel accepts on receive. It must match the repeater.',
+        'digital.tx_color_code': 'DMR color code the channel sends on transmit. It must match the repeater.',
+        'digital.slot': 'DMR time slot, 1 or 2, used by this channel.',
+        'digital.receive_group_list': 'Extra talkgroups to hear on this channel. None hears only the transmit talkgroup.',
+        'digital.digital_encryption': 'Basic encryption key used on this channel. Off disables it. Not for use on US amateur bands.',
+        'digital.extend_encryption': 'Type of extended encryption on this channel: Off, Basic, ARC4 or AES.',
+        'digital.arc4_encryption_code': 'ARC4 key used when extended encryption is ARC4.',
+        'digital.aes_digital_encryption': 'AES key used when extended encryption is AES.',
+        'digital.multiple_key': 'Allows the radio to try several encryption keys when receiving.',
+        'digital.random_key': 'Uses a random encryption key for each transmission.',
+        'digital.sms_forbid': 'Blocks sending and receiving SMS on this channel.',
+        'digital.send_talker_alias': 'Sends your talker alias with each transmission so other radios can show who you are.',
+        'digital.call_confirmation': 'The receiving radio must reply before a private call is accepted.',
+        'digital.ranging': 'Lets two radios measure the distance between them using GPS.',
+        'digital.slot_suit': 'Simplex TDMA. Uses both slots for direct radio to radio contact without a repeater.',
+        'digital.sms_confirmation': 'Asks the other radio to confirm that it received an SMS.',
+        'analog.ctcss_dcs_decode': 'Tone the radio needs to hear before opening the squelch. Off, CTCSS or DCS with a tone or code.',
+        'analog.ctcss_dcs_encode': 'Tone the radio sends with each transmission. Off, CTCSS or DCS with a tone or code.',
+        'analog.squelch_mode': 'How squelch opens. Carrier opens on any signal. Tone modes also need a matching CTCSS or DCS.',
+        'analog.optional_signal': 'Extra signalling sent on this channel: Off, DTMF, 2Tone or 5Tone.',
+        'analog.dtmf_id': 'DTMF ID used when Optional Signal is DTMF.',
+        'analog.two_tone_id': '2Tone ID used when Optional Signal is 2Tone.',
+        'analog.five_tone_id': '5Tone ID used when Optional Signal is 5Tone.',
+        'analog.ptt_id': 'Sends the signalling ID at the start of transmit, at the end, or both. Off sends none.',
+        'analog.two_tone_decode': 'Two-tone decode setting for this channel.',
+        'analog.custom_ctcss.r5tone_bot': 'Five-tone ID sent at the beginning of transmit (BOT).',
+        'analog.custom_ctcss.r5tone_eot': 'Five-tone ID sent at the end of transmit (EOT).'
+    };
+
+    /** Tooltip text for a channel dialog field path, or ''. */
+    function describeChannel(path) { return CHANNEL[path] || ''; }
+
     var KEY_ACTIONS = {
         pf1: 'PF1', pf2: 'PF2', pf3: 'PF3', p1: 'P1', p2: 'P2'
     };
@@ -295,7 +355,7 @@
         return extra.length ? base + ' ' + extra.join(' ') : base;
     }
 
-    var api = { TEXT: TEXT, describe: describe };
+    var api = { TEXT: TEXT, CHANNEL: CHANNEL, describe: describe, describeChannel: describeChannel };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.tooltips = api;
 })(typeof window !== 'undefined' ? window : globalThis);

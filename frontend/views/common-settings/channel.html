@@ -282,6 +282,35 @@
       '<td style="padding:3px 0;font-weight:500;">' + dispNone(value) + '</td></tr>';
   }
 
+  /* ── tooltips: help badge for a channel field path, '' when there is no text ── */
+  function tipHtml(path, label) {
+    var t = window.tooltips && window.tooltipUi && window.tooltips.describeChannel(path);
+    return t ? window.tooltipUi.badge(t, label).outerHTML : '';
+  }
+  /* Static labels and flags: path of the field each element describes. */
+  var STATIC_TIPS = {
+    'ch-rx-val': 'rx_frequency', 'ch-tx-val': 'tx_frequency', 'ch-cf-val': 'correct_frequency',
+    'flag-ptt-prohibit': 'ptt_prohibit', 'flag-talk-around': 'talk_around', 'flag-aprs-rx': 'aprs_rx',
+    'flag-work-alone': 'work_alone', 'flag-data-ack': 'data_ack_disable', 'flag-auto-scan': 'auto_scan',
+    'flag-ana-aprs-mute': 'ana_aprs_mute', 'flag-reverse': 'reverse',
+    'dflag-talker-alias': 'digital.send_talker_alias', 'dflag-call-confirm': 'digital.call_confirmation',
+    'dflag-ranging': 'digital.ranging', 'dflag-slot-suit': 'digital.slot_suit', 'dflag-sms-confirm': 'digital.sms_confirmation',
+    'ch-2tone-decode': 'analog.two_tone_decode', 'ch-r5bot': 'analog.custom_ctcss.r5tone_bot', 'ch-r5eot': 'analog.custom_ctcss.r5tone_eot'
+  };
+  function addStaticTips() {
+    Object.keys(STATIC_TIPS).forEach(function (id) {
+      var el = document.getElementById(id);
+      var t = window.tooltips && window.tooltips.describeChannel(STATIC_TIPS[id]);
+      if (!el || !t || !window.tooltipUi) return;
+      var heading = el.previousElementSibling; /* label above or beside a value that is rewritten on each populate */
+      var isValue = /^(ch-(rx|tx|cf)-val|ch-2tone-decode|ch-r5)/.test(id);
+      var b = window.tooltipUi.badge(t, isValue ? heading.textContent.trim() : el.textContent.trim());
+      if (isValue) heading.appendChild(b);
+      else el.parentNode.insertBefore(b, el.nextSibling);
+    });
+  }
+  addStaticTips();
+
   /* ── populate overlay ───────────────────────────────────── */
   function populateDetail(ch, edit) {
     var dig   = ch.digital  || {};
@@ -306,6 +335,7 @@
     }
     /* table row: text in view mode, the control in edit mode */
     function F(label, path, value, none, shown) {
+      label = label + tipHtml(path, label);
       if (!edit) return (none ? frowNone : frow)(label, shown !== undefined ? shown : value);
       return '<tr><td class="text-muted" style="white-space:nowrap;width:55%;padding:3px 8px 3px 0;">' + label + '</td>'
         + '<td style="padding:3px 0;">' + ctl(path) + '</td></tr>';

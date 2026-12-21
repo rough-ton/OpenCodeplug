@@ -33,4 +33,26 @@ t('describe adds units and ranges', () => {
     assert(w.includes('"Max" is also allowed.'), w);
 });
 
+const fs = require('fs');
+const channelHtml = fs.readFileSync(__dirname + '/../frontend/views/common-settings/channel.html', 'utf8');
+const channelPaths = new Set();
+(channelHtml.match(/\bF\('[^']+', '([^']+)'/g) || []).forEach(m => channelPaths.add(m.replace(/^F\('[^']+', '/, '').replace(/'$/, '')));
+const staticBlock = channelHtml.slice(channelHtml.indexOf('var STATIC_TIPS'), channelHtml.indexOf('function addStaticTips'));
+(staticBlock.match(/: '[a-z_.0-9]+'/g) || []).forEach(m => channelPaths.add(m.slice(3, -1)));
+
+t('every channel dialog field has tooltip text', () => {
+    assert(channelPaths.size > 40, 'found ' + channelPaths.size + ' channel paths');
+    const missing = [...channelPaths].filter(p => !tt.describeChannel(p));
+    assert.deepStrictEqual(missing, []);
+});
+
+t('no unused channel tooltip keys', () => {
+    const unused = Object.keys(tt.CHANNEL).filter(k => !channelPaths.has(k));
+    assert.deepStrictEqual(unused, []);
+});
+
+t('channel text has no em dashes', () => {
+    Object.keys(tt.CHANNEL).forEach(k => assert(!/\u2014/.test(tt.CHANNEL[k]), k));
+});
+
 console.log(n + ' passed');

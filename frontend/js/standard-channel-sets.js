@@ -10,7 +10,7 @@
  *   bandwidth   '12.5K' or '25K' for the whole set unless a channel overrides it
  *   power       transmit power for the whole set unless a channel overrides it
  * BC resource roads come from ISED licence appendix RR (notice dated January 28, 2022). Alberta and
- * Saskatchewan forestry channels are not included yet.
+ * Saskatchewan have no public standard resource road channel plan, so there are no sets for them.
  */
 (function (root) {
     'use strict';

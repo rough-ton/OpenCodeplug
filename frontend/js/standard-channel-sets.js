@@ -9,8 +9,8 @@
  *   certified   true when the rules require type-accepted equipment, which this radio is not
  *   bandwidth   '12.5K' or '25K' for the whole set unless a channel overrides it
  *   power       transmit power for the whole set unless a channel overrides it
- * Not included yet, until the frequencies are checked against an official source: HAMCALL (the
- * issue does not define it) and the BC, AB and SK resource road channels.
+ * Not included yet, until the frequencies are checked against an official source: the BC, AB and SK
+ * forestry resource road channels.
  */
 (function (root) {
     'use strict';
@@ -66,6 +66,15 @@
         { id: 'pmr446', label: 'PMR446', region: 'EU', tx: 'free', certified: true, bandwidth: '12.5K', power: 'Low',
           notes: 'Licence free across Europe with PMR446 certified equipment (0.5 W ERP, fixed antenna).',
           channels: seq('PMR ', 446.00625, 0.0125, 16, 1, 2) },
+        { id: 'ham-simplex', label: 'Amateur calling and simplex (2 m and 70 cm)', region: 'US/CA/EU', tx: 'licence', licence: 'amateur', bandwidth: '25K', power: 'Low',
+          notes: 'Common FM calling and simplex channels. 146.520 and 446.000 are the US and Canada national calling channels, 145.500 and 433.500 the IARU Region 1 ones. Needs an amateur licence for your country.',
+          channels: [
+              { name: 'US 2m Call', rx: '146.52000' }, { name: 'US 2m Simplex 1', rx: '146.55000' }, { name: 'US 2m Simplex 2', rx: '146.58000' },
+              { name: 'US 2m Simplex 3', rx: '147.42000' }, { name: 'US 2m Simplex 4', rx: '147.45000' }, { name: 'US 2m Simplex 5', rx: '147.48000' },
+              { name: 'US 70cm Call', rx: '446.00000' }, { name: 'US 70cm Simplex', rx: '446.50000' },
+              { name: 'APRS NA', rx: '144.39000' }, { name: 'APRS EU', rx: '144.80000' },
+              { name: 'EU 2m Call', rx: '145.50000' }, { name: 'EU 70cm Call', rx: '433.50000' }
+          ] },
         { id: 'weather', label: 'Weather (NOAA / Environment Canada)', region: 'US/CA', tx: 'rx', bandwidth: '12.5K', power: 'Low',
           notes: 'Receive only.',
           channels: seq('WX ', 162.4, 0.025, 7, 1, 1) },

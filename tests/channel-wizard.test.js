@@ -8,9 +8,9 @@ const set = id => SETS.find(s => s.id === id);
 
 t('sets have the expected channel counts', () => {
     assert.deepStrictEqual(
-        { frs: 22, gmrs: 30, murs: 5, pmr446: 16, weather: 7 },
+        { frs: 22, gmrs: 30, murs: 5, pmr446: 16, weather: 7, 'ham-simplex': 12 },
         { frs: set('frs').channels.length, gmrs: set('gmrs').channels.length, murs: set('murs').channels.length,
-          pmr446: set('pmr446').channels.length, weather: set('weather').channels.length });
+          pmr446: set('pmr446').channels.length, weather: set('weather').channels.length, 'ham-simplex': set('ham-simplex').channels.length });
 });
 
 t('FRS and GMRS share the same first 22 frequencies', () => {
@@ -83,6 +83,13 @@ t('records carry mode, bandwidth and power', () => {
     assert.strictEqual(c.bandwidth, '12.5K');
     assert.strictEqual(c.transmit_power, 'Low');
     assert.strictEqual(w.buildChannels('marine')[0].bandwidth, '25K');
+});
+
+t('amateur set is receive only without the amateur licence', () => {
+    assert(w.buildChannels('ham-simplex').every(c => c.ptt_prohibit));
+    assert(w.buildChannels('ham-simplex', { licences: ['amateur'] }).every(c => !c.ptt_prohibit));
+    assert.strictEqual(set('ham-simplex').channels.find(c => c.name === 'US 2m Call').rx, '146.52000');
+    assert.strictEqual(set('ham-simplex').channels.find(c => c.name === 'US 70cm Call').rx, '446.00000');
 });
 
 t('unknown set throws', () => assert.throws(() => w.buildChannels('nope'), /Unknown channel set/));

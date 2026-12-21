@@ -11,6 +11,7 @@
     var NAME_MAX = 16;
     // Licence keys the wizard asks about. A set whose `licence` is not in this list is receive only.
     var LICENCES = [
+        { key: 'amateur', label: 'Amateur radio licence' },
         { key: 'gmrs', label: 'GMRS licence (US)' },
         { key: 'marine', label: 'Marine radio authorisation' }
     ];

@@ -8,9 +8,9 @@ const set = id => SETS.find(s => s.id === id);
 
 t('sets have the expected channel counts', () => {
     assert.deepStrictEqual(
-        { frs: 22, gmrs: 30, murs: 5, pmr446: 16, weather: 7, 'ham-simplex': 12 },
+        { frs: 22, gmrs: 30, murs: 5, pmr446: 16, weather: 7, 'ham-simplex': 12, 'bc-resource-roads': 49 },
         { frs: set('frs').channels.length, gmrs: set('gmrs').channels.length, murs: set('murs').channels.length,
-          pmr446: set('pmr446').channels.length, weather: set('weather').channels.length, 'ham-simplex': set('ham-simplex').channels.length });
+          pmr446: set('pmr446').channels.length, weather: set('weather').channels.length, 'ham-simplex': set('ham-simplex').channels.length, 'bc-resource-roads': set('bc-resource-roads').channels.length });
 });
 
 t('FRS and GMRS share the same first 22 frequencies', () => {
@@ -90,6 +90,22 @@ t('amateur set is receive only without the amateur licence', () => {
     assert(w.buildChannels('ham-simplex', { licences: ['amateur'] }).every(c => !c.ptt_prohibit));
     assert.strictEqual(set('ham-simplex').channels.find(c => c.name === 'US 2m Call').rx, '146.52000');
     assert.strictEqual(set('ham-simplex').channels.find(c => c.name === 'US 70cm Call').rx, '446.00000');
+});
+
+t('BC resource roads match ISED Appendix RR anchors', () => {
+    const rx = n => set('bc-resource-roads').channels.find(c => c.name === n).rx;
+    assert.strictEqual(rx('RR-1'), '150.08000');
+    assert.strictEqual(rx('RR-35'), '151.67000');
+    assert.strictEqual(rx('LD-1'), '151.70000');
+    assert.strictEqual(rx('LD-6'), '150.48500');
+    assert.strictEqual(rx('LD-14'), '165.96000');
+    assert.strictEqual(set('bc-resource-roads').channels.filter(c => /^RR-/.test(c.name)).length, 35);
+    assert.strictEqual(set('bc-resource-roads').channels.filter(c => /^LD-/.test(c.name)).length, 14);
+});
+
+t('BC resource roads are receive only without the Appendix RR licence', () => {
+    assert(w.buildChannels('bc-resource-roads').every(c => c.ptt_prohibit));
+    assert(w.buildChannels('bc-resource-roads', { licences: ['bc-rr'] }).every(c => !c.ptt_prohibit));
 });
 
 t('unknown set throws', () => assert.throws(() => w.buildChannels('nope'), /Unknown channel set/));

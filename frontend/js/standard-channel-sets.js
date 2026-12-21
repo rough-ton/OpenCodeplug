@@ -9,8 +9,8 @@
  *   certified   true when the rules require type-accepted equipment, which this radio is not
  *   bandwidth   '12.5K' or '25K' for the whole set unless a channel overrides it
  *   power       transmit power for the whole set unless a channel overrides it
- * Not included yet, until the frequencies are checked against an official source: the BC, AB and SK
- * forestry resource road channels.
+ * BC resource roads come from ISED licence appendix RR (notice dated January 28, 2022). Alberta and
+ * Saskatchewan forestry channels are not included yet.
  */
 (function (root) {
     'use strict';
@@ -74,6 +74,59 @@
               { name: 'US 70cm Call', rx: '446.00000' }, { name: 'US 70cm Simplex', rx: '446.50000' },
               { name: 'APRS NA', rx: '144.39000' }, { name: 'APRS EU', rx: '144.80000' },
               { name: 'EU 2m Call', rx: '145.50000' }, { name: 'EU 70cm Call', rx: '433.50000' }
+          ] },
+        { id: 'bc-resource-roads', label: 'BC forestry resource roads (RR-1 to RR-35, LD-1 to LD-14)', region: 'CA-BC', tx: 'licence', licence: 'bc-rr', certified: true, bandwidth: '12.5K', power: 'High',
+          notes: 'ISED licence appendix RR, effective January 2022. 35 road channels and 14 loading channels, simplex, 11 kHz narrowband, 30 W maximum. Needs a mobile radio licence with Appendix RR and a radio approved under RSS-119 issue 5 or later. ISED and BC state that user programmable radios are not permitted, so this radio is receive only for most users. Use the channel posted at the road entrance.',
+          channels: [
+              { name: 'LD-1', rx: '151.70000' },
+              { name: 'LD-2', rx: '151.74500' },
+              { name: 'LD-3', rx: '151.79000' },
+              { name: 'LD-4', rx: '151.80500' },
+              { name: 'LD-5', rx: '151.85000' },
+              { name: 'LD-6', rx: '150.48500' },
+              { name: 'LD-7', rx: '153.21500' },
+              { name: 'LD-8', rx: '154.66500' },
+              { name: 'LD-9', rx: '152.33000' },
+              { name: 'LD-10', rx: '153.63500' },
+              { name: 'LD-11', rx: '157.59000' },
+              { name: 'LD-12', rx: '159.75000' },
+              { name: 'LD-13', rx: '164.01000' },
+              { name: 'LD-14', rx: '165.96000' },
+              { name: 'RR-1', rx: '150.08000' },
+              { name: 'RR-2', rx: '150.11000' },
+              { name: 'RR-3', rx: '150.14000' },
+              { name: 'RR-4', rx: '150.18500' },
+              { name: 'RR-5', rx: '150.20000' },
+              { name: 'RR-6', rx: '150.24500' },
+              { name: 'RR-7', rx: '150.26000' },
+              { name: 'RR-8', rx: '150.32000' },
+              { name: 'RR-9', rx: '150.36500' },
+              { name: 'RR-10', rx: '150.41000' },
+              { name: 'RR-11', rx: '150.44000' },
+              { name: 'RR-12', rx: '150.50000' },
+              { name: 'RR-13', rx: '150.53000' },
+              { name: 'RR-14', rx: '150.54500' },
+              { name: 'RR-15', rx: '150.56000' },
+              { name: 'RR-16', rx: '150.59000' },
+              { name: 'RR-17', rx: '150.68000' },
+              { name: 'RR-18', rx: '150.71000' },
+              { name: 'RR-19', rx: '150.77000' },
+              { name: 'RR-20', rx: '150.83000' },
+              { name: 'RR-21', rx: '151.01000' },
+              { name: 'RR-22', rx: '151.13000' },
+              { name: 'RR-23', rx: '151.19000' },
+              { name: 'RR-24', rx: '151.22000' },
+              { name: 'RR-25', rx: '151.31000' },
+              { name: 'RR-26', rx: '151.34000' },
+              { name: 'RR-27', rx: '151.37000' },
+              { name: 'RR-28', rx: '151.43000' },
+              { name: 'RR-29', rx: '151.46000' },
+              { name: 'RR-30', rx: '151.49000' },
+              { name: 'RR-31', rx: '151.52000' },
+              { name: 'RR-32', rx: '151.58000' },
+              { name: 'RR-33', rx: '151.61000' },
+              { name: 'RR-34', rx: '151.64000' },
+              { name: 'RR-35', rx: '151.67000' }
           ] },
         { id: 'weather', label: 'Weather (NOAA / Environment Canada)', region: 'US/CA', tx: 'rx', bandwidth: '12.5K', power: 'Low',
           notes: 'Receive only.',

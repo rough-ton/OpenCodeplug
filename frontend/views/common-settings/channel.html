@@ -9,11 +9,26 @@
         </h2>
       </div>
       <div class="col-sm-6 col-xs-12 text-right" style="padding-top:10px;">
+        <button type="button" id="channel-wizard-btn" class="btn btn-default btn-sm m-r-sm">Channel wizard</button>
         <button type="button" id="channel-add" class="btn btn-default btn-sm m-r-sm" style="display:none;">Add channel</button>
         <span id="channel-edit-btn-host" class="m-r-sm"></span>
         <input type="text" id="channel-search" class="form-control cps-search"
                placeholder="Search channels…" aria-label="Search channels by name or frequency">
       </div>
+    </div>
+  </div>
+
+
+  <div class="panel panel-default m-t" id="channel-wizard" style="display:none;">
+    <div class="panel-heading">Channel wizard: standard channel sets</div>
+    <div class="panel-body">
+      <div id="channel-wizard-sets"></div>
+      <h5 class="m-t">Licences you hold</h5>
+      <div id="channel-wizard-licences"></div>
+      <p class="text-muted m-t-sm">Sets that need a licence you do not tick are added receive only (PTT prohibit). Check the rules for your region and service before transmitting. Most of these services also require type-accepted equipment, which this radio is not.</p>
+      <div id="channel-wizard-review" class="m-t-sm" aria-live="polite"></div>
+      <button type="button" id="channel-wizard-add" class="btn btn-primary btn-sm">Add to codeplug</button>
+      <button type="button" id="channel-wizard-close" class="btn btn-default btn-sm m-l-sm">Close</button>
     </div>
   </div>
 
@@ -967,4 +982,54 @@
   }
 
 })();
+
+  /* ── channel wizard: standard sets ─────────────────────────── */
+  (function () {
+    var W = window.channelWizard, D = window.standardChannelSets;
+    var panel = document.getElementById('channel-wizard');
+    var btn = document.getElementById('channel-wizard-btn');
+    if (!W || !D || !panel || !btn) { if (btn) btn.style.display = 'none'; return; }
+    function box(id, value, text, note) {
+      var l = document.createElement('label');
+      l.className = 'checkbox-inline m-r';
+      var i = document.createElement('input');
+      i.type = 'checkbox'; i.value = value; i.id = id;
+      l.appendChild(i); l.appendChild(document.createTextNode(' ' + text));
+      if (note) l.title = note;
+      return l;
+    }
+    var setsHost = document.getElementById('channel-wizard-sets');
+    D.SETS.forEach(function (s) {
+      var row = document.createElement('div');
+      row.appendChild(box('wz-set-' + s.id, s.id, s.label + ' (' + s.channels.length + ' channels, ' + s.region + ')', s.notes));
+      setsHost.appendChild(row);
+    });
+    var licHost = document.getElementById('channel-wizard-licences');
+    W.LICENCES.forEach(function (l) { licHost.appendChild(box('wz-lic-' + l.key, l.key, l.label)); });
+    function checked(host) {
+      return Array.prototype.map.call(host.querySelectorAll('input:checked'), function (i) { return i.value; });
+    }
+    function say(msg, cls) {
+      var r = document.getElementById('channel-wizard-review');
+      r.textContent = msg; r.className = 'm-t-sm ' + (cls || '');
+    }
+    btn.addEventListener('click', function () { panel.style.display = panel.style.display === 'none' ? '' : 'none'; });
+    document.getElementById('channel-wizard-close').addEventListener('click', function () { panel.style.display = 'none'; });
+    document.getElementById('channel-wizard-add').addEventListener('click', function () {
+      var cp = window.stateManager && window.stateManager.getActiveCodeplug();
+      if (!cp) return say('Open or create a codeplug first.', 'text-danger');
+      if (listEditing) return say('Save or cancel the channel list edit first.', 'text-danger');
+      var ids = checked(setsHost), licences = checked(licHost);
+      if (!ids.length) return say('Pick at least one set.', 'text-danger');
+      var incoming = [];
+      ids.forEach(function (id) { incoming = incoming.concat(W.buildChannels(id, { licences: licences })); });
+      cp.common_settings = cp.common_settings || {};
+      var r = W.mergeChannels(cp.common_settings.channels || [], incoming, MAX_CHANNELS);
+      if (!r.added) return say('Nothing added: ' + r.duplicates + ' already in the codeplug, ' + r.overLimit + ' over the ' + MAX_CHANNELS + ' channel limit.', 'text-danger');
+      cp.common_settings.channels = r.channels;
+      loadChannels(cp);
+      document.dispatchEvent(new CustomEvent('cps:codeplug-edited'));
+      say('Added ' + r.added + ' channels. Skipped ' + r.duplicates + ' already present and ' + r.overLimit + ' over the limit.', 'text-success');
+    });
+  })();
 </script>

@@ -108,6 +108,22 @@ t('BC resource roads are receive only without the Appendix RR licence', () => {
     assert(w.buildChannels('bc-resource-roads', { licences: ['bc-rr'] }).every(c => !c.ptt_prohibit));
 });
 
+t('airport channels are receive only, named and inside the radio range', () => {
+    const r = w.airportChannels([{ ident: 'CYYJ', type: 'MISC', frequency_mhz: 136.5 }, { ident: 'CYVR', type: 'OPS', frequency_mhz: 151.625 }]);
+    assert.deepStrictEqual(r.map(c => [c.name, c.rx_frequency]), [['CYYJ MISC', '136.50000'], ['CYVR OPS', '151.62500']]);
+    assert(r.every(c => c.ptt_prohibit && c.tx_frequency === c.rx_frequency));
+    assert.throws(() => w.airportChannels([{ ident: 'X', type: 'ATIS', frequency_mhz: 127.15 }]), /outside the radio range/);
+});
+
+t('airport channel names fit in 16 characters', () => {
+    assert(w.airportChannels([{ ident: 'ABCDEFGHIJ', type: 'GROUND-CONTROL', frequency_mhz: 140 }])[0].name.length <= 16);
+});
+
+t('distance formats in km and miles', () => {
+    assert.strictEqual(w.formatDistance(16.09344, 'mi'), '10.0 mi');
+    assert.strictEqual(w.formatDistance(12.34, 'km'), '12.3 km');
+});
+
 t('unknown set throws', () => assert.throws(() => w.buildChannels('nope'), /Unknown channel set/));
 
 t('merge appends after existing channels and leaves them untouched', () => {

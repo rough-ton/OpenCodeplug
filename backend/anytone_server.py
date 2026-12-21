@@ -14,6 +14,7 @@ from flask_cors import CORS
 import logging
 from datetime import datetime
 import os
+from geo_proxy import geo
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 CORS(app, origins=['http://localhost:5001', 'http://127.0.0.1:5001',
                    'http://localhost:8001', 'http://127.0.0.1:8001'])
+app.register_blueprint(geo)
 
 class AnyToneRadio:
     """
